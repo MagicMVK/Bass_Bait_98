@@ -156,6 +156,8 @@
           const candidates = ambientFish.filter((f) => {
             if (f.rareBait !== undefined || f.spookTimer > 0) return false;
             const sp = SPECIES_TABLE[f.speciesIdx];
+            if (hk.id === 0 && sp.sizeClass === 2) return false;
+            if (hk.id === 1 && sp.wrKg > 40) return false;
             if (hk.id === 2 && sp.sizeClass === 0) return false;
             if (sp.picky && !game.castUsedPremium) return false;
             return true;
@@ -191,7 +193,9 @@
             };
             chosen = candidates.reduce((best, cur) => scoreFish(cur) < scoreFish(best) ? cur : best);
           } else {
-            showCallout(hk.id === 2 ? 'TOO SMALL FOR L HOOK' : 'NEEDS PREMIUM BAIT!', 'TRY S/M HOOK OR PREMIUM BAIT', 1350);
+            if (hk.id === 0) showCallout('TOO HEAVY FOR S HOOK', 'TRY M/L HOOK OR SHALLOWS', 1350);
+            else if (hk.id === 2) showCallout('TOO SMALL FOR L HOOK', 'TRY S/M HOOK OR DEEP WATER', 1350);
+            else showCallout('NEEDS PREMIUM BAIT!', 'TRY PREMIUM BAIT OR OTHER HOOK', 1350);
             game.biteTimer = 2.4;
           }
         }

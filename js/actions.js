@@ -67,6 +67,7 @@
       game.fishJumping = false;
       game.fishThrashing = false;
       game.ancientMonster = false;
+      game.rodOverload = 0;
       game.fightMove = 'CRUISE';
       game.fishRunDir = 0;
       game.rodLean = 0;
@@ -328,10 +329,14 @@
       game.monster = roll.isMonster;
       game.ancientMonster = roll.isAncient;
 
-      const weightFactor = 0.92 + 0.22 * Math.min(1.2, game.weight / sp.wrKg);
-      game.staminaScale = (sp.staminaScale || 1.0) * (game.ancientMonster ? 1.60 : game.monster ? 1.30 : 1.0);
-      game.power = sp.power * (game.ancientMonster ? 1.18 : game.monster ? 1.10 : 1.0) * weightFactor;
+      const rod = getCurrentRod();
+      const relWeight = Math.max(0.45, game.weight / sp.avgKg);
+      const weightPowerMult = 0.84 + 0.16 * Math.pow(relWeight, 0.42);
+      const weightStaminaMult = 0.72 + 0.28 * Math.pow(relWeight, 0.58);
+      game.staminaScale = (sp.staminaScale || 1.0) * weightStaminaMult * (game.ancientMonster ? 1.55 : game.monster ? 1.25 : 1.0);
+      game.power = sp.power * weightPowerMult * (game.ancientMonster ? 1.18 : game.monster ? 1.08 : 1.0);
       game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 4.0) || (hk.id === 1 && game.weight > 15.0));
+      game.rodOverload = game.weight / (rod.maxKg || 5);
       hooked.mesh.visible = false;
 
       fighterMeshes.forEach((m) => { m.visible = false; });
@@ -368,11 +373,17 @@
       game.fightCamSubmerged = true;
       game.fightCamTimer = 3.8;
 
-      showCallout(
-        game.ancientMonster ? 'ANCIENT MONSTER!!' : game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
-        game.lightHookPenalty ? `${sp.name} — LIGHT HOOK! BE GENTLE!` : `${sp.name} (${zone})`,
-        1750
-      );
+      if (game.rodOverload > 1.6) {
+        showCallout('TOO HEAVY FOR ROD!!', `${formatWeightKg(game.weight)} vs ${rod.maxKg}kg ROD — USE SMALLER HOOK / UPGRADE!`, 2100);
+      } else if (game.rodOverload > 1.0) {
+        showCallout('HEAVY LOAD!', `${sp.name} (${formatWeightKg(game.weight)}) STRAINS ${rod.short}!`, 1850);
+      } else {
+        showCallout(
+          game.ancientMonster ? 'ANCIENT MONSTER!!' : game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
+          game.lightHookPenalty ? `${sp.name} — LIGHT HOOK! BE GENTLE!` : `${sp.name} (${zone})`,
+          1750
+        );
+      }
       elHudState.textContent = 'FIGHT!!';
       elBtnAction.textContent = 'HOLD TO REEL!';
       document.getElementById('btn-aim-left').textContent = '<< PULL L';

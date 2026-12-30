@@ -1,17 +1,17 @@
     // --- 6 Rods, 3 Hook Sizes, 4 Consumable Baits (with Free Fallbacks) & 3 Gear Items ---
     const ROD_TYPES = [
-      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.05, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Light Drag' },
-      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,  owned: false, castMult: 1.28, reelMult: 1.30, tensionDamp: 0.85, staminaMult: 1.28, dragPower: 1.20, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Overpowers Panfish' },
-      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,  owned: false, castMult: 1.56, reelMult: 1.60, tensionDamp: 0.72, staminaMult: 1.60, dragPower: 1.60, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | Overpowers Light Fish' },
-      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250, owned: false, castMult: 1.88, reelMult: 1.95, tensionDamp: 0.58, staminaMult: 2.00, dragPower: 2.10, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | Heavy Drag / Overpowers Mid' },
-      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800, owned: false, castMult: 2.15, reelMult: 2.30, tensionDamp: 0.48, staminaMult: 2.45, dragPower: 2.70, color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Abyss Drag / Crushes Small' },
-      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500, owned: false, castMult: 2.40, reelMult: 2.75, tensionDamp: 0.38, staminaMult: 3.10, dragPower: 3.50, color: 0xffc21e, lengthScale: 1.36, desc: 'Max Drag | Hauls Small, Built for Old Moss' }
+      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85, maxKg: 4.5,   color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Max 4.5kg | Light Drag' },
+      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,  owned: false, castMult: 1.28, reelMult: 1.20, tensionDamp: 0.86, staminaMult: 1.22, dragPower: 1.15, maxKg: 14.0,  color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Max 14kg | Overpowers Panfish' },
+      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,  owned: false, castMult: 1.56, reelMult: 1.42, tensionDamp: 0.74, staminaMult: 1.48, dragPower: 1.50, maxKg: 30.0,  color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | Max 30kg | Overpowers Light' },
+      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250, owned: false, castMult: 1.88, reelMult: 1.68, tensionDamp: 0.60, staminaMult: 1.80, dragPower: 1.95, maxKg: 50.0,  color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | Max 50kg | Heavy Drag' },
+      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800, owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.50, staminaMult: 2.20, dragPower: 2.50, maxKg: 95.0,  color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Max 95kg | Built for Abyss' },
+      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500, owned: false, castMult: 2.40, reelMult: 2.35, tensionDamp: 0.40, staminaMult: 2.75, dragPower: 3.25, maxKg: 160.0, color: 0xffc21e, lengthScale: 1.36, desc: 'Max 160kg | Hauls Small, Built for Old Moss' }
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Fast bites on panfish & light fish; penalties on >4kg' },
-      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 85,  owned: false, holdBonus: 1.15, desc: 'Heavier catches & stronger hold; penalties on >15kg' },
-      { id: 2, code: 'L', name: 'L (LARGE)',  price: 380, owned: false, holdBonus: 1.40, desc: 'Skips panfish; heavier curve, holds giants & Old Moss' }
+      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Skips heavy beasts (>4kg safe for Bamboo); fast panfish bites' },
+      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 85,  owned: false, holdBonus: 1.15, desc: 'Mid & heavy fish, skips Abyss giants; penalties on >15kg' },
+      { id: 2, code: 'L', name: 'L (LARGE)',  price: 380, owned: false, holdBonus: 1.40, desc: 'Skips panfish; unlocks Sturgeon, Old Moss & heaviest trophies' }
     ];
 
     const GEAR = [
