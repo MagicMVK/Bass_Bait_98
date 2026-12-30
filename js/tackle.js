@@ -1,34 +1,40 @@
-    // --- 9 Rods, 4 Hook Sizes, 4 Consumable Baits (+ Special Bait), 10 Lines & 3 Gear Items ---
+    // --- 12 Rods, 5 Hook Sizes, 4 Consumable Baits (+ Special Bait), 12 Lines & 5 Gear Items (incl. 2 Diving Suits) ---
     const ROD_TYPES = [
-      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,     owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85, maxKg: 4.5,    color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Max 4.5kg | Light Drag' },
-      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,   owned: false, castMult: 1.28, reelMult: 1.20, tensionDamp: 0.86, staminaMult: 1.22, dragPower: 1.15, maxKg: 14.0,   color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Max 14kg | Overpowers Panfish' },
-      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,   owned: false, castMult: 1.56, reelMult: 1.42, tensionDamp: 0.74, staminaMult: 1.48, dragPower: 1.50, maxKg: 30.0,   color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | Max 30kg | Overpowers Light' },
-      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250,  owned: false, castMult: 1.88, reelMult: 1.68, tensionDamp: 0.60, staminaMult: 1.80, dragPower: 1.95, maxKg: 50.0,   color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | Max 50kg | Heavy Drag' },
-      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800,  owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.50, staminaMult: 2.20, dragPower: 2.50, maxKg: 95.0,   color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Max 95kg | Built for Abyss' },
-      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500,  owned: false, castMult: 2.40, reelMult: 2.35, tensionDamp: 0.40, staminaMult: 2.75, dragPower: 3.25, maxKg: 160.0,  color: 0xffc21e, lengthScale: 1.36, desc: 'Max 160kg | Hauls Small, Built for Old Moss' },
-      { id: 6, name: 'FJORD WHALER',    short: 'WHALER',   price: 12000, owned: false, castMult: 2.50, reelMult: 2.65, tensionDamp: 0.34, staminaMult: 3.30, dragPower: 4.10, maxKg: 450.0,  color: 0x4ca6e8, lengthScale: 1.40, desc: 'Cast 80m | Max 450kg | Arctic Drag for Werewolffish & Sharks' },
-      { id: 7, name: 'GLACIER CRANE',   short: 'GLACIER',  price: 26000, owned: false, castMult: 2.62, reelMult: 3.00, tensionDamp: 0.28, staminaMult: 4.00, dragPower: 5.20, maxKg: 1150.0, color: 0x9cf0ff, lengthScale: 1.44, desc: 'Cast 84m | Max 1,150kg | Lands Giant Greenland Sharks' },
-      { id: 8, name: 'LEVIATHAN WINCH', short: 'WINCH',    price: 55000, owned: false, castMult: 2.75, reelMult: 3.45, tensionDamp: 0.23, staminaMult: 4.90, dragPower: 6.80, maxKg: 2600.0, color: 0xc93b2b, lengthScale: 1.48, desc: 'Cast 88m | Max 2,600kg | Forged for the Abyssal Redwood Shark' }
+      { id: 0,  name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,      owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85,  maxKg: 4.5,     color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Max 4.5kg | Light Drag' },
+      { id: 1,  name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,    owned: false, castMult: 1.28, reelMult: 1.20, tensionDamp: 0.86, staminaMult: 1.22, dragPower: 1.15,  maxKg: 14.0,    color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Max 14kg | Overpowers Panfish' },
+      { id: 2,  name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,    owned: false, castMult: 1.56, reelMult: 1.42, tensionDamp: 0.74, staminaMult: 1.48, dragPower: 1.50,  maxKg: 30.0,    color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | Max 30kg | Overpowers Light' },
+      { id: 3,  name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250,   owned: false, castMult: 1.88, reelMult: 1.68, tensionDamp: 0.60, staminaMult: 1.80, dragPower: 1.95,  maxKg: 50.0,    color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | Max 50kg | Heavy Drag' },
+      { id: 4,  name: 'CARBON SURF',     short: 'CARBON',   price: 2800,   owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.50, staminaMult: 2.20, dragPower: 2.50,  maxKg: 95.0,    color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Max 95kg | Built for Abyss' },
+      { id: 5,  name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500,   owned: false, castMult: 2.40, reelMult: 2.35, tensionDamp: 0.40, staminaMult: 2.75, dragPower: 3.25,  maxKg: 160.0,   color: 0xffc21e, lengthScale: 1.36, desc: 'Max 160kg | Hauls Small, Built for Old Moss' },
+      { id: 6,  name: 'FJORD WHALER',    short: 'WHALER',   price: 12000,  owned: false, castMult: 2.50, reelMult: 2.65, tensionDamp: 0.34, staminaMult: 3.30, dragPower: 4.10,  maxKg: 450.0,   color: 0x4ca6e8, lengthScale: 1.40, desc: 'Cast 80m | Max 450kg | Arctic Drag for Werewolffish & Sharks' },
+      { id: 7,  name: 'GLACIER CRANE',   short: 'GLACIER',  price: 26000,  owned: false, castMult: 2.62, reelMult: 3.00, tensionDamp: 0.28, staminaMult: 4.00, dragPower: 5.20,  maxKg: 1150.0,  color: 0x9cf0ff, lengthScale: 1.44, desc: 'Cast 84m | Max 1,150kg | Lands Giant Greenland Sharks' },
+      { id: 8,  name: 'LEVIATHAN WINCH', short: 'WINCH',    price: 55000,  owned: false, castMult: 2.75, reelMult: 3.45, tensionDamp: 0.23, staminaMult: 4.90, dragPower: 6.80,  maxKg: 2600.0,  color: 0xc93b2b, lengthScale: 1.48, desc: 'Cast 88m | Max 2,600kg | Forged for the Abyssal Redwood Shark' },
+      { id: 9,  name: 'BRINE HARPOON',   short: 'BRINE',    price: 110000, owned: false, castMult: 2.85, reelMult: 3.85, tensionDamp: 0.19, staminaMult: 5.80, dragPower: 8.50,  maxKg: 4200.0,  color: 0xb642ff, lengthScale: 1.52, desc: 'Cast 91m | Max 4,200kg | Brine Pool & Home Lake Rift' },
+      { id: 10, name: 'MONOLITH COIL',   short: 'MONOLITH', price: 240000, owned: false, castMult: 2.95, reelMult: 4.30, tensionDamp: 0.16, staminaMult: 6.90, dragPower: 11.00, maxKg: 7500.0,  color: 0xffc836, lengthScale: 1.56, desc: 'Cast 94m | Max 7,500kg | Monolith Basin & Obsidian Beasts' },
+      { id: 11, name: 'HADAL DERRICK',   short: 'HADAL',    price: 520000, owned: false, castMult: 3.10, reelMult: 4.85, tensionDamp: 0.13, staminaMult: 8.20, dragPower: 15.00, maxKg: 14000.0, color: 0xff4b2b, lengthScale: 1.60, desc: 'Cast 99m | Max 14,000kg | Deepsea Trench & Fjord Fissure' }
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S',  name: 'S (SMALL)',  fjordName: 'S (ICE SMALL)',  price: 0,    fjordPrice: 0,     owned: true,  holdBonus: 0.90, desc: 'Panfish & small/med S/M fish; blocks heavy M/L & L species' },
-      { id: 1, code: 'M',  name: 'M (MEDIUM)', fjordName: 'M (FROST MED)',  price: 85,   fjordPrice: 1200,  owned: false, holdBonus: 1.15, desc: 'Med/big S/M fish & small/med M/L fish; skips panfish & Abyss' },
-      { id: 2, code: 'L',  name: 'L (LARGE)',  fjordName: 'L (WHALER LRG)', price: 380,  fjordPrice: 4800,  owned: false, holdBonus: 1.40, desc: 'Big M/L trophies, Sturgeon, Old Moss, Cod & Halibut' },
-      { id: 3, code: 'XL', name: 'XL (TITAN)', fjordName: 'XL (TITAN)',     price: 1850, fjordPrice: 16500, owned: false, fjordOnly: true, holdBonus: 1.65, desc: 'Forged shark hook — Werewolffish, Greenland & Redwood Sharks' }
+      { id: 0, code: 'S',   name: 'S (SMALL)',   fjordName: 'S (ICE SMALL)',  price: 0,     fjordPrice: 0,     owned: true,  holdBonus: 0.90, desc: 'Panfish & small/med S/M fish; blocks heavy M/L & L species' },
+      { id: 1, code: 'M',   name: 'M (MEDIUM)',  fjordName: 'M (FROST MED)',  price: 85,    fjordPrice: 1200,  owned: false, holdBonus: 1.15, desc: 'Med/big S/M fish & small/med M/L fish; skips panfish & Abyss' },
+      { id: 2, code: 'L',   name: 'L (LARGE)',   fjordName: 'L (WHALER LRG)', price: 380,   fjordPrice: 4800,  owned: false, holdBonus: 1.40, desc: 'Big M/L trophies, Sturgeon, Old Moss, Cod & Halibut' },
+      { id: 3, code: 'XL',  name: 'XL (TITAN)',  fjordName: 'XL (TITAN)',     price: 1850,  fjordPrice: 16500, owned: false, fjordOnly: true, returnUnlockSuit: 1, holdBonus: 1.65, desc: 'Forged shark hook — Werewolffish, Greenland/Redwood Sharks & Rift' },
+      { id: 4, code: 'XXL', name: 'XXL (HADAL)', fjordName: 'XXL (RIFT)',     price: 42000, fjordPrice: 48000, owned: false, minTier: 5, returnUnlockSuit: 1, holdBonus: 1.90, desc: 'Pressure-forged giant hook — Brine/Monolith/Trench & Return-Later Secrets' }
     ];
 
     const LINE_TYPES = [
-      { id: 0, name: 'MONO 0.16mm',            short: '0.16mm',  maxKg: 4.5,    mm: 0.16, spoolM: 100, stockM: 100, price: 20,   fjordPrice: 35,   avoidBelowKg: 0,     desc: 'Max 4.5kg | 100m | Invisible to all fish' },
-      { id: 1, name: 'FLUORO 0.24mm',          short: '0.24mm',  maxKg: 12.0,   mm: 0.24, spoolM: 120, stockM: 0,   price: 45,   fjordPrice: 75,   avoidBelowKg: 0.35,  desc: 'Max 12kg | 120m | Low vis, skips tiny <350g' },
-      { id: 2, name: 'MONO 0.32mm',            short: '0.32mm',  maxKg: 25.0,   mm: 0.32, spoolM: 140, stockM: 0,   price: 90,   fjordPrice: 140,  avoidBelowKg: 1.2,   desc: 'Max 25kg | 140m | Thick — panfish wary' },
-      { id: 3, name: 'BRAID 0.42mm',           short: '0.42mm',  maxKg: 48.0,   mm: 0.42, spoolM: 160, stockM: 0,   price: 180,  fjordPrice: 280,  avoidBelowKg: 3.5,   desc: 'Max 48kg | 160m | Heavy — skips panfish' },
-      { id: 4, name: 'HEAVY BRAID 0.55mm',     short: '0.55mm',  maxKg: 90.0,   mm: 0.55, spoolM: 180, stockM: 0,   price: 360,  fjordPrice: 540,  avoidBelowKg: 10.0,  desc: 'Max 90kg | 180m | Very thick — targets big fish' },
-      { id: 5, name: 'ABYSS WIRE 0.75mm',      short: '0.75mm',  maxKg: 160.0,  mm: 0.75, spoolM: 220, stockM: 0,   price: 720,  fjordPrice: 1080, avoidBelowKg: 25.0,  desc: 'Max 160kg | 220m | Heavy cable — giants only' },
-      { id: 6, name: 'SUCTION-BRAID 0.34mm',   short: 'SUCTION', maxKg: 32.0,   mm: 0.34, spoolM: 150, stockM: 0,   price: 420,  fjordPrice: 420,  fjordOnly: true, avoidBelowKg: 0.8,   specialTag: 'popcorn', desc: 'SPECIAL LINE | Max 32kg | 150m | Required to hook & pry Popcorn Lumpfish' },
-      { id: 7, name: 'FJORD STEEL 0.95mm',     short: '0.95mm',  maxKg: 420.0,  mm: 0.95, spoolM: 260, stockM: 0,   price: 1450, fjordPrice: 1450, fjordOnly: true, avoidBelowKg: 18.0,  desc: 'Max 420kg | 260m | Anti-fray steel — Werewolffish & Greenland Shark' },
-      { id: 8, name: 'GLACIER CABLE 1.30mm',   short: '1.30mm',  maxKg: 1100.0, mm: 1.30, spoolM: 320, stockM: 0,   price: 3200, fjordPrice: 3200, fjordOnly: true, avoidBelowKg: 60.0,  desc: 'Max 1,100kg | 320m | Deep shark cable — Giant Greenland Sharks' },
-      { id: 9, name: 'LEVIATHAN CHAIN 1.75mm', short: '1.75mm',  maxKg: 2600.0, mm: 1.75, spoolM: 400, stockM: 0,   price: 6800, fjordPrice: 6800, fjordOnly: true, avoidBelowKg: 220.0, desc: 'Max 2,600kg | 400m | Forged titan chain — Redwood Shark Leviathan' }
+      { id: 0,  name: 'MONO 0.16mm',            short: '0.16mm',  maxKg: 4.5,     mm: 0.16, spoolM: 100, stockM: 100, price: 20,    fjordPrice: 35,    avoidBelowKg: 0,     desc: 'Max 4.5kg | 100m | Invisible to all fish' },
+      { id: 1,  name: 'FLUORO 0.24mm',          short: '0.24mm',  maxKg: 12.0,    mm: 0.24, spoolM: 120, stockM: 0,   price: 45,    fjordPrice: 75,    avoidBelowKg: 0.35,  desc: 'Max 12kg | 120m | Low vis, skips tiny <350g' },
+      { id: 2,  name: 'MONO 0.32mm',            short: '0.32mm',  maxKg: 25.0,    mm: 0.32, spoolM: 140, stockM: 0,   price: 90,    fjordPrice: 140,   avoidBelowKg: 1.2,   desc: 'Max 25kg | 140m | Thick — panfish wary' },
+      { id: 3,  name: 'BRAID 0.42mm',           short: '0.42mm',  maxKg: 48.0,    mm: 0.42, spoolM: 160, stockM: 0,   price: 180,   fjordPrice: 280,   avoidBelowKg: 3.5,   desc: 'Max 48kg | 160m | Heavy — skips panfish' },
+      { id: 4,  name: 'HEAVY BRAID 0.55mm',     short: '0.55mm',  maxKg: 90.0,    mm: 0.55, spoolM: 180, stockM: 0,   price: 360,   fjordPrice: 540,   avoidBelowKg: 10.0,  desc: 'Max 90kg | 180m | Very thick — targets big fish' },
+      { id: 5,  name: 'ABYSS WIRE 0.75mm',      short: '0.75mm',  maxKg: 160.0,   mm: 0.75, spoolM: 220, stockM: 0,   price: 720,   fjordPrice: 1080,  avoidBelowKg: 25.0,  desc: 'Max 160kg | 220m | Heavy cable — giants only' },
+      { id: 6,  name: 'SUCTION-BRAID 0.34mm',   short: 'SUCTION', maxKg: 32.0,    mm: 0.34, spoolM: 150, stockM: 0,   price: 420,   fjordPrice: 420,   fjordOnly: true, avoidBelowKg: 0.8,   specialTag: 'popcorn', desc: 'SPECIAL LINE | Max 32kg | 150m | Required to hook & pry Popcorn Lumpfish' },
+      { id: 7,  name: 'FJORD STEEL 0.95mm',     short: '0.95mm',  maxKg: 420.0,   mm: 0.95, spoolM: 260, stockM: 0,   price: 1450,  fjordPrice: 1450,  fjordOnly: true, returnUnlockSuit: 1, avoidBelowKg: 18.0,  desc: 'Max 420kg | 260m | Anti-fray steel — Werewolffish & Greenland Shark' },
+      { id: 8,  name: 'GLACIER CABLE 1.30mm',   short: '1.30mm',  maxKg: 1100.0,  mm: 1.30, spoolM: 320, stockM: 0,   price: 3200,  fjordPrice: 3200,  fjordOnly: true, returnUnlockSuit: 1, avoidBelowKg: 60.0,  desc: 'Max 1,100kg | 320m | Deep shark cable — Giant Greenland Sharks' },
+      { id: 9,  name: 'LEVIATHAN CHAIN 1.75mm', short: '1.75mm',  maxKg: 2600.0,  mm: 1.75, spoolM: 400, stockM: 0,   price: 6800,  fjordPrice: 6800,  fjordOnly: true, returnUnlockSuit: 1, avoidBelowKg: 220.0, desc: 'Max 2,600kg | 400m | Forged titan chain — Redwood Shark Leviathan' },
+      { id: 10, name: 'BRINE TETHER 2.20mm',    short: 'TETHER',  maxKg: 5500.0,  mm: 2.20, spoolM: 480, stockM: 0,   price: 14000, fjordPrice: 14000, minTier: 5, returnUnlockSuit: 1, avoidBelowKg: 600.0, desc: 'Max 5,500kg | 480m | Brine Pool, Monolith & Home Lake Rift' },
+      { id: 11, name: 'HADAL TITANIUM 3.00mm',  short: 'HADAL',   maxKg: 14000.0, mm: 3.00, spoolM: 560, stockM: 0,   price: 34000, fjordPrice: 34000, minTier: 7, returnUnlockSuit: 2, avoidBelowKg: 1800.0, desc: 'Max 14,000kg | 560m | Deepsea Trench & Fjord Fissure Leviathans' }
     ];
 
     const SPECIAL_BAIT = {
@@ -49,9 +55,11 @@
     ];
 
     const GEAR = [
-      { name: 'FISH FINDER',  price: 320,  owned: false, desc: 'Marks rare fish spots on the water' },
-      { name: 'LUCKY CHARM',  price: 750,  owned: false, desc: '+25% prize money on every catch' },
-      { name: 'SHOCK LEADER', price: 1100, owned: false, desc: 'Survives peak strain twice as long' }
+      { name: 'FISH FINDER',        price: 320,    owned: false, desc: 'Marks rare fish spots on the water' },
+      { name: 'LUCKY CHARM',        price: 750,    owned: false, desc: '+25% prize money on every catch' },
+      { name: 'SHOCK LEADER',       price: 1100,   owned: false, desc: 'Survives peak strain twice as long' },
+      { id: 'suit_mk1', name: 'PRESSURE SUIT MK.I',  price: 125000, owned: false, suitLevel: 1, desc: 'Unlocks THE BRINE POOL (Z5), MONOLITH BASIN (Z6) & Home Lake Sunken Rift!' },
+      { id: 'suit_mk2', name: 'HADAL EXOSUIT MK.II', price: 450000, owned: false, suitLevel: 2, reqGearIdx: 3, desc: 'Requires Suit Mk.I! Unlocks DEEPSEA TRENCH (Z7) & Frost Fjord Fissure!' }
     ];
 
     const RETRIEVE_SPEEDS = [
@@ -111,6 +119,7 @@
       { id: 'bob_abyss',   slot: 'bobber', name: 'ABYSSAL VIOLET',  desc: 'Deep-lake purple orb', unlockHint: 'LAND 1 ABYSSAL MONSTER', primary: 0x8f24ff, accent: 0xe09cff },
       { id: 'bob_koi',     slot: 'bobber', name: 'GHOST KOI FLOAT', desc: 'Porcelain white & vermilion', unlockHint: 'LOG ALL 3 RARE SPECIES', primary: 0xeef3f7, accent: 0xff5436 },
       { id: 'bob_glacier', slot: 'bobber', name: 'GLACIER CRYSTAL', desc: 'Frosted Arctic ice float', unlockHint: 'LOG ALL 15 FROST FJORD SPECIES', primary: 0x9cf0ff, accent: 0xffffff },
+      { id: 'bob_master',  slot: 'bobber', name: 'MASTER STAR',     desc: 'Radiant starlight mastery float', unlockHint: 'GOLD MASTERY ON 10 SPECIES', primary: 0xffe059, accent: 0x63f5ff },
       // Hook Skins
       { id: 'hook_classic',   slot: 'hook', name: 'STEEL HOOK',   desc: 'Standard forged steel', unlockHint: 'DEFAULT', primary: 0xd8dee8 },
       { id: 'hook_gold',      slot: 'hook', name: 'GILDED HOOK',  desc: '24k streak-forged treble', unlockHint: '20 CATCH STREAK', primary: 0xffd233 },
@@ -119,12 +128,13 @@
       { id: 'hook_void',      slot: 'hook', name: 'OBSIDIAN VOID', desc: 'Dark forged abyssal metal', unlockHint: 'GOLD: SWAMP & ROCKS CLASSIC', primary: 0x4b247a },
       { id: 'hook_frostbite', slot: 'hook', name: 'FROSTBITE ICE', desc: 'Cryo-tempered fjord steel', unlockHint: 'LAND A WEREWOLFFISH', primary: 0x7ae6ff },
       // Lure Skins
-      { id: 'lure_classic',   slot: 'lure', name: 'CLASSIC LURES', desc: 'Factory Home Lake finish', unlockHint: 'DEFAULT', pop: 0xffd21e, popRim: 0xe82a1a, crank: 0x28c878, stripe: 0x123a22, jigHead: 0xff7a1a, skirtA: 0x7a2fc0, skirtB: 0x1a1030 },
-      { id: 'lure_firetiger', slot: 'lure', name: 'FIRETIGER',     desc: 'Hot chartreuse & tiger bars', unlockHint: 'GOLD: TIMBER BASS OPEN', pop: 0xaaff22, popRim: 0xff5500, crank: 0xc8ff1a, stripe: 0x1b4212, jigHead: 0xff4500, skirtA: 0xc8ff1a, skirtB: 0x1c4a12 },
-      { id: 'lure_chrome',    slot: 'lure', name: 'PS1 CHROME',    desc: 'Mirror-flash retro silver', unlockHint: '50 TOTAL CATCHES', pop: 0xdde8f5, popRim: 0x3b8eff, crank: 0xc2d8eb, stripe: 0x274c78, jigHead: 0x67b7ff, skirtA: 0xdde8f5, skirtB: 0x3b8eff },
-      { id: 'lure_bone',      slot: 'lure', name: 'PHANTOM BONE',  desc: 'Ivory glow predator pack', unlockHint: 'GOLD IN ALL 4 TIME ATTACKS', pop: 0xf4edd2, popRim: 0xc92a2a, crank: 0xe6dec2, stripe: 0x4a3b2e, jigHead: 0xefe7cc, skirtA: 0xd9d0b4, skirtB: 0x5c2020 },
-      { id: 'lure_abyssal',   slot: 'lure', name: 'ABYSSAL PRISM', desc: 'Eldritch violet/magenta finish', unlockHint: 'GOLD: ABYSSAL INVITATIONAL', pop: 0xb642ff, popRim: 0x3df5ff, crank: 0x7928ca, stripe: 0x240b36, jigHead: 0xc855ff, skirtA: 0x9932ff, skirtB: 0x3df5ff },
-      { id: 'lure_aurora',    slot: 'lure', name: 'AURORA BOREALIS', desc: 'Northern lights shimmer pack', unlockHint: 'LAND A REDWOOD SHARK', pop: 0x42ffa8, popRim: 0x52d1ff, crank: 0x2ed8c8, stripe: 0x2a1452, jigHead: 0x58ffbb, skirtA: 0x42ffa8, skirtB: 0x9e5bff }
+      { id: 'lure_classic',   slot: 'lure', name: 'CLASSIC LURES',   desc: 'Factory Home Lake finish', unlockHint: 'DEFAULT', pop: 0xffd21e, popRim: 0xe82a1a, crank: 0x28c878, stripe: 0x123a22, jigHead: 0xff7a1a, skirtA: 0x7a2fc0, skirtB: 0x1a1030 },
+      { id: 'lure_firetiger', slot: 'lure', name: 'FIRETIGER',       desc: 'Hot chartreuse & tiger bars', unlockHint: 'GOLD: TIMBER BASS OPEN', pop: 0xaaff22, popRim: 0xff5500, crank: 0xc8ff1a, stripe: 0x1b4212, jigHead: 0xff4500, skirtA: 0xc8ff1a, skirtB: 0x1c4a12 },
+      { id: 'lure_chrome',    slot: 'lure', name: 'PS1 CHROME',      desc: 'Mirror-flash retro silver', unlockHint: '50 TOTAL CATCHES', pop: 0xdde8f5, popRim: 0x3b8eff, crank: 0xc2d8eb, stripe: 0x274c78, jigHead: 0x67b7ff, skirtA: 0xdde8f5, skirtB: 0x3b8eff },
+      { id: 'lure_bone',      slot: 'lure', name: 'PHANTOM BONE',    desc: 'Ivory glow predator pack', unlockHint: 'GOLD IN ALL 4 TIME ATTACKS', pop: 0xf4edd2, popRim: 0xc92a2a, crank: 0xe6dec2, stripe: 0x4a3b2e, jigHead: 0xefe7cc, skirtA: 0xd9d0b4, skirtB: 0x5c2020 },
+      { id: 'lure_abyssal',   slot: 'lure', name: 'ABYSSAL PRISM',   desc: 'Eldritch violet/magenta finish', unlockHint: 'GOLD: ABYSSAL INVITATIONAL', pop: 0xb642ff, popRim: 0x3df5ff, crank: 0x7928ca, stripe: 0x240b36, jigHead: 0xc855ff, skirtA: 0x9932ff, skirtB: 0x3df5ff },
+      { id: 'lure_aurora',    slot: 'lure', name: 'AURORA BOREALIS', desc: 'Northern lights shimmer pack', unlockHint: 'LAND A REDWOOD SHARK', pop: 0x42ffa8, popRim: 0x52d1ff, crank: 0x2ed8c8, stripe: 0x2a1452, jigHead: 0x58ffbb, skirtA: 0x42ffa8, skirtB: 0x9e5bff },
+      { id: 'lure_master',    slot: 'lure', name: 'RIFT PRISM',      desc: 'Return-later rift crystal pack', unlockHint: 'LAND A SECRET RETURN BOSS', pop: 0xff42b8, popRim: 0x63f5ff, crank: 0x6c24ff, stripe: 0xffe059, jigHead: 0x3df5ff, skirtA: 0xff42b8, skirtB: 0x260c4a }
     ];
 
     const lureGroup = new THREE.Group();

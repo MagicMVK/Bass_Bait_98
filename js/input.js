@@ -346,8 +346,18 @@
         if (typeof openTrophyRoom === 'function') openTrophyRoom();
       });
     }
+    const elBtnTitleTravel = document.getElementById('btn-title-travel');
+    if (elBtnTitleTravel) {
+      elBtnTitleTravel.addEventListener('click', () => {
+        AudioEngine.unlock();
+        if (game.titleOpen && typeof closeTitleScreen === 'function') closeTitleScreen();
+        if (typeof toggleTravelModal === 'function') toggleTravelModal(true);
+      });
+    }
     const elBtnTrophyClose = document.getElementById('btn-trophy-close');
     if (elBtnTrophyClose) elBtnTrophyClose.addEventListener('click', () => closeTrophyRoom());
+    const elBtnTrophyMode = document.getElementById('btn-trophy-mode');
+    if (elBtnTrophyMode) elBtnTrophyMode.addEventListener('click', () => { if (typeof toggleTrophyMode === 'function') toggleTrophyMode(); });
     const elBtnTrophyPrev = document.getElementById('btn-trophy-prev');
     if (elBtnTrophyPrev) elBtnTrophyPrev.addEventListener('click', () => stepTrophySpecies(-1));
     const elBtnTrophyNext = document.getElementById('btn-trophy-next');
@@ -424,7 +434,7 @@
 
     const drawer = document.getElementById('ps1-drawer');
     const drawerArrow = document.getElementById('drawer-arrow');
-    if (window.innerWidth <= 640) {
+    if (window.innerWidth <= 640 || window.innerHeight <= 540) {
       drawer.classList.add('collapsed');
       drawerArrow.textContent = '[+]';
     }
@@ -482,7 +492,8 @@
     document.getElementById('btn-bgm').addEventListener('click', (e) => {
       const next = !AudioEngine.isBgmEnabled();
       AudioEngine.setBgmEnabled(next);
-      e.target.textContent = next ? 'BGM: ON (CHILL)' : 'BGM: OFF';
+      const lbl = typeof AudioEngine.getThemeLabel === 'function' ? AudioEngine.getThemeLabel() : 'CHILL';
+      e.target.textContent = next ? `BGM: ON (${lbl})` : 'BGM: OFF';
       e.target.classList.toggle('active-sound', next);
     });
 

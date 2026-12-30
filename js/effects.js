@@ -67,3 +67,49 @@
         );
       }
     }
+
+    // --- Dynamic Feeding Boil Visual (2 Expanding Rings + 4 Hopping Triangle Baitfish) ---
+    const boilGroup = new THREE.Group();
+    boilGroup.visible = false;
+    const boilRingMats = [
+      new THREE.MeshBasicMaterial({ color: 0xffe88c, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    ];
+    const boilRings = boilRingMats.map((mat, i) => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.35 + i * 0.2, 20), mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.09 + i * 0.02;
+      boilGroup.add(m);
+      return m;
+    });
+    const boilFishMat = new THREE.MeshBasicMaterial({ color: 0xe6f8ff });
+    const boilBaitfish = [];
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 3), boilFishMat);
+      f.rotation.z = Math.PI * 0.5;
+      boilGroup.add(f);
+      boilBaitfish.push({ mesh: f, angle: (i / 4) * Math.PI * 2, radius: 1.2 + (i % 2) * 1.1, phase: i * 1.65 });
+    }
+    scene.add(boilGroup);
+
+    function updateBoilVisual(t, active, x, z, radius) {
+      boilGroup.visible = !!active;
+      if (!active) return;
+      boilGroup.position.set(x, 0, z);
+      boilRings.forEach((ring, i) => {
+        const u = (t * 0.72 + i * 0.5) % 1;
+        const s = 0.6 + u * (radius * 0.85);
+        ring.scale.set(s, s, 1);
+        ring.material.opacity = (1 - u) * 0.78;
+      });
+      boilBaitfish.forEach((bf) => {
+        const hop = Math.max(0, Math.sin(t * 5.2 + bf.phase));
+        const a = bf.angle + t * 0.85;
+        bf.mesh.position.set(
+          Math.cos(a) * bf.radius,
+          -0.08 + hop * 0.68,
+          Math.sin(a) * bf.radius
+        );
+        bf.mesh.rotation.y = -a;
+      });
+    }

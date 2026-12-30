@@ -151,6 +151,17 @@
           game.reelClickCooldown -= dt;
           if (game.reelClickCooldown <= 0) { AudioEngine.reelClick(); game.reelClickCooldown = game.tension > 82 ? 0.055 : 0.11; }
         }
+        if ((reeling || move === 'POWER_RUN' || move === 'DEEP_DIVE') && game.tension >= 62 && typeof AudioEngine.dragScreech === 'function') {
+          game.dragScreechCd = (game.dragScreechCd || 0) - dt;
+          if (game.dragScreechCd <= 0) {
+            const tNorm = Math.max(0, Math.min(1, (game.tension - 62) / 38));
+            AudioEngine.dragScreech(tNorm);
+            game.dragScreechCd = 0.26 - 0.16 * tNorm;
+          }
+        }
+        if (elMeterDock) {
+          elMeterDock.classList.toggle('tension-critical', game.strain > 0 || game.tension >= 88);
+        }
 
         const [text, bg] = isSuction ? ['ROCK ANCHOR! PRY [W]!', '#cc7a00']
           : isFraying ? ['FANGS FRAYING LINE!', '#b81238']
@@ -162,7 +173,12 @@
           : game.nextMove ? ['! GET READY !', '#8a6a10']
           : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! LIFT [W]', '#1a3e8a'],
               HEAD_SHAKE: ['HEAD SHAKE!', '#a81834'], BREACH_JUMP: ['JUMP! EASE OFF!', '#cc7012'], EXHAUSTED: ['TIRED! REEL IT IN', '#188038'] }[move];
+        const moveDanger = isFraying || game.strain > 0 || game.slack > 0.35 || overload > 1.35 || move === 'POWER_RUN' || move === 'HEAD_SHAKE' || move === 'BREACH_JUMP';
+        const moveAction = isSuction || move === 'DEEP_DIVE' || Boolean(game.nextMove);
         elFightMoveBadge.classList.add('active');
+        elFightMoveBadge.classList.toggle('move-danger', moveDanger);
+        elFightMoveBadge.classList.toggle('move-action', !moveDanger && moveAction);
+        elFightMoveBadge.classList.toggle('move-safe', !moveDanger && !moveAction);
         elFightMoveBadge.textContent = text;
         elFightMoveBadge.style.background = bg;
 
@@ -243,7 +259,12 @@
             0.85,
             false
           );
-          game.bubbleCooldown = game.fishThrashing ? 0.08 : 0.22;
+          if ((game.fightMove === 'POWER_RUN' || game.fightMove === 'HEAD_SHAKE') && game.fishPos.y > -2.4) {
+            spawnSplashBurst(new THREE.Vector3(game.fishPos.x, 0.05, game.fishPos.z), 4);
+            game.bubbleCooldown = 0.18;
+          } else {
+            game.bubbleCooldown = game.fishThrashing ? 0.08 : 0.22;
+          }
         }
 
         game.lurePos.copy(game.fishPos);

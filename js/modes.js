@@ -286,9 +286,11 @@
         syncRuntimeToAreaState(activeAreaId);
       }
       const missing = [];
-      if (setup.area === 'frost_fjord' && typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
-        const cnt = typeof getHomeLakeSpeciesCount === 'function' ? getHomeLakeSpeciesCount() : 0;
-        missing.push(`UNLOCK FJORD (${cnt}/15)`);
+      if (setup.area && setup.area !== 'home_lake' && typeof getAreaUnlockStatus === 'function') {
+        const st = getAreaUnlockStatus(setup.area);
+        if (!st.unlocked) {
+          missing.push(setup.area === 'frost_fjord' ? `UNLOCK FJORD (${st.cur}/${st.req})` : st.reason);
+        }
       }
       const areaState = (typeof getAreaUpgrades === 'function') ? getAreaUpgrades(setup.area || 'home_lake') : null;
       const rod = ROD_TYPES[setup.rodId];

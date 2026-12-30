@@ -34,7 +34,58 @@
       { area: 'frost_fjord', id: 'gshark',       name: 'GREENLAND SHARK',   zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 1.30, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: false, minHook: 2, hooks: [2, 3], staminaScale: 2.50, minKg: 140.00, avgKg: 400.00, wrKg: 775.00,  avgCm: 390, power: 2.55, scale: 2.35, priceMult: 1.55, bossTrait: 'SLEEPER_GIANT' },
       { area: 'frost_fjord', id: 'popcornlump',  name: 'POPCORN LUMPFISH',  zone: 'KELP COVE',      prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 3.30, minKg: 1.40,   avgKg: 3.20,   wrKg: 15.00,   avgCm: 44,  power: 1.78, scale: 1.25, priceMult: 4.8,  bossTrait: 'SUCTION_ANCHOR', requiresSpecialBait: true, requiresSpecialLine: 'popcorn' },
       { area: 'frost_fjord', id: 'werewolffish', name: 'WEREWOLFFISH',      zone: 'BASALT REEF',    prefDepth: 'BOTTOM', bottomOffset: 0.90, jumpChance: 0.14, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2, 3], staminaScale: 2.40, minKg: 4.20,   avgKg: 9.00,   wrKg: 70.74,   avgCm: 138, power: 2.15, scale: 1.78, priceMult: 4.2,  bossTrait: 'FRAY_BRUISER' },
-      { area: 'frost_fjord', id: 'redwoodshark', name: 'REDWOOD SHARK',     zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 1.45, jumpChance: 0.01, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  minHook: 3, hooks: [3],    staminaScale: 3.00, minKg: 900.00, avgKg: 1400.0, wrKg: 2000.0,  avgCm: 540, power: 3.35, scale: 2.75, priceMult: 2.10, bossTrait: 'LEVIATHAN' }
+      { area: 'frost_fjord', id: 'redwoodshark', name: 'REDWOOD SHARK',     zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 1.45, jumpChance: 0.01, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  minHook: 3, hooks: [3],    staminaScale: 3.00, minKg: 900.00, avgKg: 1400.0, wrKg: 2000.0,  avgCm: 540, power: 3.35, scale: 2.75, priceMult: 2.10, bossTrait: 'LEVIATHAN' },
+
+      // --- RETURN-LATER SECRET BOSSES (4 SPECIES, GEOMETRIC) ---
+      { area: 'home_lake',   id: 'rift_angler',   name: 'RIFT LANTERN [SECRET]',        zone: 'THE ABYSS',    prefDepth: 'BOTTOM', bottomOffset: 1.40, jumpChance: 0.03, habit: 'BOTTOM', favBaits: [3], sizeClass: 3, picky: true, rare: true, secretReturn: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.10, minKg: 950,  avgKg: 1650, wrKg: 3400,  avgCm: 310, power: 3.60, scale: 2.20, priceMult: 3.2, bossTrait: 'SLEEPER_GIANT', triShape: 'weird', triCol: 0xb642ff, triAccent: 0x3df5ff },
+      { area: 'home_lake',   id: 'lake_monolith', name: 'SUNKEN MONOLITH EEL [SECRET]', zone: 'THE ABYSS',    prefDepth: 'BOTTOM', bottomOffset: 1.50, jumpChance: 0.02, habit: 'BOTTOM', favBaits: [3], sizeClass: 3, picky: true, rare: true, secretReturn: true, isGeometric: true, reqSuitLevel: 1, minHook: 4, hooks: [4],    staminaScale: 3.45, minKg: 2400, avgKg: 3800, wrKg: 6800,  avgCm: 520, power: 4.50, scale: 2.60, priceMult: 3.6, bossTrait: 'LEVIATHAN',     triShape: 'long',  triCol: 0x26293d, triAccent: 0xffd24c },
+      { area: 'frost_fjord', id: 'cryo_seraph',   name: 'CRYO HALOCLINE RAY [SECRET]',  zone: 'FJORD TRENCH', prefDepth: 'BOTTOM', bottomOffset: 1.60, jumpChance: 0.04, habit: 'BOTTOM', favBaits: [3], sizeClass: 3, picky: true, rare: true, secretReturn: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 3.60, minKg: 3400, avgKg: 5200, wrKg: 8900,  avgCm: 480, power: 5.20, scale: 2.50, priceMult: 4.0, bossTrait: 'SLEEPER_GIANT', triShape: 'weird', triCol: 0x63f5ff, triAccent: 0xff42b8 },
+      { area: 'frost_fjord', id: 'hadal_kraken',  name: 'TRENCH SPINE [SECRET]',        zone: 'FJORD TRENCH', prefDepth: 'BOTTOM', bottomOffset: 1.80, jumpChance: 0.02, habit: 'BOTTOM', favBaits: [3], sizeClass: 3, picky: true, rare: true, secretReturn: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 4.00, minKg: 6000, avgKg: 8500, wrKg: 13500, avgCm: 720, power: 6.40, scale: 2.90, priceMult: 4.5, bossTrait: 'LEVIATHAN',     triShape: 'long',  triCol: 0x1e2b45, triAccent: 0xff5a36 },
+
+      // --- ZONE 3: MISTY BAYOU [DRAFT] (7 PLACEHOLDER SPECIES) ---
+      { area: 'misty_bayou', id: 'by_minnow',  name: 'SWAMP DART [TMP]',       zone: 'CYPRESS SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.5, jumpChance: 0.14, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 0, hooks: [0],    staminaScale: 1.2, minKg: 0.4,  avgKg: 1.1,  wrKg: 3.5,  avgCm: 28,  power: 1.0, scale: 0.90, priceMult: 2.8, triShape: 'dart',  triCol: 0x6ea64c, triAccent: 0xd9e878 },
+      { area: 'misty_bayou', id: 'by_bowfin',  name: 'MUD BOWFIN [TMP]',       zone: 'CYPRESS SHALLOWS', prefDepth: -1.8,     bottomOffset: 0.6, jumpChance: 0.18, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 0, hooks: [0, 1], staminaScale: 1.6, minKg: 1.2,  avgKg: 3.8,  wrKg: 12.0, avgCm: 62,  power: 1.35,scale: 1.20, priceMult: 2.6, triShape: 'long',  triCol: 0x4b5c2c, triAccent: 0xa8c254 },
+      { area: 'misty_bayou', id: 'by_spoon',   name: 'BOG PADDLE [TMP]',       zone: 'FOG CHANNEL',      prefDepth: -3.2,     bottomOffset: 0.8, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 1, hooks: [1, 2], staminaScale: 2.0, minKg: 4.0,  avgKg: 15.0, wrKg: 48.0, avgCm: 118, power: 1.65,scale: 1.55, priceMult: 2.4, triShape: 'long',  triCol: 0x5c6652, triAccent: 0x9eb89c },
+      { area: 'misty_bayou', id: 'by_cat',     name: 'BAYOU FLATHEAD [TMP]',   zone: 'MUD HOLLOW',       prefDepth: 'BOTTOM', bottomOffset: 0.8, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: true,  rare: false, isDraft: true, isGeometric: true, minHook: 1, hooks: [1, 2], staminaScale: 2.2, minKg: 6.0,  avgKg: 24.0, wrKg: 68.0, avgCm: 110, power: 1.80,scale: 1.60, priceMult: 2.6, triShape: 'disc',  triCol: 0x6b5636, triAccent: 0xc29e5e },
+      { area: 'misty_bayou', id: 'by_gar',     name: 'GATOR GAR [TMP]',        zone: 'FOG CHANNEL',      prefDepth: -1.6,     bottomOffset: 0.7, jumpChance: 0.25, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 2, picky: true,  rare: false, isDraft: true, isGeometric: true, minHook: 2, hooks: [2, 3], staminaScale: 2.5, minKg: 18.0, avgKg: 58.0, wrKg: 145.0,avgCm: 210, power: 2.10,scale: 2.05, priceMult: 2.4, triShape: 'long',  triCol: 0x3b4d29, triAccent: 0x85a64e },
+      { area: 'misty_bayou', id: 'by_snapper', name: 'MOSS SNAPPER [TMP]',     zone: 'MUD HOLLOW',       prefDepth: 'BOTTOM', bottomOffset: 0.7, jumpChance: 0.05, habit: 'BOTTOM',   favBaits: [3, 0], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 2, hooks: [2],    staminaScale: 2.3, minKg: 10.0, avgKg: 32.0, wrKg: 88.0, avgCm: 84,  power: 1.95,scale: 1.48, priceMult: 2.7, triShape: 'disc',  triCol: 0x3c4a2e, triAccent: 0x739c44 },
+      { area: 'misty_bayou', id: 'by_boss',    name: 'SWAMP SOVEREIGN [TMP]',  zone: 'MUD HOLLOW',       prefDepth: 'BOTTOM', bottomOffset: 1.1, jumpChance: 0.12, habit: 'AMBUSH',   favBaits: [3, 2], sizeClass: 3, picky: true,  rare: true,  isDraft: true, isGeometric: true, minHook: 2, hooks: [2, 3], staminaScale: 2.9, minKg: 85.0, avgKg: 140.0,wrKg: 220.0,avgCm: 260, power: 2.55,scale: 2.30, priceMult: 3.4, bossTrait: 'FRAY_BRUISER', triShape: 'weird', triCol: 0x2c6e26, triAccent: 0x9eff52 },
+
+      // --- ZONE 4: THE DEAD SEA [DRAFT] (7 PLACEHOLDER SPECIES) ---
+      { area: 'dead_sea', id: 'ds_brinelet', name: 'SALT BRINELET [TMP]',   zone: 'SALT FLATS',    prefDepth: -1.4,     bottomOffset: 0.5, jumpChance: 0.16, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 0, hooks: [0],    staminaScale: 1.4, minKg: 1.0,  avgKg: 2.8,  wrKg: 9.0,  avgCm: 34,  power: 1.25,scale: 0.95, priceMult: 3.5, triShape: 'dart',  triCol: 0xb8f0eb, triAccent: 0xffffff },
+      { area: 'dead_sea', id: 'ds_shard',    name: 'HALITE SHARD [TMP]',    zone: 'SALT FLATS',    prefDepth: -2.2,     bottomOffset: 0.6, jumpChance: 0.22, habit: 'JUMPER',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 0, hooks: [0, 1], staminaScale: 1.8, minKg: 3.5,  avgKg: 11.0, wrKg: 34.0, avgCm: 56,  power: 1.55,scale: 1.18, priceMult: 3.3, triShape: 'disc',  triCol: 0x73dad6, triAccent: 0xf0ffff },
+      { area: 'dead_sea', id: 'ds_drifter',  name: 'ALKALI DRIFTER [TMP]',  zone: 'CRYSTAL SHELF', prefDepth: -5.5,     bottomOffset: 0.8, jumpChance: 0.08, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 1, hooks: [1, 2], staminaScale: 2.2, minKg: 14.0, avgKg: 42.0, wrKg: 115.0,avgCm: 92,  power: 1.90,scale: 1.45, priceMult: 3.2, triShape: 'disc',  triCol: 0xd9e8e6, triAccent: 0x52c2cf },
+      { area: 'dead_sea', id: 'ds_lance',    name: 'MIRAGE LANCE [TMP]',    zone: 'CRYSTAL SHELF', prefDepth: -4.2,     bottomOffset: 0.8, jumpChance: 0.18, habit: 'AMBUSH',   favBaits: [2],    sizeClass: 2, picky: true,  rare: false, isDraft: true, isGeometric: true, minHook: 1, hooks: [1, 2], staminaScale: 2.4, minKg: 22.0, avgKg: 64.0, wrKg: 165.0,avgCm: 145, power: 2.15,scale: 1.72, priceMult: 3.5, triShape: 'long',  triCol: 0xe6d4a8, triAccent: 0x63f5ff },
+      { area: 'dead_sea', id: 'ds_crust',    name: 'CRUST DEVOURER [TMP]',  zone: 'SINKHOLE BASIN',prefDepth: 'BOTTOM', bottomOffset: 0.9, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [3, 0], sizeClass: 2, picky: true,  rare: false, isDraft: true, isGeometric: true, minHook: 2, hooks: [2, 3], staminaScale: 2.6, minKg: 45.0, avgKg: 130.0,wrKg: 290.0,avgCm: 168, power: 2.40,scale: 1.85, priceMult: 3.1, triShape: 'disc',  triCol: 0x99bfb8, triAccent: 0xf7e7c4 },
+      { area: 'dead_sea', id: 'ds_serpent',  name: 'SALT SERPENT [TMP]',    zone: 'SINKHOLE BASIN',prefDepth: 'BOTTOM', bottomOffset: 1.0, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, minHook: 2, hooks: [2, 3], staminaScale: 2.8, minKg: 65.0, avgKg: 180.0,wrKg: 380.0,avgCm: 255, power: 2.65,scale: 2.15, priceMult: 3.0, triShape: 'long',  triCol: 0xc2e6e3, triAccent: 0xffd28a },
+      { area: 'dead_sea', id: 'ds_boss',     name: 'DEAD SEA LEVIATHAN [TMP]',zone:'SINKHOLE BASIN',prefDepth:'BOTTOM', bottomOffset: 1.2, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  isDraft: true, isGeometric: true, minHook: 3, hooks: [3],    staminaScale: 3.1, minKg: 210.0,avgKg: 330.0,wrKg: 480.0,avgCm: 340, power: 2.95,scale: 2.40, priceMult: 4.0, bossTrait: 'SLEEPER_GIANT', triShape: 'weird', triCol: 0x54f0e8, triAccent: 0xfff3b8 },
+
+      // --- ZONE 5: THE BRINE POOL [DRAFT - FANTASY, SUIT MK.I] (7 PLACEHOLDER SPECIES) ---
+      { area: 'brine_pool', id: 'bp_mote',    name: 'HALO MOTE [TMP]',       zone: 'CHEMO SHELF',    prefDepth: -2.0,     bottomOffset: 0.6, jumpChance: 0.14, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 1, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 1, hooks: [1, 2], staminaScale: 1.9, minKg: 15.0,  avgKg: 38.0,  wrKg: 95.0,  avgCm: 66,  power: 1.8, scale: 1.12, priceMult: 4.2, triShape: 'weird', triCol: 0xc97aff, triAccent: 0x63f5ff },
+      { area: 'brine_pool', id: 'bp_prism',   name: 'PRISM RAY [TMP]',       zone: 'CHEMO SHELF',    prefDepth: -4.8,     bottomOffset: 0.8, jumpChance: 0.20, habit: 'JUMPER',   favBaits: [1, 2], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 2, hooks: [2, 3], staminaScale: 2.3, minKg: 42.0,  avgKg: 110.0, wrKg: 280.0, avgCm: 135, power: 2.2, scale: 1.55, priceMult: 4.0, triShape: 'disc',  triCol: 0x8c3eff, triAccent: 0x42ffd9 },
+      { area: 'brine_pool', id: 'bp_eelp',    name: 'PHANTOM EEL [TMP]',     zone: 'HALOCLINE RIM',  prefDepth: -9.0,     bottomOffset: 1.0, jumpChance: 0.08, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 2, hooks: [2, 3], staminaScale: 2.7, minKg: 95.0,  avgKg: 240.0, wrKg: 590.0, avgCm: 240, power: 2.6, scale: 1.95, priceMult: 4.1, triShape: 'long',  triCol: 0x4f2499, triAccent: 0xff62e0 },
+      { area: 'brine_pool', id: 'bp_maw',     name: 'BRINE MAW [TMP]',       zone: 'HALOCLINE RIM',  prefDepth: 'BOTTOM', bottomOffset: 1.1, jumpChance: 0.05, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.0, minKg: 220.0, avgKg: 520.0, wrKg: 1150.0,avgCm: 265, power: 3.0, scale: 2.15, priceMult: 3.8, triShape: 'weird', triCol: 0x731d99, triAccent: 0x7ce8ff },
+      { area: 'brine_pool', id: 'bp_lantern', name: 'VOID LANTERN [TMP]',    zone: 'BRINE ABYSS',    prefDepth: 'BOTTOM', bottomOffset: 1.2, jumpChance: 0.03, habit: 'BOTTOM',   favBaits: [3, 0], sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.2, minKg: 380.0, avgKg: 840.0, wrKg: 1750.0,avgCm: 290, power: 3.3, scale: 2.25, priceMult: 3.9, triShape: 'disc',  triCol: 0x2f185e, triAccent: 0xffd24c },
+      { area: 'brine_pool', id: 'bp_drake',   name: 'ETHER DRAKE [TMP]',     zone: 'BRINE ABYSS',    prefDepth: 'BOTTOM', bottomOffset: 1.3, jumpChance: 0.10, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.3, minKg: 560.0, avgKg: 1150.0,wrKg: 2300.0,avgCm: 380, power: 3.5, scale: 2.45, priceMult: 4.0, triShape: 'long',  triCol: 0x6224bd, triAccent: 0x52ffca },
+      { area: 'brine_pool', id: 'bp_boss',    name: 'HALOCLINE HYDRA [TMP]', zone: 'BRINE ABYSS',    prefDepth: 'BOTTOM', bottomOffset: 1.5, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 4, hooks: [4],    staminaScale: 3.6, minKg: 1400.0,avgKg: 2200.0,wrKg: 3200.0,avgCm: 430, power: 3.9, scale: 2.65, priceMult: 4.8, bossTrait: 'LEVIATHAN', triShape: 'weird', triCol: 0xd93eff, triAccent: 0x52f5ff },
+
+      // --- ZONE 6: MONOLITH BASIN [DRAFT - FANTASY, SUIT MK.I] (7 PLACEHOLDER SPECIES) ---
+      { area: 'monolith_basin', id: 'mb_glyph',   name: 'GLYPH SWIMMER [TMP]',   zone: 'PILLAR FIELD',  prefDepth: -2.8,     bottomOffset: 0.7, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 2, hooks: [2, 3], staminaScale: 2.4, minKg: 45.0,  avgKg: 120.0, wrKg: 290.0, avgCm: 105, power: 2.4, scale: 1.25, priceMult: 4.8, triShape: 'dart',  triCol: 0x3b3f66, triAccent: 0xffd24c },
+      { area: 'monolith_basin', id: 'mb_slab',    name: 'OBSIDIAN SLAB [TMP]',   zone: 'PILLAR FIELD',  prefDepth: -6.5,     bottomOffset: 0.9, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 2, hooks: [2, 3], staminaScale: 2.8, minKg: 110.0, avgKg: 280.0, wrKg: 680.0, avgCm: 180, power: 2.8, scale: 1.75, priceMult: 4.5, triShape: 'disc',  triCol: 0x1a1c2e, triAccent: 0x8f9eff },
+      { area: 'monolith_basin', id: 'mb_chime',   name: 'RELIC CHIME [TMP]',     zone: 'SUNKEN ARCH',   prefDepth: -12.0,    bottomOffset: 1.0, jumpChance: 0.14, habit: 'JUMPER',   favBaits: [1, 2], sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.1, minKg: 280.0, avgKg: 650.0, wrKg: 1450.0,avgCm: 240, power: 3.3, scale: 2.00, priceMult: 4.7, triShape: 'weird', triCol: 0x5c528f, triAccent: 0xffe066 },
+      { area: 'monolith_basin', id: 'mb_stalker', name: 'BASALT STALKER [TMP]',  zone: 'SUNKEN ARCH',   prefDepth: 'BOTTOM', bottomOffset: 1.2, jumpChance: 0.05, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 3, hooks: [3, 4], staminaScale: 3.4, minKg: 620.0, avgKg: 1400.0,wrKg: 2900.0,avgCm: 340, power: 3.8, scale: 2.30, priceMult: 4.4, triShape: 'long',  triCol: 0x262638, triAccent: 0xc49eff },
+      { area: 'monolith_basin', id: 'mb_golem',   name: 'RUNE COELACANTH [TMP]', zone: 'OBELISK VAULT', prefDepth: 'BOTTOM', bottomOffset: 1.3, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 4, hooks: [4],    staminaScale: 3.6, minKg: 1200.0,avgKg: 2500.0,wrKg: 4600.0,avgCm: 390, power: 4.2, scale: 2.45, priceMult: 4.2, triShape: 'disc',  triCol: 0x332d40, triAccent: 0xffc836 },
+      { area: 'monolith_basin', id: 'mb_wyrm',    name: 'VOID WYRM [TMP]',       zone: 'OBELISK VAULT', prefDepth: 'BOTTOM', bottomOffset: 1.4, jumpChance: 0.08, habit: 'AMBUSH',   favBaits: [3],    sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 4, hooks: [4],    staminaScale: 3.8, minKg: 1900.0,avgKg: 3600.0,wrKg: 5800.0,avgCm: 510, power: 4.6, scale: 2.65, priceMult: 4.3, triShape: 'long',  triCol: 0x161729, triAccent: 0x63f5ff },
+      { area: 'monolith_basin', id: 'mb_boss',    name: 'THE WARDEN [TMP]',      zone: 'OBELISK VAULT', prefDepth: 'BOTTOM', bottomOffset: 1.6, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  isDraft: true, isGeometric: true, reqSuitLevel: 1, minHook: 4, hooks: [4],    staminaScale: 4.0, minKg: 3200.0,avgKg: 4900.0,wrKg: 6800.0,avgCm: 560, power: 5.1, scale: 2.85, priceMult: 5.2, bossTrait: 'LEVIATHAN', triShape: 'weird', triCol: 0x1e1f38, triAccent: 0xffd24c },
+
+      // --- ZONE 7: DEEPSEA TRENCH [DRAFT - FANTASY, SUIT MK.II] (7 PLACEHOLDER SPECIES) ---
+      { area: 'deepsea_trench', id: 'dt_spark',   name: 'VENT SPARK [TMP]',       zone: 'VENT RIM',      prefDepth: -6.0,     bottomOffset: 0.8, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 2, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 2, hooks: [2, 3], staminaScale: 2.8, minKg: 120.0, avgKg: 310.0, wrKg: 760.0,  avgCm: 140, power: 3.0, scale: 1.38, priceMult: 5.2, triShape: 'dart',  triCol: 0x243359, triAccent: 0xff6e42 },
+      { area: 'deepsea_trench', id: 'dt_fang',    name: 'ABYSSAL FANG [TMP]',     zone: 'VENT RIM',      prefDepth: -14.0,    bottomOffset: 1.0, jumpChance: 0.12, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 3, hooks: [3, 4], staminaScale: 3.3, minKg: 420.0, avgKg: 980.0, wrKg: 2100.0, avgCm: 245, power: 3.8, scale: 1.90, priceMult: 5.0, triShape: 'weird', triCol: 0x1a2038, triAccent: 0xff4b2b },
+      { area: 'deepsea_trench', id: 'dt_plate',   name: 'MAGMA SKATE [TMP]',      zone: 'SULFUR LEDGE',  prefDepth: 'BOTTOM', bottomOffset: 1.1, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 3, hooks: [3, 4], staminaScale: 3.5, minKg: 950.0, avgKg: 2100.0,wrKg: 4400.0, avgCm: 360, power: 4.3, scale: 2.25, priceMult: 4.8, triShape: 'disc',  triCol: 0x3b1d1a, triAccent: 0xff8c42 },
+      { area: 'deepsea_trench', id: 'dt_oar',     name: 'HADAL OARFISH [TMP]',    zone: 'SULFUR LEDGE',  prefDepth: -22.0,    bottomOffset: 1.3, jumpChance: 0.06, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 3.8, minKg: 1800.0,avgKg: 3900.0,wrKg: 7600.0, avgCm: 640, power: 4.9, scale: 2.65, priceMult: 4.7, triShape: 'long',  triCol: 0x1f365c, triAccent: 0x63f5ff },
+      { area: 'deepsea_trench', id: 'dt_maw',     name: 'THERMAL GULPER [TMP]',   zone: 'HADAL FLOOR',   prefDepth: 'BOTTOM', bottomOffset: 1.4, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 4.1, minKg: 2800.0,avgKg: 5400.0,wrKg: 9600.0, avgCm: 480, power: 5.5, scale: 2.75, priceMult: 4.6, triShape: 'weird', triCol: 0x291826, triAccent: 0xff5a26 },
+      { area: 'deepsea_trench', id: 'dt_titans',  name: 'CRUSH TITAN [TMP]',      zone: 'HADAL FLOOR',   prefDepth: 'BOTTOM', bottomOffset: 1.5, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: false, rare: false, isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 4.3, minKg: 4200.0,avgKg: 7200.0,wrKg: 11200.0,avgCm: 620, power: 5.9, scale: 2.90, priceMult: 4.5, triShape: 'disc',  triCol: 0x12192e, triAccent: 0x3df5ff },
+      { area: 'deepsea_trench', id: 'dt_boss',    name: 'HADAL SOVEREIGN [TMP]',  zone: 'HADAL FLOOR',   prefDepth: 'BOTTOM', bottomOffset: 1.8, jumpChance: 0.03, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  isDraft: true, isGeometric: true, reqSuitLevel: 2, minHook: 4, hooks: [4],    staminaScale: 4.6, minKg: 7500.0,avgKg: 10200.0,wrKg:13000.0,avgCm: 840, power: 6.5, scale: 3.10, priceMult: 5.6, bossTrait: 'LEVIATHAN', triShape: 'weird', triCol: 0x0f1224, triAccent: 0xff4226 }
     ];
 
     const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to ~104.5% is a Monster
@@ -82,7 +133,8 @@
       const sigmaL = Math.max(0.05, (lnAvg - lnMin) / 2.40);
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
       const trophyBoxBonus = (typeof game !== 'undefined' && game.mode === 'FREE' && typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('trophyBox')) ? 0.08 : 0;
-      const zShift = (hookId === 3 ? 0.36 : hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0) + trophyBoxBonus;
+      const boilBonus = (typeof game !== 'undefined' && game.castInBoil) ? 0.18 : 0;
+      const zShift = (hookId >= 4 ? 0.42 : hookId === 3 ? 0.36 : hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0) + trophyBoxBonus + boilBonus;
       const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
 
       const monsterWrCap = sp.wrKg * 1.045;
@@ -329,6 +381,44 @@
       werewolffish: ['#1a1e24', '#3f4854', '#7a8494', '#262d36', 2.55, 0.58, 0.44, 'bars'],
       redwoodshark: ['#4d1a14', '#7d3024', '#a65744', '#591e16', 3.75, 0.64, 0.64, 'scutes']
     };
+
+    // Populate LOOKS, SPECIES_BEHAVIOR & SPECIES_ENV for geometric draft & secret return-later species
+    SPECIES_TABLE.forEach((sp) => {
+      if (!sp.isGeometric && !sp.isDraft) return;
+      const hexStr = (n) => '#' + (n || 0x63f5ff).toString(16).padStart(6, '0');
+      const colH = hexStr(sp.triCol);
+      const accH = hexStr(sp.triAccent);
+      if (!LOOKS[sp.id]) {
+        const dims = sp.triShape === 'long' ? [2.8, 0.42, 0.34]
+          : sp.triShape === 'disc' ? [1.7, 0.85, 0.30]
+          : sp.triShape === 'weird' ? [2.1, 0.72, 0.48]
+          : [1.45, 0.48, 0.24];
+        LOOKS[sp.id] = [colH, colH, accH, accH, dims[0], dims[1], dims[2], 'scutes'];
+      }
+      if (!SPECIES_BEHAVIOR[sp.id]) {
+        const isBot = sp.prefDepth === 'BOTTOM';
+        const band = isBot ? 'BOTTOM' : (sp.prefDepth >= -1.8 ? 'SHALLOW' : (sp.prefDepth <= -6.0 ? 'DEEP_MID' : 'MID'));
+        const style = isBot ? (sp.rare ? 'ABYSS_AMBUSH' : 'BOTTOM_STALK') : (sp.habit === 'SCHOOLER' ? 'PECKER' : (sp.habit === 'JUMPER' ? 'CRUISER_FLASH' : 'AMBUSH_FLASH'));
+        const prefAction = isBot ? (sp.rare ? 'SOAK_SLOW' : 'SLOW_JIG') : (sp.habit === 'SCHOOLER' ? 'GENTLE' : 'FLASH_PAUSE');
+        SPECIES_BEHAVIOR[sp.id] = {
+          style, prefAction, prefSpeed: prefAction === 'FLASH_PAUSE' ? 1 : 0, depthBand: band,
+          strikeOnPause: isBot || sp.rare, spookThresh: sp.rare ? 2.4 : 3.6, sightRange: sp.rare ? 11.5 : 9.8,
+          patrol: sp.habit === 'SCHOOLER' ? 'SCHOOL' : 'BED_PATROL', aggression: sp.rare ? 0.92 : 0.78,
+          biteBonus: sp.rare ? 0.22 : 0.14, fightBias: isBot ? [0.34, 0.52, 0.14] : [0.44, 0.28, 0.28],
+          techTip: sp.secretReturn
+            ? `RETURN LATER • SUIT MK.${sp.reqSuitLevel >= 2 ? 'II' : 'I'} + DEEP JIG`
+            : (isBot ? 'DEEP JIG / SOAK ON BED' : 'WORK LURE IN TARGET ZONE'),
+          uncaughtClue: sp.secretReturn
+            ? `SECRET RIFT BOSS — SUIT MK.${sp.reqSuitLevel >= 2 ? 'II' : 'I'}`
+            : (sp.isDraft ? 'PLACEHOLDER DRAFT FISH' : 'WORK LURE CAREFULLY')
+        };
+      }
+      if (!SPECIES_ENV[sp.id]) {
+        SPECIES_ENV[sp.id] = sp.secretReturn
+          ? { time: { DAWN: 1.15, DAY: 0.75, DUSK: 1.35, NIGHT: 1.85 }, weather: { CLEAR: 0.75, OVERCAST: 1.10, RAIN: 1.40, STORM: 1.95 }, impossible: [], peakTip: 'NIGHT / STORM (REQUIRES SUIT)' }
+          : { time: { DAWN: 1.25, DAY: 1.15, DUSK: 1.25, NIGHT: 1.25 }, weather: { CLEAR: 1.10, OVERCAST: 1.20, RAIN: 1.15, STORM: 1.10 }, impossible: [], peakTip: 'ALL CONDITIONS (DRAFT)' };
+      }
+    });
 
     const FISH_ANATOMY = {
       bluegill: { arch: 'panfish',  eyeCol: 0x9c6d2c, eyeSize: 0.036, eyePos: [0.83, 0.22], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
@@ -1198,7 +1288,82 @@
       return g;
     }
 
+    function buildDraftFishMesh(species, scaleOverride = null) {
+      const g = new THREE.Group();
+      const shape = species.triShape || 'dart';
+      const bodyCol = species.triCol !== undefined ? species.triCol : 0x63f5ff;
+      const accCol = species.triAccent !== undefined ? species.triAccent : 0xffe059;
+      const bodyMat = new THREE.MeshLambertMaterial({ color: bodyCol, emissive: bodyCol, emissiveIntensity: species.secretReturn ? 0.25 : 0.14, flatShading: true });
+      const accMat = new THREE.MeshLambertMaterial({ color: accCol, emissive: accCol, emissiveIntensity: 0.28, flatShading: true, side: THREE.DoubleSide });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const dims = LOOKS[species.id] || ['#63f5ff', '#63f5ff', '#ffe059', '#ffe059', 1.6, 0.5, 0.3];
+      const L = dims[4], H = dims[5], W = dims[6];
+
+      let coreGeo;
+      if (shape === 'disc') {
+        coreGeo = new THREE.OctahedronGeometry(0.55, 0);
+        coreGeo.scale(W * 0.9, H * 1.15, L * 0.9);
+      } else if (shape === 'long') {
+        coreGeo = new THREE.ConeGeometry(0.32, L * 0.92, 3);
+        coreGeo.rotateX(Math.PI / 2);
+        coreGeo.scale(W * 1.8, H * 1.8, 1.0);
+      } else if (shape === 'weird') {
+        coreGeo = new THREE.TetrahedronGeometry(0.62, 0);
+        coreGeo.scale(W * 1.6, H * 1.25, L * 0.85);
+      } else {
+        coreGeo = new THREE.ConeGeometry(0.38, L * 0.86, 4);
+        coreGeo.rotateX(Math.PI / 2);
+        coreGeo.scale(W * 1.6, H * 1.6, 1.0);
+      }
+      const coreMesh = new THREE.Mesh(coreGeo, bodyMat);
+      g.add(coreMesh);
+
+      // Simple dorsal & side triangle fins
+      const dorsalGeo = new THREE.ConeGeometry(0.16 * L, 0.58 * H, 3);
+      dorsalGeo.scale(0.28, 1, 1);
+      const dorsal = new THREE.Mesh(dorsalGeo, accMat);
+      dorsal.position.set(0, H * 0.56, -0.05 * L);
+      g.add(dorsal);
+
+      if (shape === 'weird') {
+        const wingGeo = new THREE.ConeGeometry(0.26 * L, 0.72 * H, 3);
+        wingGeo.rotateZ(Math.PI * 0.5);
+        const wingL = new THREE.Mesh(wingGeo, accMat);
+        wingL.position.set(-W * 0.72, 0, 0.08 * L);
+        const wingR = new THREE.Mesh(wingGeo, accMat);
+        wingR.rotation.z = Math.PI;
+        wingR.position.set(W * 0.72, 0, 0.08 * L);
+        g.add(wingL, wingR);
+      }
+
+      // Eyes
+      [-1, 1].forEach((sd) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), eyeMat);
+        eye.position.set(sd * Math.max(0.12, W * 0.42), H * 0.14, L * 0.24);
+        g.add(eye);
+      });
+
+      // Animated triangle tail pivot
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0, -L * 0.42);
+      const tailGeo = new THREE.ConeGeometry(0.32 * H, 0.46 * L, 3);
+      tailGeo.rotateX(-Math.PI / 2);
+      tailGeo.scale(0.28, 1.35, 1.0);
+      const tail = new THREE.Mesh(tailGeo, accMat);
+      tail.position.set(0, 0, -0.22 * L);
+      tailPivot.add(tail);
+      g.add(tailPivot);
+
+      g.userData.tailPivot = tailPivot;
+      g.scale.setScalar(scaleOverride !== null ? scaleOverride : species.scale);
+      scene.add(g);
+      return g;
+    }
+
     function buildFishMesh(species, scaleOverride = null) {
+      if (species && (species.isGeometric || species.isDraft)) {
+        return buildDraftFishMesh(species, scaleOverride);
+      }
       if (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[species.id]) {
         return buildTexturedFishMesh(species, scaleOverride);
       }
@@ -1493,9 +1658,11 @@
       [-26, 26,   44, 76, ['sturgeon', 'striper', 'catfish', 'gar', 'sturgeon', 'walleye', 'striper']]
     ];
     const RARES = [
-      ['goldbass', -52, 27, 1],
-      ['ghostkoi', 101, 33, 0],
-      ['oldmoss',    6, 62, 3]
+      ['goldbass',      -52, 27, 1],
+      ['ghostkoi',      101, 33, 0],
+      ['oldmoss',         6, 62, 3],
+      ['rift_angler',   -14, 64, 3],
+      ['lake_monolith',  22, 58, 3]
     ];
 
     const FJORD_AREAS = [
@@ -1514,8 +1681,24 @@
     const FJORD_RARES = [
       ['popcornlump',  -88, 22, 0],
       ['werewolffish',  48, 36, 3],
-      ['redwoodshark',  -4, 62, 3]
+      ['redwoodshark',  -4, 62, 3],
+      ['cryo_seraph',   16, 66, 3],
+      ['hadal_kraken', -18, 70, 3]
     ];
+
+    function buildDraftAreaSpawns(areaId) {
+      const core = SPECIES_TABLE.filter((s) => s.area === areaId && !s.rare);
+      const rare = SPECIES_TABLE.filter((s) => s.area === areaId && s.rare);
+      const ids = [];
+      for (let i = 0; i < 18; i++) ids.push(core[i % core.length].id);
+      const defs = [
+        [-75, -22, 12, 38, ids.slice(0, 6)],
+        [-22, 22,  14, 48, ids.slice(6, 12)],
+        [22, 75,   16, 56, ids.slice(12, 18)]
+      ];
+      const rares = rare.map((r, i) => [r.id, (i % 2 === 0 ? -8 : 14), 56 + i * 6, 3]);
+      return buildAreaSpawns(defs, rares);
+    }
 
     function buildAreaSpawns(areaDefs, rareDefs) {
       const spawns = [];
@@ -1528,14 +1711,13 @@
     }
 
     function createAmbientFishList(spawns, areaId) {
-      const bedFn = areaId === 'frost_fjord' ? getFjordBedY : getHomeLakebedY;
       return spawns.map((cfg, i) => {
         const sp = SPECIES_TABLE[cfg.speciesIdx];
         const sc = sp.scale * 0.92;
         const mesh = buildFishMesh(sp, sc);
         const halfH = getFishHalfHeight(sp, sc);
         const patrolCeiling = -(halfH * 1.45 + 0.08);
-        const bedY = bedFn(cfg.x, cfg.z);
+        const bedY = getAreaBedY(areaId, cfg.x, cfg.z);
         const startY = Math.min(patrolCeiling, Math.max(bedY + halfH + 0.12, bedY + cfg.depthOffset));
         const anchor = new THREE.Vector3(cfg.x, startY, cfg.z);
         mesh.position.copy(anchor);
@@ -1583,6 +1765,12 @@
       home_lake: createFinderRingList(areaAmbientFish.home_lake, 0xff40ff),
       frost_fjord: createFinderRingList(areaAmbientFish.frost_fjord, 0x63f5ff)
     };
+    ['misty_bayou', 'dead_sea', 'brine_pool', 'monolith_basin', 'deepsea_trench'].forEach((aid) => {
+      const spList = buildDraftAreaSpawns(aid);
+      areaAmbientFish[aid] = createAmbientFishList(spList, aid);
+      const col = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[aid] && AREA_DEFS[aid].waterTint) ? AREA_DEFS[aid].waterTint : 0xffe059;
+      areaFinderRings[aid] = createFinderRingList(areaAmbientFish[aid], col);
+    });
 
     let ambientFish = areaAmbientFish.home_lake;
     let finderRings = areaFinderRings.home_lake;

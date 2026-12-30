@@ -6,12 +6,12 @@
     function getLoggedSpeciesCount(areaId = null) {
       if (!game.fishLog || typeof game.fishLog !== 'object') return 0;
       if (!areaId) return Object.keys(game.fishLog).length;
-      return SPECIES_TABLE.filter((sp) => sp.area === areaId && game.fishLog[sp.id]).length;
+      return SPECIES_TABLE.filter((sp) => sp.area === areaId && !sp.secretReturn && game.fishLog[sp.id]).length;
     }
 
     function getLoggedRaresCount(areaId = null) {
       const log = game.fishLog || {};
-      return SPECIES_TABLE.filter((sp) => sp.rare && (!areaId || sp.area === areaId) && log[sp.id]).length;
+      return SPECIES_TABLE.filter((sp) => sp.rare && !sp.secretReturn && (!areaId || sp.area === areaId) && log[sp.id]).length;
     }
 
     function getOwnedRodsCount() {
@@ -77,11 +77,18 @@
       { id: 'fjord_rares',cat: 'CATCH', title: 'FJORD MYTHS',     desc: 'Log all 3 Frost Fjord bosses',    target: 3,   cur: () => getLoggedRaresCount('frost_fjord'),   reward: { cash: 1500, ichtyum: 2 } },
       { id: 'rods_3',     cat: 'CATCH', title: 'TACKLE RACK',     desc: 'Own 3 different rods',            target: 3,   cur: getOwnedRodsCount,     reward: { cash: 55,  ichtyum: 0 } },
       { id: 'rods_6',     cat: 'CATCH', title: 'FULL ARSENAL',    desc: 'Own 6 different rods',            target: 6,   cur: getOwnedRodsCount,     reward: { cash: 350, ichtyum: 1 } },
-      { id: 'rods_9',     cat: 'CATCH', title: 'LEVIATHAN RACK',  desc: 'Own all 9 rods (incl. Winch)',    target: 9,   cur: getOwnedRodsCount,     reward: { cash: 1800, ichtyum: 2 } },
+      { id: 'rods_9',     cat: 'CATCH', title: 'LEVIATHAN RACK',  desc: 'Own all 9+ rods (incl. Winch)',   target: 9,   cur: getOwnedRodsCount,     reward: { cash: 1800, ichtyum: 2 } },
       { id: 'bait_up1',   cat: 'CATCH', title: 'ICHTYUM INFUSED', desc: 'Upgrade any bait tier',           target: 1,   cur: getUpgradedBaitsCount, reward: { cash: 65,  ichtyum: 0 } },
       { id: 'bait_up4',   cat: 'CATCH', title: 'APEX TACKLE BOX', desc: 'Upgrade all 4 baits to T2+',      target: 4,   cur: getUpgradedBaitsCount, reward: { cash: 400, ichtyum: 1 } },
       { id: 'area_up_1',  cat: 'CATCH', title: 'ZONE OUTFITTER',  desc: 'Buy any per-area Ichtyum perk',   target: 1,   cur: getTotalAreaPerksCount, reward: { cash: 250, ichtyum: 1 } },
       { id: 'area_up_4',  cat: 'CATCH', title: 'MASTER OUTFITTER',desc: 'Own 4 per-area Ichtyum perks',    target: 4,   cur: getTotalAreaPerksCount, reward: { cash: 900, ichtyum: 1 } },
+      { id: 'boil_1',     cat: 'BOUNTY', title: 'BOIL SNIPER',    desc: 'Catch a fish inside a Feeding Boil', target: 1, cur: () => (game.stats && game.stats.boilCatches) || 0, reward: { cash: 120, ichtyum: 0 } },
+      { id: 'boil_5',     cat: 'BOUNTY', title: 'FRENZY MASTER',  desc: 'Catch 5 fish inside Feeding Boils',  target: 5, cur: () => (game.stats && game.stats.boilCatches) || 0, reward: { cash: 450, ichtyum: 1 } },
+      { id: 'mastery_5',  cat: 'CATCH', title: 'SILVER STUDENT',  desc: 'Reach Silver+ mastery on 5 species', target: 5, cur: () => (typeof getMasteredSpeciesCount === 'function' ? getMasteredSpeciesCount(2) : 0), reward: { cash: 320, ichtyum: 1 } },
+      { id: 'mastery_10g',cat: 'CATCH', title: 'GOLDEN MASTER',   desc: 'Reach Gold+ mastery on 10 species',  target: 10, cur: () => (typeof getMasteredSpeciesCount === 'function' ? getMasteredSpeciesCount(3) : 0), reward: { cash: 1200, ichtyum: 2, skin: 'bob_master' } },
+      { id: 'suit_mk1',   cat: 'CATCH', title: 'HALOCLINE DIVER', desc: 'Buy the Pressure Suit Mk.I',         target: 1, cur: () => (typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() >= 1) ? 1 : 0, reward: { cash: 4500, ichtyum: 2 } },
+      { id: 'suit_mk2',   cat: 'CATCH', title: 'HADAL PIONEER',   desc: 'Buy the Hadal Exosuit Mk.II',        target: 1, cur: () => (typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() >= 2) ? 1 : 0, reward: { cash: 12000, ichtyum: 3 } },
+      { id: 'secret_return_1', cat: 'MONSTER', title: 'RIFT RETURNEE', desc: 'Land any secret return-later boss', target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.secret_return) ? 1 : 0, reward: { cash: 8500, ichtyum: 3, skin: 'lure_master' } },
 
       // --- MONSTERS & ABYSSALS ---
       { id: 'mon_1',   cat: 'MONSTER', title: 'MONSTER HUNTER',  desc: 'Land 1 Monster fish',             target: 1,    cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 45,  ichtyum: 0 } },
@@ -259,6 +266,7 @@
       if (sp.id === 'redwoodshark') f.redwood_catch = true;
       if (sp.area === 'frost_fjord' && period === 'NIGHT') f.aurora_catch = true;
       if (sp.area === 'frost_fjord' && wId === 'STORM') f.blizzard_catch = true;
+      if (sp.secretReturn) f.secret_return = true;
 
       const afterReady = getUnclaimedChallengeCount();
       return Math.max(0, afterReady - beforeReady);
@@ -273,7 +281,7 @@
       updateIchtyumUI();
       updateChallengeBadge();
 
-      document.querySelectorAll('.board-tab').forEach((btn) => {
+      document.querySelectorAll('#board-tabs .board-tab').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.tab === activeBoardTab);
       });
 

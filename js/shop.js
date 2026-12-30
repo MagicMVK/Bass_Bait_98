@@ -53,7 +53,9 @@
           grid.appendChild(card);
         });
       } else if (activeShopTab === 'TACKLE') {
-        const hkGrid = makeShopSection(`${areaName} HOOKS (INDEPENDENT • [H] TO SWITCH)`);
+        const suitLv = typeof getDivingSuitLevel === 'function' ? getDivingSuitLevel() : 0;
+        const suitNote = ((activeAreaId === 'home_lake' || activeAreaId === 'frost_fjord') && suitLv >= 1) ? ' • SUIT HEAVY TACKLE UNLOCKED' : '';
+        const hkGrid = makeShopSection(`${areaName} HOOKS (INDEPENDENT • [H] TO SWITCH)${suitNote}`);
         HOOK_TYPES.filter((hk) => isHookAvailableInArea(hk, activeAreaId)).forEach((hk) => {
           const isEq = game.equippedHook === hk.id;
           const price = getHookPrice(hk, activeAreaId);
@@ -213,8 +215,31 @@
         `;
         perkGrid.appendChild(fryerCard);
       } else if (activeShopTab === 'GEAR') {
+        const suitItems = GEAR.filter((g) => g.suitLevel);
+        if (suitItems.length > 0) {
+          const sGrid = makeShopSection('DIVING SUITS & DEEP ACCESS (GLOBAL)', 'ich-sec');
+          suitItems.forEach((item) => {
+            const reqMet = item.reqGearIdx === undefined || (GEAR[item.reqGearIdx] && GEAR[item.reqGearIdx].owned);
+            const card = document.createElement('div');
+            card.className = 'rod-card ich-card' + (item.owned ? ' equipped' : '');
+            const btnTxt = item.owned ? 'OWNED' : (!reqMet ? 'NEED MK.I' : `BUY $${item.price.toLocaleString()}`);
+            card.innerHTML = `<div><div class="rod-info-name" style="color:${item.owned ? '#5eff82' : '#d98aff'};">${item.name}</div><div class="rod-info-stats">${item.desc}</div></div>
+              <button class="rod-buy-btn ${item.owned ? 'equipped' : 'ich-buy-btn'}" ${item.owned || !reqMet || game.cash < item.price ? 'disabled' : ''}>${btnTxt}</button>`;
+            card.querySelector('button').onclick = () => {
+              if (game.phase !== 'AIM' || item.owned || !reqMet || game.cash < item.price) return;
+              game.cash -= item.price; item.owned = true;
+              applyRodVisuals(); saveGame();
+              if (typeof updateAreaUI === 'function') updateAreaUI();
+              if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
+              AudioEngine.abyssalFanfare();
+              showCallout(`${item.name} ACQUIRED!`, 'CHECK WORLD MAP [V] & TACKLE SHOP!', 1900);
+              renderShop();
+            };
+            sGrid.appendChild(card);
+          });
+        }
         const gGrid = makeShopSection('GLOBAL GEAR (TRAVEL WITH YOU)');
-        GEAR.forEach((item) => {
+        GEAR.filter((g) => !g.suitLevel).forEach((item) => {
           const card = document.createElement('div');
           card.className = 'rod-card' + (item.owned ? ' equipped' : '');
           card.innerHTML = `<div><div class="rod-info-name">${item.name}</div><div class="rod-info-stats">${item.desc}</div></div>

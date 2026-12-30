@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 6;
+    const SAVE_VERSION = 7;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -27,6 +27,7 @@
         topwaterCatches: 0,
         nightCatches: 0,
         rainStormCatches: 0,
+        boilCatches: 0,
         bountyFlags: {},
         tourneysPlayed: 0,
         tourneysGold: {},
@@ -219,6 +220,11 @@
       }
       if (!out.frost_fjord) {
         out.frost_fjord = makeDefaultAreaState('frost_fjord');
+      }
+      if (typeof AREA_ORDER !== 'undefined' && Array.isArray(AREA_ORDER)) {
+        AREA_ORDER.forEach((aid) => {
+          if (!out[aid]) out[aid] = makeDefaultAreaState(aid);
+        });
       }
 
       if (isLegacy) {
@@ -418,6 +424,7 @@
           baseStats.topwaterCatches = isValidNonNegInt(s.topwaterCatches) ? Math.floor(s.topwaterCatches) : 0;
           baseStats.nightCatches = isValidNonNegInt(s.nightCatches) ? Math.floor(s.nightCatches) : 0;
           baseStats.rainStormCatches = isValidNonNegInt(s.rainStormCatches) ? Math.floor(s.rainStormCatches) : 0;
+          baseStats.boilCatches = isValidNonNegInt(s.boilCatches) ? Math.floor(s.boilCatches) : 0;
           baseStats.bountyFlags = sanitizeBoolMap(s.bountyFlags);
           baseStats.tourneysPlayed = isValidNonNegInt(s.tourneysPlayed) ? Math.floor(s.tourneysPlayed) : 0;
           baseStats.tourneysGold = sanitizeBoolMap(s.tourneysGold);
@@ -453,7 +460,7 @@
         if (typeof data.weatherId === 'string' && validWeathers.includes(data.weatherId)) {
           game.weatherId = data.weatherId;
         }
-        if (game.currentArea === 'frost_fjord' && typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
+        if (game.currentArea !== 'home_lake' && typeof isAreaUnlocked === 'function' && !isAreaUnlocked(game.currentArea)) {
           game.currentArea = 'home_lake';
           activeAreaId = 'home_lake';
         }
@@ -495,14 +502,22 @@
       activeAreaId = 'home_lake';
       game.specialBaitStock = 0;
       game.specialBaitEquipped = false;
+      if (game.feedingBoil) {
+        game.feedingBoil.active = false;
+        game.feedingBoil.cooldown = 12;
+      }
+      game.castInBoil = false;
       game.timeOfDayHours = 17.5;
       game.weatherId = 'CLEAR';
       game.fishLog = {};
       game.unlocks = {};
-      game.areaUpgrades = {
-        home_lake: makeDefaultAreaState('home_lake'),
-        frost_fjord: makeDefaultAreaState('frost_fjord')
-      };
+      game.areaUpgrades = {};
+      if (typeof AREA_ORDER !== 'undefined' && Array.isArray(AREA_ORDER)) {
+        AREA_ORDER.forEach((aid) => { game.areaUpgrades[aid] = makeDefaultAreaState(aid); });
+      } else {
+        game.areaUpgrades.home_lake = makeDefaultAreaState('home_lake');
+        game.areaUpgrades.frost_fjord = makeDefaultAreaState('frost_fjord');
+      }
       game.ownedSkins = [...DEFAULT_OWNED_SKINS];
       game.equippedSkins = { ...DEFAULT_EQUIPPED_SKINS };
       game.claimedChallenges = {};

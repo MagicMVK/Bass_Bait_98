@@ -38,8 +38,14 @@
         }
       });
 
-      const totalRares = list.filter((sp) => sp.rare).length;
-      elEncycProgress.textContent = `${caughtSpecies} / ${list.length} CAUGHT`;
+      const coreList = list.filter((sp) => !sp.secretReturn);
+      const secretList = list.filter((sp) => sp.secretReturn);
+      const caughtCore = coreList.filter((sp) => log[sp.id]).length;
+      const caughtSecret = secretList.filter((sp) => log[sp.id]).length;
+      const totalRares = coreList.filter((sp) => sp.rare).length;
+      elEncycProgress.textContent = secretList.length > 0
+        ? `${caughtCore}/${coreList.length} CORE • ${caughtSecret}/${secretList.length} SEC`
+        : `${caughtSpecies} / ${list.length} CAUGHT`;
       elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • TOTAL CATCHES: ${game.caughtCount}`;
 
       const tabsEl = document.getElementById('encyc-tabs');
@@ -49,12 +55,19 @@
         });
       }
 
+      const makeTriSvg = (sp, isCaught) => {
+        const fill = isCaught ? ('#' + (sp.triCol || 0x63f5ff).toString(16).padStart(6, '0')) : '#101829';
+        const acc = isCaught ? ('#' + (sp.triAccent || 0xffe059).toString(16).padStart(6, '0')) : '#1c2842';
+        return `<svg class="encyc-svg" viewBox="0 0 80 42" width="80" height="42"><polygon points="62,21 26,7 26,35" fill="${fill}" stroke="${acc}" stroke-width="2"/><polygon points="26,21 10,11 10,31" fill="${acc}"/><circle cx="48" cy="18" r="2.2" fill="${isCaught ? '#fff' : '#263859'}"/></svg>`;
+      };
+
       elEncycGrid.innerHTML = '';
 
       list.forEach((sp) => {
         const rec = log[sp.id];
         const caught = Boolean(rec);
         const texSrc = (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[sp.id]) ? FISH_TEX_DATA[sp.id].src : '';
+        const artHtml = texSrc ? `<img class="encyc-img" src="${texSrc}" alt="${caught ? sp.name : 'Uncaught species silhouette'}" />` : makeTriSvg(sp, caught);
         const beh = getSpeciesBehavior(sp);
         const envInfo = (typeof SPECIES_ENV !== 'undefined' && SPECIES_ENV[sp.id]) ? SPECIES_ENV[sp.id] : null;
         const envNow = (typeof getSpeciesEnvFactor === 'function' && typeof getCurrentTimePeriod === 'function')
@@ -70,6 +83,13 @@
             : (b.stock > 0 || sp.picky ? b.premName : b.freeName);
         }).filter(Boolean);
         const specialNote = sp.requiresSpecialBait ? ' • ★ BUTTERED KRILL + SUCTION-BRAID' : '';
+        const secretHint = sp.secretReturn
+          ? ` • <span class="secret-tag">SUIT MK.${sp.reqSuitLevel >= 2 ? 'II' : 'I'}</span>`
+          : '';
+        const mst = (caught && typeof getSpeciesMastery === 'function') ? getSpeciesMastery(sp, rec) : null;
+        const masteryHtml = mst
+          ? `<div class="encyc-mastery" style="color:${mst.color};">${mst.stars} ${mst.label} (+${Math.round(mst.cashBonus * 100)}% $)</div>`
+          : '';
 
         const card = document.createElement('div');
         card.className = 'encyc-card' + (caught ? ' caught' : ' uncaught') + (sp.rare ? ' rare' : '');
@@ -79,14 +99,17 @@
             ? `<div class="encyc-badge ancient abyssal-gothic">Abyssal x${rec.ancientCount}</div>`
             : rec.monsterCount > 0
               ? `<div class="encyc-badge monster">MONSTER x${rec.monsterCount}</div>`
-              : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '');
+              : (sp.secretReturn ? `<div class="encyc-badge monster">SECRET</div>`
+                : (sp.isDraft ? `<div class="encyc-badge rare-tag">DRAFT</div>`
+                  : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '')));
           card.innerHTML = `
             ${badge}
             <div class="encyc-art-wrap">
-              ${texSrc ? `<img class="encyc-img" src="${texSrc}" alt="${sp.name}" />` : ''}
+              ${artHtml}
             </div>
             <div class="encyc-name">${sp.rare ? '&#9733; ' : ''}${sp.name}</div>
-            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
+            ${masteryHtml}
+            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}${secretHint}</div>
             <div class="encyc-stats">
               <span>BIG: <b>${formatWeightKg(rec.bestWeight)}</b></span>
               <span>MIN: <b>${formatWeightKg(rec.minWeight ?? rec.bestWeight)}</b></span>
@@ -99,15 +122,21 @@
             <button class="encyc-3d-btn" data-view-3d="${sp.id}">3D VIEW</button>
           `;
         } else {
-          const baitClue = sp.requiresSpecialBait ? 'SPECIAL BAIT + LINE' : (sp.picky ? 'PREM BAIT' : 'ANY BAIT');
+          const baitClue = sp.secretReturn
+            ? `RETURN LATER • SUIT MK.${sp.reqSuitLevel >= 2 ? 'II' : 'I'}`
+            : (sp.requiresSpecialBait ? 'SPECIAL BAIT + LINE' : (sp.picky ? 'PREM BAIT' : 'ANY BAIT'));
           const hookClue = sp.minHook > 0 ? `HOOK: ${hookLbl}` : `${hookLbl} HOOK`;
+          const badgeHtml = sp.secretReturn
+            ? `<div class="encyc-badge monster">SECRET</div>`
+            : (sp.isDraft ? `<div class="encyc-badge rare-tag">DRAFT</div>`
+              : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : ''));
           card.innerHTML = `
-            ${sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : ''}
+            ${badgeHtml}
             <div class="encyc-art-wrap">
-              ${texSrc ? `<img class="encyc-img" src="${texSrc}" alt="Uncaught species silhouette" />` : ''}
+              ${artHtml}
             </div>
             <div class="encyc-name">${sp.rare ? '&#9733; ???' : '???'}</div>
-            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
+            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}${secretHint}</div>
             <div class="encyc-clue">${baitClue} &bull; ${hookClue} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
             ${envInfo ? `<div class="encyc-clue">CONDITIONS: ${envInfo.peakTip}${statusTxt}</div>` : ''}
             <div class="encyc-tech">${beh.uncaughtClue}</div>

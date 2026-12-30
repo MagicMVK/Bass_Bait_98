@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=4.6" />
-  <link rel="stylesheet" href="css/panels.css?v=4.6" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=4.6" />
+  <link rel="stylesheet" href="css/base-hud.css?v=4.7" />
+  <link rel="stylesheet" href="css/panels.css?v=4.7" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=4.7" />
 </head>
 <body>
   <div id="game-wrap">
@@ -245,8 +245,13 @@
     </div>
     <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; ABYSSALS: 0 &bull; CATCHES: 0</div>
     <div class="board-tabs encyc-tabs" id="encyc-tabs">
-      <button class="board-tab active" data-area="home_lake">HOME LAKE</button>
-      <button class="board-tab" data-area="frost_fjord">FROST FJORD</button>
+      <button class="board-tab active" data-area="home_lake">LAKE</button>
+      <button class="board-tab" data-area="frost_fjord">FJORD</button>
+      <button class="board-tab" data-area="misty_bayou">BAYOU</button>
+      <button class="board-tab" data-area="dead_sea">DEAD SEA</button>
+      <button class="board-tab" data-area="brine_pool">BRINE</button>
+      <button class="board-tab" data-area="monolith_basin">MONOLITH</button>
+      <button class="board-tab" data-area="deepsea_trench">TRENCH</button>
       <button class="board-tab" data-area="ALL">ALL</button>
     </div>
     <div class="encyc-grid" id="encyc-grid"></div>
@@ -258,7 +263,7 @@
     <div class="shop-header">
       <div class="shop-title">BOUNTY BOARD</div>
       <div class="shop-currencies">
-        <span class="encyc-progress" id="board-progress">0 / 73 DONE</span>
+        <span class="encyc-progress" id="board-progress">0 / 80 DONE</span>
         <span class="shop-ich" id="board-ichtyum">0 ICH</span>
       </div>
     </div>
@@ -285,7 +290,7 @@
       <div class="title-stats">
         <span id="title-cash" style="color:#5eff82;">$50</span>
         <span id="title-ichtyum" style="color:#d98aff;">0 ICH</span>
-        <span id="title-dex" style="color:#63f5ff;">0 / 30 SPECIES</span>
+        <span id="title-dex" style="color:#63f5ff;">0 / 69 SPECIES</span>
         <span id="title-streak" style="color:#ffe059;">BEST x0</span>
       </div>
       <div class="title-area-row">
@@ -294,6 +299,7 @@
       </div>
       <div class="title-menu">
         <button class="title-btn title-btn-primary" id="btn-title-free">FREE FISH</button>
+        <button class="title-btn" id="btn-title-travel">WORLD MAP (1/7)</button>
         <button class="title-btn" id="btn-title-tourney">TOURNAMENTS</button>
         <button class="title-btn" id="btn-title-tt">TIME ATTACK</button>
         <button class="title-btn title-btn-board" id="btn-title-board">BOUNTY BOARD</button>
@@ -345,6 +351,7 @@
       <div class="trophy-pills" id="trophy-pills"></div>
       <div class="trophy-ctrl-row">
         <button class="trophy-btn" id="btn-trophy-prev">&lt; PREV</button>
+        <button class="trophy-btn" id="btn-trophy-mode">MODE: INSPECT</button>
         <button class="trophy-btn" id="btn-trophy-spin">SPIN: ON</button>
         <button class="trophy-btn trophy-btn-sm" id="btn-trophy-zoom-out">&minus;</button>
         <button class="trophy-btn trophy-btn-sm" id="btn-trophy-zoom-in">+</button>
@@ -354,32 +361,32 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=4.6"></script>
-  <script src="js/textures.js?v=4.6"></script>
-  <script src="js/materials.js?v=4.6"></script>
-  <script src="js/scene.js?v=4.6"></script>
-  <script src="js/terrain.js?v=4.6"></script>
-  <script src="js/scenery.js?v=4.6"></script>
-  <script src="js/angler.js?v=4.6"></script>
-  <script src="js/tackle.js?v=4.6"></script>
-  <script src="js/effects.js?v=4.6"></script>
-  <script src="js/fish-textures.js?v=4.6"></script>
-  <script src="js/fjord-textures.js?v=4.6"></script>
-  <script src="js/fish.js?v=4.6"></script>
-  <script src="js/state.js?v=4.6"></script>
-  <script src="js/save.js?v=4.6"></script>
-  <script src="js/shop.js?v=4.6"></script>
-  <script src="js/encyclopedia.js?v=4.6"></script>
-  <script src="js/challenges.js?v=4.6"></script>
-  <script src="js/modes.js?v=4.6"></script>
-  <script src="js/trophy.js?v=4.6"></script>
-  <script src="js/actions.js?v=4.6"></script>
-  <script src="js/input.js?v=4.6"></script>
-  <script src="js/loop-world.js?v=4.6"></script>
-  <script src="js/loop-phases.js?v=4.6"></script>
-  <script src="js/loop-fight.js?v=4.6"></script>
-  <script src="js/loop-fish.js?v=4.6"></script>
-  <script src="js/loop-camera.js?v=4.6"></script>
-  <script src="js/main.js?v=4.6"></script>
+  <script src="js/audio.js?v=4.7"></script>
+  <script src="js/textures.js?v=4.7"></script>
+  <script src="js/materials.js?v=4.7"></script>
+  <script src="js/scene.js?v=4.7"></script>
+  <script src="js/terrain.js?v=4.7"></script>
+  <script src="js/scenery.js?v=4.7"></script>
+  <script src="js/angler.js?v=4.7"></script>
+  <script src="js/tackle.js?v=4.7"></script>
+  <script src="js/effects.js?v=4.7"></script>
+  <script src="js/fish-textures.js?v=4.7"></script>
+  <script src="js/fjord-textures.js?v=4.7"></script>
+  <script src="js/fish.js?v=4.7"></script>
+  <script src="js/state.js?v=4.7"></script>
+  <script src="js/save.js?v=4.7"></script>
+  <script src="js/shop.js?v=4.7"></script>
+  <script src="js/encyclopedia.js?v=4.7"></script>
+  <script src="js/challenges.js?v=4.7"></script>
+  <script src="js/modes.js?v=4.7"></script>
+  <script src="js/trophy.js?v=4.7"></script>
+  <script src="js/actions.js?v=4.7"></script>
+  <script src="js/input.js?v=4.7"></script>
+  <script src="js/loop-world.js?v=4.7"></script>
+  <script src="js/loop-phases.js?v=4.7"></script>
+  <script src="js/loop-fight.js?v=4.7"></script>
+  <script src="js/loop-fish.js?v=4.7"></script>
+  <script src="js/loop-camera.js?v=4.7"></script>
+  <script src="js/main.js?v=4.7"></script>
 </body>
 </html>

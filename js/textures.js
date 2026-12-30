@@ -1,13 +1,30 @@
     // =========================================================================
     // 2. PS1 VISUAL SETTINGS & PROCEDURAL PIXEL-ART TEXTURE FACTORY
     // =========================================================================
+    const AREA_ORDER = [
+      'home_lake',
+      'frost_fjord',
+      'misty_bayou',
+      'dead_sea',
+      'brine_pool',
+      'monolith_basin',
+      'deepsea_trench'
+    ];
     const AREA_DEFS = {
       home_lake: {
         id: 'home_lake',
         name: 'HOME LAKE',
         short: 'LAKE',
         subtitle: 'Warm Freshwater Bass & Abyss Pond',
+        tier: 1,
+        draft: false,
+        fantasy: false,
         maxDepth: 12.5,
+        maxCastR: 80,
+        priceMult: 1.0,
+        waterTint: 0xffffff,
+        accentColor: '#ffe059',
+        reqSuitLevel: 0,
         weatherLabels: { CLEAR: 'CLEAR', OVERCAST: 'CLOUDY', RAIN: 'RAIN', STORM: 'STORM' }
       },
       frost_fjord: {
@@ -15,8 +32,138 @@
         name: 'FROST FJORD',
         short: 'FJORD',
         subtitle: 'Freezing Arctic Fjord & Leviathan Trench',
+        tier: 2,
+        draft: false,
+        fantasy: false,
         maxDepth: 22.0,
+        maxCastR: 84,
+        priceMult: 1.6,
+        waterTint: 0xffffff,
+        accentColor: '#63f5ff',
+        unlockPrevArea: 'home_lake',
+        unlockPrevCoreReq: 15,
+        reqSuitLevel: 0,
         weatherLabels: { CLEAR: 'CRISP', OVERCAST: 'FOGGY', RAIN: 'SNOW', STORM: 'BLIZZARD' }
+      },
+      misty_bayou: {
+        id: 'misty_bayou',
+        name: 'MISTY BAYOU [DRAFT]',
+        short: 'BAYOU',
+        subtitle: 'Murky Cypress Swamp & Foggy Channels (Draft Template)',
+        tier: 3,
+        draft: true,
+        fantasy: false,
+        maxDepth: 14.0,
+        maxCastR: 82,
+        priceMult: 2.4,
+        waterTint: 0x6f9e52,
+        accentColor: '#8ae868',
+        unlockPrevArea: 'frost_fjord',
+        unlockPrevCoreReq: 15,
+        reqSuitLevel: 0,
+        weatherLabels: { CLEAR: 'HUMID', OVERCAST: 'SWAMP FOG', RAIN: 'DRIZZLE', STORM: 'SQUALL' },
+        baitNames: [
+          ['MUD DOUGH', 'SWAMP WORMS', 'LEECH BUNDLE', 'BOG LARVAE'],
+          ['CYPRESS PLUG', 'BAYOU POPPER', 'GATOR POPPER', 'SWAMP KING POP'],
+          ['BRASS SPOON', 'MUD CRANK', 'CYPRESS CRANK', 'BAYOU CRANK'],
+          ['SINKER JIG', 'BAYOU JIG', 'SNAG JIG', 'SWAMP JIG']
+        ]
+      },
+      dead_sea: {
+        id: 'dead_sea',
+        name: 'THE DEAD SEA [DRAFT]',
+        short: 'DEAD SEA',
+        subtitle: 'Hyper-Saline Salt Spires & Crystal Basin (Draft Template)',
+        tier: 4,
+        draft: true,
+        fantasy: false,
+        maxDepth: 26.0,
+        maxCastR: 84,
+        priceMult: 3.6,
+        waterTint: 0x8ef5ee,
+        accentColor: '#8ef5ee',
+        unlockPrevArea: 'misty_bayou',
+        unlockPrevCoreReq: 6,
+        reqSuitLevel: 0,
+        weatherLabels: { CLEAR: 'SCORCHING', OVERCAST: 'SALT HAZE', RAIN: 'BRINE MIST', STORM: 'SAND GALE' },
+        baitNames: [
+          ['SALT CAKE', 'BRINE SHRIMP', 'HALITE WORMS', 'CRYSTAL BAIT'],
+          ['SALT PLUG', 'SALINE POPPER', 'CRYSTAL POPPER', 'MIRAGE POPPER'],
+          ['TIN FLASHER', 'HALITE CRANK', 'SALT CRANK', 'DESERT CRANK'],
+          ['SALT JIG', 'BASIN JIG', 'HALITE JIG', 'CRYSTAL JIG']
+        ]
+      },
+      brine_pool: {
+        id: 'brine_pool',
+        name: 'THE BRINE POOL [DRAFT]',
+        short: 'BRINE',
+        subtitle: 'Subsea Halocline Fantasy Lake — Requires Diving Suit Mk.I (Draft)',
+        tier: 5,
+        draft: true,
+        fantasy: true,
+        maxDepth: 42.0,
+        maxCastR: 86,
+        priceMult: 5.5,
+        waterTint: 0xb67aff,
+        accentColor: '#d98aff',
+        unlockPrevArea: 'dead_sea',
+        unlockPrevCoreReq: 6,
+        reqSuitLevel: 1,
+        weatherLabels: { CLEAR: 'HALOCLINE', OVERCAST: 'BIOLUME', RAIN: 'BRINE DRIFT', STORM: 'RIFT SURGE' },
+        baitNames: [
+          ['BRINE PELLET', 'GLOW SHRIMP', 'HALO WORMS', 'ETHER LARVAE'],
+          ['GLASS PLUG', 'PRISM POPPER', 'MIRAGE POPPER', 'ASTRAL POPPER'],
+          ['QUARTZ SPOON', 'BRINE CRANK', 'PHANTOM CRANK', 'VOID CRANK'],
+          ['DENSE JIG', 'HALO JIG', 'PRISM JIG', 'BRINE JIG']
+        ]
+      },
+      monolith_basin: {
+        id: 'monolith_basin',
+        name: 'MONOLITH BASIN [DRAFT]',
+        short: 'MONOLITH',
+        subtitle: 'Sunken Obsidian Obelisks & Eldritch Ruins (Draft Template)',
+        tier: 6,
+        draft: true,
+        fantasy: true,
+        maxDepth: 62.0,
+        maxCastR: 88,
+        priceMult: 8.5,
+        waterTint: 0x6c75d9,
+        accentColor: '#ffd24c',
+        unlockPrevArea: 'brine_pool',
+        unlockPrevCoreReq: 6,
+        reqSuitLevel: 1,
+        weatherLabels: { CLEAR: 'STILL VOID', OVERCAST: 'RUNE HAZE', RAIN: 'ASH FALL', STORM: 'OBELISK HUM' },
+        baitNames: [
+          ['SLATE BIT', 'RUNE GRUB', 'OBELISK WORM', 'GLYPH CORE'],
+          ['OBSIDIAN PLUG', 'RUNE POPPER', 'SOLAR POPPER', 'MONOLITH POP'],
+          ['GOLD SPOON', 'GLYPH CRANK', 'OBELISK CRANK', 'RELIC CRANK'],
+          ['IRON JIG', 'RUNE JIG', 'MONOLITH JIG', 'WARDEN JIG']
+        ]
+      },
+      deepsea_trench: {
+        id: 'deepsea_trench',
+        name: 'DEEPSEA TRENCH [DRAFT]',
+        short: 'TRENCH',
+        subtitle: 'Hadal Hydrothermal Abyss — Requires Hadal Exosuit Mk.II (Draft)',
+        tier: 7,
+        draft: true,
+        fantasy: true,
+        maxDepth: 95.0,
+        maxCastR: 92,
+        priceMult: 14.0,
+        waterTint: 0x22386e,
+        accentColor: '#ff6e42',
+        unlockPrevArea: 'monolith_basin',
+        unlockPrevCoreReq: 6,
+        reqSuitLevel: 2,
+        weatherLabels: { CLEAR: 'HADAL CALM', OVERCAST: 'VENT PLUME', RAIN: 'MARINE SNOW', STORM: 'THERMAL SURGE' },
+        baitNames: [
+          ['VENT CRUMB', 'TUBE WORM', 'HADAL SHRIMP', 'ABYSSAL CORE'],
+          ['FLARE PLUG', 'VENT POPPER', 'MAGMA POPPER', 'HADAL POPPER'],
+          ['TITAN SPOON', 'TRENCH CRANK', 'THERMAL CRANK', 'VOID CRANK'],
+          ['BALLAST JIG', 'VENT JIG', 'HADAL JIG', 'TITAN JIG']
+        ]
       }
     };
     let activeAreaId = 'home_lake';
