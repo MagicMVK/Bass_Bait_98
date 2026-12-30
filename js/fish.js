@@ -500,7 +500,235 @@
       }));
     }
 
+    const photoTexCache = {};
+    function loadPhotoFishTex(id, src) {
+      if (photoTexCache[id]) return photoTexCache[id];
+      const img = new Image();
+      const tex = new THREE.Texture(img);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      img.onload = () => { tex.needsUpdate = true; };
+      img.src = src;
+      if (img.complete && img.naturalWidth > 0) tex.needsUpdate = true;
+      photoTexCache[id] = tex;
+      return tex;
+    }
+
+    function buildTexturedFishMesh(species, scaleOverride = null) {
+      const id = species.id;
+      const data = FISH_TEX_DATA[id];
+      const L = LOOKS[id][4];
+      const W = LOOKS[id][6];
+      const H_tex = L / data.aspect;
+      const uSplit = data.uSplit;
+      const uDorsalEnd = data.uDorsalEnd !== undefined ? data.uDorsalEnd : 0.70;
+      const uVentralEnd = data.uVentralEnd !== undefined ? data.uVentralEnd : 0.72;
+      const isFlatBelly = !!data.flatBelly;
+      const tex = loadPhotoFishTex(id, data.src);
+      const g = new THREE.Group();
+
+      // Helper: interpolate body midline height yMid at any u inside bodyEnv
+      const env = data.bodyEnv;
+      function sampleMidY(u) {
+        for (let i = 0; i < env.length - 1; i++) {
+          const a = env[i], b = env[i + 1];
+          if (u >= a[0] && u <= b[0]) {
+            const t = (u - a[0]) / ((b[0] - a[0]) || 1);
+            const vt = a[1] + (b[1] - a[1]) * t;
+            const vb = a[2] + (b[2] - a[2]) * t;
+            return ((vt + vb) * 0.5 - 0.5) * H_tex;
+          }
+        }
+        const last = env[env.length - 1];
+        return ((last[1] + last[2]) * 0.5 - 0.5) * H_tex;
+      }
+
+      // 1. Sculpted 3D body mesh lofted along fitted fleshy-body envelope + closed snout cap
+      const N = 14;
+      const pos = [], uv = [], idx = [];
+      env.forEach(([u, vTop, vBot, halfW]) => {
+        const yMid = ((vTop + vBot) * 0.5 - 0.5) * H_tex;
+        const yRad = Math.max(0.008, (vTop - vBot) * 0.5) * H_tex;
+        const z = (u - 0.5) * L;
+        for (let k = 0; k <= N; k++) {
+          const a = (k / N) * Math.PI * 2;
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          let y = yMid + c * yRad;
+          let xScale = 1.0;
+          if (c >= 0) {
+            xScale = 1.0 - 0.18 * c;
+          } else {
+            const dc = -c;
+            if (isFlatBelly) {
+              y = yMid + Math.max(-yRad * 0.80, c * yRad);
+              xScale = 1.0 + 0.12 * dc;
+            } else {
+              xScale = 1.0 - 0.08 * dc;
+            }
+          }
+          const x = s * halfW * W * 0.5 * xScale;
+          pos.push(x, y, z);
+          const uvV = Math.min(vTop - 0.006, Math.max(vBot + 0.006, y / H_tex + 0.5));
+          uv.push(u, Math.min(0.99, Math.max(0.01, uvV)));
+        }
+      });
+      for (let r = 0; r < env.length - 1; r++) {
+        for (let k = 0; k < N; k++) {
+          const a = r * (N + 1) + k;
+          const b = a + N + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      // Cap the very tip of the snout so front 3/4 views never see a hollow tube
+      const lastSt = env[env.length - 1];
+      const snoutY = ((lastSt[1] + lastSt[2]) * 0.5 - 0.5) * H_tex;
+      const snoutZ = (lastSt[0] - 0.5) * L;
+      const snoutCenterIdx = pos.length / 3;
+      pos.push(0, snoutY, snoutZ);
+      uv.push(Math.min(0.99, lastSt[0]), Math.min(0.99, Math.max(0.01, snoutY / H_tex + 0.5)));
+      const lastRingStart = (env.length - 1) * (N + 1);
+      for (let k = 0; k < N; k++) {
+        idx.push(lastRingStart + k, snoutCenterIdx, lastRingStart + k + 1);
+      }
+
+      const bodyGeo = new THREE.BufferGeometry();
+      const bodyPosAttr = new THREE.Float32BufferAttribute(pos, 3);
+      bodyPosAttr.setUsage(THREE.DynamicDrawUsage);
+      bodyGeo.setAttribute('position', bodyPosAttr);
+      bodyGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      bodyGeo.setIndex(idx);
+      bodyGeo.computeVertexNormals();
+
+      const bodyMat = createPS1Lambert({
+        map: tex,
+        side: THREE.DoubleSide,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.25
+      });
+      bodyMat.emissiveMap = tex;
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.frustumCulled = false;
+      g.add(bodyMesh);
+
+      // 2. Seamless alpha-cutout dorsal/anal/pelvic/barbel fin plane (NO snout/chin sliver!)
+      const finMat = createPS1Lambert({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.45,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.25
+      });
+      finMat.emissiveMap = tex;
+
+      // Build explicit u stations including sharp cutoff steps at uDorsalEnd & uVentralEnd
+      const uEnd = 0.99;
+      const uSet = new Set();
+      for (let i = 0; i <= 14; i++) {
+        uSet.add(Number((uSplit + (uEnd - uSplit) * (i / 14)).toFixed(4)));
+      }
+      if (uDorsalEnd > uSplit && uDorsalEnd < uEnd) {
+        uSet.add(Number(uDorsalEnd.toFixed(4)));
+        uSet.add(Number(Math.min(uEnd, uDorsalEnd + 0.004).toFixed(4)));
+      }
+      if (uVentralEnd > uSplit && uVentralEnd < uEnd) {
+        uSet.add(Number(uVentralEnd.toFixed(4)));
+        uSet.add(Number(Math.min(uEnd, uVentralEnd + 0.004).toFixed(4)));
+      }
+      const uList = Array.from(uSet).sort((a, b) => a - b);
+
+      const fPos = [], fUv = [], fNorm = [], fIdx = [];
+      uList.forEach((u) => {
+        const z = (u - 0.5) * L;
+        const midY = sampleMidY(u);
+        const botY = (u <= uVentralEnd) ? -0.5 * H_tex : midY;
+        const botV = (u <= uVentralEnd) ? 0.0 : Math.min(0.99, Math.max(0.01, midY / H_tex + 0.5));
+        const topY = (u <= uDorsalEnd) ? 0.5 * H_tex : midY;
+        const topV = (u <= uDorsalEnd) ? 1.0 : Math.min(0.99, Math.max(0.01, midY / H_tex + 0.5));
+        fPos.push(0, botY, z);
+        fUv.push(u, botV);
+        fNorm.push(0.841, 0.541, 0);
+        fPos.push(0, topY, z);
+        fUv.push(u, topV);
+        fNorm.push(0.841, 0.541, 0);
+      });
+      for (let i = 0; i < uList.length - 1; i++) {
+        const a = i * 2;
+        fIdx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+      }
+      const finPlaneGeo = new THREE.BufferGeometry();
+      const finPosAttr = new THREE.Float32BufferAttribute(fPos, 3);
+      finPosAttr.setUsage(THREE.DynamicDrawUsage);
+      finPlaneGeo.setAttribute('position', finPosAttr);
+      finPlaneGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+      finPlaneGeo.setAttribute('normal', new THREE.Float32BufferAttribute(fNorm, 3));
+      finPlaneGeo.setIndex(fIdx);
+      const finPlaneMesh = new THREE.Mesh(finPlaneGeo, finMat);
+      finPlaneMesh.frustumCulled = false;
+      g.add(finPlaneMesh);
+
+      // 3. Animated alpha-cutout caudal tail fin on tailPivot with slight wrist overlap & matched normals
+      const tailPivot = new THREE.Group();
+      const splitZ = (uSplit - 0.5) * L;
+      tailPivot.position.set(0, 0, splitZ);
+      const tEndU = Math.min(0.95, uSplit + 0.045);
+      const tZ0 = (0 - 0.5) * L - splitZ;
+      const tZ1 = (tEndU - 0.5) * L - splitZ;
+      const tailGeo = new THREE.BufferGeometry();
+      tailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, -0.5 * H_tex, tZ0,
+        0,  0.5 * H_tex, tZ0,
+        0, -0.5 * H_tex, tZ1,
+        0,  0.5 * H_tex, tZ1
+      ], 3));
+      tailGeo.setAttribute('uv', new THREE.Float32BufferAttribute([
+        0, 0,
+        0, 1,
+        tEndU, 0,
+        tEndU, 1
+      ], 2));
+      tailGeo.setAttribute('normal', new THREE.Float32BufferAttribute([
+        0.841, 0.541, 0,
+        0.841, 0.541, 0,
+        0.841, 0.541, 0,
+        0.841, 0.541, 0
+      ], 3));
+      tailGeo.setIndex([0, 2, 1, 2, 3, 1]);
+      const tailMesh = new THREE.Mesh(tailGeo, finMat);
+      tailMesh.frustumCulled = false;
+      tailPivot.add(tailMesh);
+      g.add(tailPivot);
+
+      // 4. Synchronized spine flex animation across body, fin plane & tailPivot
+      const bodyRest = bodyGeo.attributes.position.array.slice();
+      const finRest = finPlaneGeo.attributes.position.array.slice();
+      bodyMesh.onBeforeRender = () => {
+        const amp = tailPivot.rotation.y;
+        const bend = (z) => { const k = Math.max(0, 0.2 - z / L); return amp * k * k * L * 0.42; };
+        const ba = bodyGeo.attributes.position;
+        for (let i = 0; i < ba.count; i++) ba.setX(i, bodyRest[i * 3] + bend(bodyRest[i * 3 + 2]));
+        ba.needsUpdate = true;
+        const fa = finPlaneGeo.attributes.position;
+        for (let i = 0; i < fa.count; i++) fa.setX(i, finRest[i * 3] + bend(finRest[i * 3 + 2]));
+        fa.needsUpdate = true;
+        tailPivot.position.x = bend(splitZ);
+      };
+
+      g.userData.tailPivot = tailPivot;
+      g.scale.setScalar(scaleOverride !== null ? scaleOverride : species.scale);
+      scene.add(g);
+      return g;
+    }
+
     function buildFishMesh(species, scaleOverride = null) {
+      if (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[species.id]) {
+        return buildTexturedFishMesh(species, scaleOverride);
+      }
       const id = species.id;
       const [, , , finCol, L, H, W] = LOOKS[id];
       const anat = FISH_ANATOMY[id];
