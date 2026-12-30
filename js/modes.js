@@ -197,6 +197,7 @@
     }
 
     function captureCampaignSnapshot() {
+      if (typeof syncRuntimeToAreaState === 'function') syncRuntimeToAreaState(activeAreaId);
       return {
         currentArea: game.currentArea || activeAreaId || 'home_lake',
         equippedRod: game.equippedRod,
@@ -208,10 +209,7 @@
         timeOfDayHours: game.timeOfDayHours,
         weatherId: game.weatherId,
         rodsOwned: ROD_TYPES.map((r) => !!r.owned),
-        hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
-        lineStock: LINE_TYPES.map((l) => l.stockM),
-        baitStock: BAIT_TYPES.map((b) => b.stock),
-        baitTier: BAIT_TYPES.map((b) => b.tier || 0)
+        areaUpgrades: JSON.parse(JSON.stringify(game.areaUpgrades || {}))
       };
     }
 
@@ -220,23 +218,19 @@
       const snap = campaignSnapshot;
       campaignSnapshot = null;
       game.equippedRod = snap.equippedRod;
-      game.equippedHook = snap.equippedHook;
-      game.equippedLine = snap.equippedLine;
-      game.selectedBait = snap.selectedBait;
-      game.specialBaitEquipped = Boolean(snap.specialBaitEquipped);
       game.streak = snap.streak;
       game.timeOfDayHours = snap.timeOfDayHours;
       game.weatherId = snap.weatherId;
       ROD_TYPES.forEach((r, i) => { r.owned = snap.rodsOwned[i]; });
-      HOOK_TYPES.forEach((h, i) => { h.owned = snap.hooksOwned[i]; });
-      LINE_TYPES.forEach((l, i) => { l.stockM = snap.lineStock[i]; });
-      BAIT_TYPES.forEach((b, i) => {
-        b.stock = snap.baitStock[i];
-        b.tier = snap.baitTier[i];
-      });
-      if (snap.currentArea && typeof switchArea === 'function' && activeAreaId !== snap.currentArea) {
-        switchArea(snap.currentArea, { force: true, silent: true, save: false, skipReset: true });
+      if (snap.areaUpgrades && typeof snap.areaUpgrades === 'object') {
+        game.areaUpgrades = JSON.parse(JSON.stringify(snap.areaUpgrades));
       }
+      const restoreArea = snap.currentArea || 'home_lake';
+      if (typeof switchArea === 'function' && activeAreaId !== restoreArea) {
+        switchArea(restoreArea, { force: true, silent: true, save: false, skipReset: true, skipSavePrevArea: true });
+      }
+      if (typeof syncAreaStateToRuntime === 'function') syncAreaStateToRuntime(restoreArea);
+      game.specialBaitEquipped = Boolean(snap.specialBaitEquipped && (game.specialBaitStock || 0) > 0);
     }
 
     function updateEventHUD() {
@@ -288,13 +282,23 @@
 
     function getEventMissingGear(setup) {
       if (!setup) return ['INVALID SETUP'];
+      if (game.mode === 'FREE' && typeof syncRuntimeToAreaState === 'function') {
+        syncRuntimeToAreaState(activeAreaId);
+      }
       const missing = [];
+      if (setup.area === 'frost_fjord' && typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
+        const cnt = typeof getHomeLakeSpeciesCount === 'function' ? getHomeLakeSpeciesCount() : 0;
+        missing.push(`UNLOCK FJORD (${cnt}/15)`);
+      }
+      const areaState = (typeof getAreaUpgrades === 'function') ? getAreaUpgrades(setup.area || 'home_lake') : null;
       const rod = ROD_TYPES[setup.rodId];
       const hk = HOOK_TYPES[setup.hookId];
       const ln = LINE_TYPES[setup.lineId];
+      const hookOwnedInArea = areaState ? (setup.hookId === 0 || Boolean(areaState.hooksOwned && areaState.hooksOwned[setup.hookId])) : Boolean(hk && hk.owned);
+      const lineStockInArea = areaState ? (Number(areaState.lineStock && areaState.lineStock[setup.lineId]) || 0) : (ln ? ln.stockM : 0);
       if (!rod || !rod.owned) missing.push(`${rod ? rod.short : 'ROD'} ROD`);
-      if (!hk || !hk.owned) missing.push(`${hk ? hk.code : 'HOOK'} HOOK`);
-      if (!ln || ln.stockM < 12) missing.push(`${ln ? ln.short : 'LINE'} LINE`);
+      if (!hk || !hookOwnedInArea) missing.push(`${hk ? hk.code : 'HOOK'} HOOK (${setup.area === 'frost_fjord' ? 'FJORD' : 'LAKE'})`);
+      if (!ln || lineStockInArea < 12) missing.push(`${ln ? ln.short : 'LINE'} LINE (${setup.area === 'frost_fjord' ? 'FJORD' : 'LAKE'})`);
       return missing;
     }
 
@@ -328,7 +332,7 @@
       }
 
       if (setup.area && typeof switchArea === 'function' && activeAreaId !== setup.area) {
-        switchArea(setup.area, { force: true, silent: true, save: false, skipReset: true });
+        switchArea(setup.area, { force: true, silent: true, save: false, skipReset: true, skipSavePrevArea: true });
       }
 
       const { prizeId, bonusIds } = pickEventTargets(setup.pool);
@@ -710,7 +714,7 @@
         const rodName = ROD_TYPES[s.rodId].short;
         const hkName = HOOK_TYPES[s.hookId].code;
         const lnName = LINE_TYPES[s.lineId].short;
-        const baitNames = s.baits.map((id) => BAIT_TYPES[id].premName).join(' / ');
+        const baitNames = s.baits.map((id) => (typeof getBaitTierName === 'function' ? getBaitTierName(BAIT_TYPES[id], 1, s.area) : BAIT_TYPES[id].premName)).join(' / ');
         const missing = getEventMissingGear(s);
         const locked = missing.length > 0;
         const areaDef = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[s.area]) ? AREA_DEFS[s.area] : null;

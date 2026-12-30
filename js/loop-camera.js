@@ -9,6 +9,104 @@
     const tmpCullSphere = new THREE.Sphere();
     const catchQuatTmp = new THREE.Quaternion();
     const catchYAxisTmp = new THREE.Vector3(0, 1, 0);
+    const occRaycaster = new THREE.Raycaster();
+    const occDirTmp = new THREE.Vector3();
+    const occSphereTmp = new THREE.Sphere();
+    const occRayLine = new THREE.Line3();
+    const occClosestPt = new THREE.Vector3();
+    const fadedOccluders = new Set();
+    const occHitSet = new Set();
+
+    function setMeshFade(mesh, wantFade, dt) {
+      if (!mesh || !mesh.material) return;
+      if (wantFade) {
+        if (!mesh.userData._origMat) {
+          mesh.userData._origMat = mesh.material;
+          mesh.userData._origOp = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+          const fm = mesh.material.clone();
+          fm.transparent = true;
+          fm.depthWrite = false;
+          fm.alphaTest = 0;
+          mesh.userData._fadeMat = fm;
+        }
+        mesh.material = mesh.userData._fadeMat;
+        const targetOp = 0.18;
+        mesh.material.opacity += (targetOp - mesh.material.opacity) * Math.min(1, 10.0 * dt);
+        fadedOccluders.add(mesh);
+      } else if (mesh.userData._origMat) {
+        const origOp = mesh.userData._origOp !== undefined ? mesh.userData._origOp : 1.0;
+        mesh.material.opacity += (origOp - mesh.material.opacity) * Math.min(1, 8.0 * dt);
+        if (Math.abs(mesh.material.opacity - origOp) <= 0.025) {
+          mesh.material = mesh.userData._origMat;
+          fadedOccluders.delete(mesh);
+        }
+      }
+    }
+
+    function clearAllFadedOccluders() {
+      fadedOccluders.forEach((mesh) => {
+        if (mesh && mesh.userData && mesh.userData._origMat) {
+          mesh.material = mesh.userData._origMat;
+          if (mesh.userData._fadeMat && mesh.userData._origOp !== undefined) {
+            mesh.userData._fadeMat.opacity = mesh.userData._origOp;
+          }
+        }
+      });
+      fadedOccluders.clear();
+    }
+
+    function castOcclusionRay(origin, target, pool) {
+      occDirTmp.subVectors(target, origin);
+      const dist = occDirTmp.length();
+      if (dist <= 0.25) return;
+      occDirTmp.divideScalar(dist);
+      occRayLine.set(origin, target);
+      const nearCandidates = [];
+      for (let i = 0; i < pool.length; i++) {
+        const m = pool[i];
+        if (!m || !m.geometry || !m.geometry.boundingSphere) continue;
+        occSphereTmp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+        // Check if camera itself is inside / right against the occluder
+        if (occSphereTmp.distanceToPoint(origin) <= 0.35) {
+          occHitSet.add(m);
+          continue;
+        }
+        occRayLine.closestPointToPoint(occSphereTmp.center, true, occClosestPt);
+        if (occClosestPt.distanceToSquared(occSphereTmp.center) <= (occSphereTmp.radius + 0.35) * (occSphereTmp.radius + 0.35)) {
+          nearCandidates.push(m);
+        }
+      }
+      if (nearCandidates.length > 0) {
+        occRaycaster.set(origin, occDirTmp);
+        occRaycaster.near = 0.05;
+        occRaycaster.far = Math.max(0.15, dist - 0.15);
+        const hits = occRaycaster.intersectObjects(nearCandidates, false);
+        for (let i = 0; i < hits.length; i++) {
+          occHitSet.add(hits[i].object);
+        }
+      }
+    }
+
+    function updateOcclusionTransparency(dt) {
+      if (game.phase !== 'WAITING' && game.phase !== 'BITE' && game.phase !== 'FIGHT') {
+        if (fadedOccluders.size > 0) clearAllFadedOccluders();
+        return;
+      }
+      if (typeof areaOccluders === 'undefined') return;
+      occHitSet.clear();
+      const areaPool = areaOccluders[activeAreaId] || [];
+      const sharedPool = areaOccluders.shared || [];
+      const pool = sharedPool.length > 0 ? areaPool.concat(sharedPool) : areaPool;
+      const target = game.phase === 'FIGHT' ? game.fishPos : game.lurePos;
+      castOcclusionRay(camera.position, target, pool);
+      if ((game.phase === 'WAITING' || game.phase === 'BITE') && lureCamFocusFish && lureCamFocusFish.mesh && lureCamFocusFish.mesh.visible) {
+        castOcclusionRay(camera.position, lureCamFocusFish.mesh.position, pool);
+      }
+      occHitSet.forEach((m) => setMeshFade(m, true, dt));
+      Array.from(fadedOccluders).forEach((m) => {
+        if (!occHitSet.has(m)) setMeshFade(m, false, dt);
+      });
+    }
 
     function updateCameraAndRender(dt, t) {
       // 6. Wide-Angle Camera Positioning (Orbits around anglerGroup.position) & Strike Zoom
@@ -316,5 +414,6 @@
       document.getElementById('btn-bail').style.display = ['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase) ? '' : 'none';
       document.getElementById('btn-lift').style.display = (game.phase === 'FIGHT' || game.phase === 'WAITING') ? '' : 'none';
       document.getElementById('btn-aim-right').style.display = (game.phase === 'WAITING' || game.phase === 'BITE') ? 'none' : '';
+      updateOcclusionTransparency(dt);
       renderer.render(scene, camera);
     }

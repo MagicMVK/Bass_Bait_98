@@ -64,7 +64,10 @@
         const hookLbl = getRecommendedHookLabel(sp);
         const favNames = sp.favBaits.map((bid) => {
           const b = BAIT_TYPES[bid];
-          return b ? (b.stock > 0 || sp.picky ? b.premName : b.freeName) : '';
+          if (!b) return '';
+          return typeof getBaitTierName === 'function'
+            ? getBaitTierName(b, (b.stock > 0 || sp.picky) ? 1 : 0, sp.area)
+            : (b.stock > 0 || sp.picky ? b.premName : b.freeName);
         }).filter(Boolean);
         const specialNote = sp.requiresSpecialBait ? ' • ★ BUTTERED KRILL + SUCTION-BRAID' : '';
 

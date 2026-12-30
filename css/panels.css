@@ -137,6 +137,70 @@
       display: flex;
     }
 
+    #shop-modal {
+      width: min(680px, 95vw);
+    }
+
+    .shop-area-bar {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #ffe059;
+      background: rgba(16, 30, 64, 0.86);
+      border: 1px solid #4e73c9;
+      padding: 5px 8px;
+      margin-bottom: 8px;
+      text-align: center;
+      flex: 0 0 auto;
+    }
+
+    .shop-tabs {
+      margin-bottom: 8px;
+      flex: 0 0 auto;
+    }
+
+    .shop-tab-ich {
+      border-color: #9e48e8;
+      color: #e4b5ff;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .shop-grid .rod-card {
+      padding: 7px 8px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .shop-grid .rod-info-name {
+      font-size: 8px;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    .shop-grid .rod-info-stats {
+      font-size: 14px;
+      line-height: 1.05;
+    }
+
+    .shop-grid .rod-buy-btn {
+      min-width: 78px;
+      padding: 6px 6px;
+      font-size: 7px;
+    }
+
+    @media (max-width: 599px) {
+      .shop-grid {
+        grid-template-columns: 1fr;
+      }
+      .shop-area-bar {
+        font-size: 6px;
+      }
+    }
+
     .shop-header {
       display: flex;
       justify-content: space-between;
@@ -864,6 +928,13 @@
       background: linear-gradient(180deg, #1e7c9e 0%, #104366 100%);
       border-color: #ffe059;
       color: #ffe059;
+    }
+
+    .title-area-btn.locked {
+      background: #1b2238;
+      border-color: #5c6c8a;
+      color: #8c9bb8;
+      opacity: 0.8;
     }
 
     .title-menu {

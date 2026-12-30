@@ -146,7 +146,8 @@
       const flashReach = (['FLASH_PAUSE', 'FAST_FLASH', 'STEADY_FLASH'].includes(beh.prefAction) && game.lureFlash > 0.2) ? 3.5 : 0;
       const scentReach = (game.selectedBait !== 1 && ['DEADSTICK', 'SOAK_SLOW', 'SLOW_JIG'].includes(beh.prefAction) && game.stillTime > 1.2 && depthMatch === 'GOOD') ? 2.5 : 0;
       const envReach = env.mult >= 1.25 ? 2.2 : (env.mult <= 0.30 ? -2.0 : 0);
-      return Math.max(5.5, beh.sightRange * (fav ? 1.45 : 1.05) + flashReach + scentReach + envReach + (game.castUsedPremium ? 1.5 : 0));
+      const scentPerk = (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('chumScent')) ? 2.2 : 0;
+      return Math.max(5.5, beh.sightRange * (fav ? 1.45 : 1.05) + flashReach + scentReach + envReach + scentPerk + (game.castUsedPremium ? 1.5 : 0));
     }
 
     const fishMoveTmp = new THREE.Vector3();
@@ -392,8 +393,11 @@
         const spH = SPECIES_TABLE[game.hooker.speciesIdx];
         const behH = getSpeciesBehavior(spH);
         const favBaitMatch = spH.favBaits.includes(game.selectedBait);
+        const hasSonar = (typeof hasAreaUpgrade === 'function') && hasAreaUpgrade('sonarPulse');
         elInterestDock.classList.add('active');
-        elInterestLabel.textContent = `${spH.rare ? 'RARE' : spH.habit} • ${game.presentationState}`;
+        elInterestLabel.textContent = hasSonar
+          ? `${spH.name} • ${behH.depthBand}`
+          : `${spH.rare ? 'RARE' : spH.habit} • ${game.presentationState}`;
         elInterestPct.textContent = `${Math.round(game.fishInterest)}%`;
         elInterestFill.style.width = `${Math.round(game.fishInterest)}%`;
         elInterestHint.textContent = game.fishMood || (favBaitMatch ? behH.techTip : 'TRY DIFFERENT BAIT');
@@ -405,6 +409,7 @@
       let spookedNow = false;
       aiFrame = (aiFrame + 1) & 0xffff;
       const ttInterestMult = game.mode === 'TIME_ATTACK' ? 1.35 : 1.0;
+      const scentInterestMult = (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('chumScent')) ? 1.25 : 1.0;
       ambientFish.forEach((f, fIdx) => {
         if (f.spookTimer > 0) f.spookTimer = Math.max(0, f.spookTimer - dt);
         if (f.reactionBoost > 0) f.reactionBoost = Math.max(0, f.reactionBoost - dt);
@@ -432,7 +437,7 @@
         if (hunting) {
           const favMatch = sp.favBaits.includes(game.selectedBait);
           const envInterestMult = Math.max(0.45, Math.min(1.4, envF.mult || 1.0));
-          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult * ttInterestMult;
+          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult * ttInterestMult * scentInterestMult;
           const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, game.selectedBait);
           const nose = LOOKS[sp.id][4] * 0.5 * f.mesh.scale.x;
           const dx = p.x - game.lurePos.x, dz = p.z - game.lurePos.z;

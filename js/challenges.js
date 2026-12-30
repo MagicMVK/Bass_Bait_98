@@ -22,6 +22,18 @@
       return BAIT_TYPES.filter((b) => (b.tier || 0) >= 1).length;
     }
 
+    function getTotalAreaPerksCount() {
+      const keys = ['chumScent', 'sonarPulse', 'lineWax', 'trophyBox', 'smallFryer'];
+      let total = 0;
+      if (game.areaUpgrades && typeof game.areaUpgrades === 'object') {
+        Object.values(game.areaUpgrades).forEach((area) => {
+          if (!area || typeof area !== 'object') return;
+          keys.forEach((k) => { if (area[k]) total += 1; });
+        });
+      }
+      return total;
+    }
+
     function getUniqueBaitsUsedCount() {
       const m = (game.stats && game.stats.baitsUsed) || {};
       return Object.keys(m).filter((k) => m[k] > 0).length;
@@ -57,6 +69,7 @@
       { id: 'spec_5',     cat: 'CATCH', title: 'FIELD GUIDE I',   desc: 'Log 5 unique species',            target: 5,   cur: () => getLoggedSpeciesCount(), reward: { cash: 30,  ichtyum: 0 } },
       { id: 'spec_10',    cat: 'CATCH', title: 'FIELD GUIDE II',  desc: 'Log 10 unique species',           target: 10,  cur: () => getLoggedSpeciesCount(), reward: { cash: 80,  ichtyum: 0 } },
       { id: 'spec_15',    cat: 'CATCH', title: 'HOME LAKE DEX',   desc: 'Log all 15 Home Lake species',    target: 15,  cur: () => getLoggedSpeciesCount('home_lake'), reward: { cash: 280, ichtyum: 1 } },
+      { id: 'fjord_unlock', cat: 'CATCH', title: 'NORTHWARD BOUND', desc: 'Unlock Frost Fjord (15/15 Lake)', target: 1,   cur: () => (typeof isFjordUnlocked === 'function' && isFjordUnlocked()) ? 1 : 0, reward: { cash: 500, ichtyum: 1 } },
       { id: 'spec_rares', cat: 'CATCH', title: 'TRIO OF LEGENDS', desc: 'Log all 3 Home Lake rare species',target: 3,   cur: () => getLoggedRaresCount('home_lake'),   reward: { cash: 240, ichtyum: 1, skin: 'bob_koi' } },
       { id: 'fjord_dex5', cat: 'CATCH', title: 'ARCTIC SURVEY I', desc: 'Log 5 Frost Fjord species',       target: 5,   cur: () => getLoggedSpeciesCount('frost_fjord'), reward: { cash: 180, ichtyum: 0 } },
       { id: 'fjord_dex10',cat: 'CATCH', title: 'ARCTIC SURVEY II',desc: 'Log 10 Frost Fjord species',      target: 10,  cur: () => getLoggedSpeciesCount('frost_fjord'), reward: { cash: 420, ichtyum: 1 } },
@@ -67,6 +80,8 @@
       { id: 'rods_9',     cat: 'CATCH', title: 'LEVIATHAN RACK',  desc: 'Own all 9 rods (incl. Winch)',    target: 9,   cur: getOwnedRodsCount,     reward: { cash: 1800, ichtyum: 2 } },
       { id: 'bait_up1',   cat: 'CATCH', title: 'ICHTYUM INFUSED', desc: 'Upgrade any bait tier',           target: 1,   cur: getUpgradedBaitsCount, reward: { cash: 65,  ichtyum: 0 } },
       { id: 'bait_up4',   cat: 'CATCH', title: 'APEX TACKLE BOX', desc: 'Upgrade all 4 baits to T2+',      target: 4,   cur: getUpgradedBaitsCount, reward: { cash: 400, ichtyum: 1 } },
+      { id: 'area_up_1',  cat: 'CATCH', title: 'ZONE OUTFITTER',  desc: 'Buy any per-area Ichtyum perk',   target: 1,   cur: getTotalAreaPerksCount, reward: { cash: 250, ichtyum: 1 } },
+      { id: 'area_up_4',  cat: 'CATCH', title: 'MASTER OUTFITTER',desc: 'Own 4 per-area Ichtyum perks',    target: 4,   cur: getTotalAreaPerksCount, reward: { cash: 900, ichtyum: 1 } },
 
       // --- MONSTERS & ABYSSALS ---
       { id: 'mon_1',   cat: 'MONSTER', title: 'MONSTER HUNTER',  desc: 'Land 1 Monster fish',             target: 1,    cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 45,  ichtyum: 0 } },
