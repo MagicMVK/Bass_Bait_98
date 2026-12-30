@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 3;
+    const SAVE_VERSION = 4;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -30,8 +30,10 @@
         bountyFlags: {},
         tourneysPlayed: 0,
         tourneysGold: {},
+        tourneyMedals: {},
         ttPlayed: 0,
         ttGold: {},
+        ttMedals: {},
         tourneyBest: {},
         ttBest: {},
         eventPrizeCatches: 0,
@@ -76,6 +78,10 @@
     }
 
     function buildSavePayload() {
+      const areaUp = getCurrentAreaUpgrades();
+      BAIT_TYPES.forEach((b, i) => {
+        areaUp.baitTiers[i] = Math.max(0, Math.min(2, Math.floor(b.tier || 0)));
+      });
       return {
         version: SAVE_VERSION,
         unit: 'metric',
@@ -92,7 +98,8 @@
         hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
         gearOwned: GEAR.map((g) => !!g.owned),
         baitStock: BAIT_TYPES.map((b) => Math.max(0, Math.floor(b.stock))),
-        baitTiers: BAIT_TYPES.map((b) => Math.max(0, Math.min(1, Math.floor(b.tier || 0)))),
+        baitTiers: BAIT_TYPES.map((b) => Math.max(0, Math.min(2, Math.floor(b.tier || 0)))),
+        areaUpgrades: game.areaUpgrades,
         lineStock: (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => Math.max(0, Math.floor(l.stockM))) : [],
         timeOfDayHours: typeof game.timeOfDayHours === 'number' && Number.isFinite(game.timeOfDayHours) ? Math.round((((game.timeOfDayHours % 24) + 24) % 24) * 100) / 100 : 17.5,
         weatherId: typeof game.weatherId === 'string' ? game.weatherId : 'CLEAR',
@@ -144,6 +151,58 @@
       return out;
     }
 
+    function sanitizeMedalMap(obj) {
+      const out = {};
+      if (isPlainObject(obj)) {
+        Object.keys(obj).forEach((setupId) => {
+          const m = obj[setupId];
+          if (!isPlainObject(m)) return;
+          const clean = {};
+          ['BRONZE', 'SILVER', 'GOLD'].forEach((tier) => {
+            if (m[tier]) clean[tier] = true;
+          });
+          if (Object.keys(clean).length > 0) out[setupId] = clean;
+        });
+      }
+      return out;
+    }
+
+    function sanitizeAreaUpgrades(rawObj, fallbackBaitTiers) {
+      const out = {};
+      const clampTier = (v) => Math.max(0, Math.min(2, Math.floor(Number(v) || 0)));
+      if (isPlainObject(rawObj)) {
+        Object.keys(rawObj).forEach((areaId) => {
+          const a = rawObj[areaId];
+          if (!isPlainObject(a)) return;
+          const tiers = [0, 0, 0, 0];
+          if (Array.isArray(a.baitTiers)) {
+            for (let i = 0; i < BAIT_TYPES.length; i++) {
+              tiers[i] = clampTier(a.baitTiers[i]);
+            }
+          }
+          out[areaId] = {
+            baitTiers: tiers,
+            smallFryer: Boolean(a.smallFryer),
+            smallFryerEnabled: a.smallFryerEnabled === undefined ? true : Boolean(a.smallFryerEnabled)
+          };
+        });
+      }
+      if (!out.home_lake) {
+        const tiers = [0, 0, 0, 0];
+        if (Array.isArray(fallbackBaitTiers)) {
+          for (let i = 0; i < BAIT_TYPES.length; i++) {
+            tiers[i] = clampTier(fallbackBaitTiers[i]);
+          }
+        }
+        out.home_lake = {
+          baitTiers: tiers,
+          smallFryer: false,
+          smallFryerEnabled: true
+        };
+      }
+      return out;
+    }
+
     function loadGame() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -186,13 +245,17 @@
             }
           });
         }
+        const loadedBaitTiers = [0, 0, 0, 0];
         if (Array.isArray(data.baitTiers)) {
           BAIT_TYPES.forEach((b, i) => {
             if (isValidNonNegInt(data.baitTiers[i])) {
-              b.tier = Math.min(1, Math.floor(data.baitTiers[i]));
+              loadedBaitTiers[i] = Math.min(2, Math.floor(data.baitTiers[i]));
+              b.tier = loadedBaitTiers[i];
             }
           });
         }
+        game.areaUpgrades = sanitizeAreaUpgrades(data.areaUpgrades, loadedBaitTiers);
+        syncAreaBaitTiersToRuntime();
         if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES) && Array.isArray(data.lineStock)) {
           LINE_TYPES.forEach((l, i) => {
             if (isValidNonNegInt(data.lineStock[i])) {
@@ -312,8 +375,10 @@
           baseStats.bountyFlags = sanitizeBoolMap(s.bountyFlags);
           baseStats.tourneysPlayed = isValidNonNegInt(s.tourneysPlayed) ? Math.floor(s.tourneysPlayed) : 0;
           baseStats.tourneysGold = sanitizeBoolMap(s.tourneysGold);
+          baseStats.tourneyMedals = sanitizeMedalMap(s.tourneyMedals);
           baseStats.ttPlayed = isValidNonNegInt(s.ttPlayed) ? Math.floor(s.ttPlayed) : 0;
           baseStats.ttGold = sanitizeBoolMap(s.ttGold);
+          baseStats.ttMedals = sanitizeMedalMap(s.ttMedals);
           baseStats.tourneyBest = sanitizeNumMap(s.tourneyBest);
           baseStats.ttBest = sanitizeNumMap(s.ttBest);
           baseStats.eventPrizeCatches = isValidNonNegInt(s.eventPrizeCatches) ? Math.floor(s.eventPrizeCatches) : 0;
@@ -378,6 +443,13 @@
       game.weatherId = 'CLEAR';
       game.fishLog = {};
       game.unlocks = {};
+      game.areaUpgrades = {
+        home_lake: {
+          baitTiers: [0, 0, 0, 0],
+          smallFryer: false,
+          smallFryerEnabled: true
+        }
+      };
       game.ownedSkins = [...DEFAULT_OWNED_SKINS];
       game.equippedSkins = { ...DEFAULT_EQUIPPED_SKINS };
       game.claimedChallenges = {};
@@ -390,6 +462,7 @@
         b.stock = DEFAULT_BAIT_STOCK[i];
         b.tier = DEFAULT_BAIT_TIER[i];
       });
+      syncAreaBaitTiersToRuntime();
       if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
         LINE_TYPES.forEach((l, i) => { l.stockM = DEFAULT_LINE_STOCK[i]; });
       }

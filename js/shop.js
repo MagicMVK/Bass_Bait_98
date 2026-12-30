@@ -78,7 +78,7 @@
         elShopList.appendChild(card);
       });
 
-      // 3. Premium / Tier-2 Bait Packs
+      // 3. Premium / Tier-2 / Tier-3 Bait Packs
       const baitHdr = document.createElement('div');
       baitHdr.className = 'shop-sec-title';
       baitHdr.textContent = 'BAIT PACKS (FREE TIER ALWAYS INFINITE)';
@@ -89,41 +89,76 @@
         const freeName = getBaitFreeName(b);
         const price = getBaitPackPrice(b);
         const qty = getBaitPackQty(b);
-        const isT2 = (b.tier || 0) >= 1;
+        const tier = b.tier || 0;
+        const tagTxt = tier >= 2 ? ' [T3]' : (tier === 1 ? ' [T2]' : '');
+        const tagStyle = tier >= 2 ? 'color:#ffe059;' : (tier === 1 ? 'color:#d98aff;' : '');
+        const effectDesc = tier >= 2
+          ? 'Tier-3: +10–15% wt boost &amp; Monster/Abyssal rolls (cap-locked)! '
+          : (tier === 1 ? 'Tier-2: +5–8% wt boost &amp; Monster/Abyssal rolls! ' : 'Attracts picky big fish &amp; rares. ');
         const card = document.createElement('div');
         card.className = 'rod-card' + (b.stock > 0 ? ' equipped' : '');
         const disabled = game.cash < price;
         card.innerHTML = `
           <div>
-            <div class="rod-info-name" style="${isT2 ? 'color:#d98aff;' : ''}">${paidName}${isT2 ? ' [T2]' : ''} (OWNED: ${b.stock})</div>
-            <div class="rod-info-stats">${isT2 ? 'Tier-2: +5–8% wt boost &amp; Monster/Abyssal upgrade chance! ' : 'Attracts picky big fish &amp; rares. '}Free: ${freeName}</div>
+            <div class="rod-info-name" style="${tagStyle}">${paidName}${tagTxt} (OWNED: ${b.stock})</div>
+            <div class="rod-info-stats">${effectDesc}Free: ${freeName}</div>
           </div>
           <button class="rod-buy-btn" data-bait-pack="${b.id}" ${disabled ? 'disabled' : ''}>+${qty} ($${price})</button>
         `;
         elShopList.appendChild(card);
       });
 
-      // 3b. Ichtyum Permanent Bait Tier Upgrades
+      // 3b. Ichtyum Area Upgrades (Per Area: T2/T3 Baits + Small Fryer)
       const ichHdr = document.createElement('div');
       ichHdr.className = 'shop-sec-title ich-sec';
-      ichHdr.textContent = 'ICHTYUM BAIT UPGRADES (PERMANENT — 5 ICH EACH)';
+      ichHdr.textContent = 'ICHTYUM AREA UPGRADES (HOME LAKE — PER AREA)';
       elShopList.appendChild(ichHdr);
 
       BAIT_TYPES.forEach((b) => {
-        const upgraded = (b.tier || 0) >= 1;
-        const cost = b.upgradeCost || 5;
+        const tier = b.tier || 0;
+        const cost = getBaitNextUpgradeCost(b);
+        const maxed = tier >= 2;
         const card = document.createElement('div');
-        card.className = 'rod-card ich-card' + (upgraded ? ' equipped' : '');
-        const disabled = upgraded || (game.ichtyum || 0) < cost;
+        card.className = 'rod-card ich-card' + (maxed ? ' equipped' : '');
+        const disabled = maxed || (game.ichtyum || 0) < cost;
+        let titleTxt = '';
+        let descTxt = '';
+        if (tier === 0) {
+          titleTxt = `${b.freeName} &rarr; ${b.premName} (&infin;)`;
+          descTxt = `Permanent free ${b.premName} (this area). Paid becomes ${b.tier2Name} (+5–8% wt). Old paid stock removed!`;
+        } else if (tier === 1) {
+          titleTxt = `${b.premName} &rarr; ${b.tier2Name} (&infin;)`;
+          descTxt = `Permanent free ${b.tier2Name} (this area). Paid becomes ${b.tier3Name} (+10–15% wt, cap-locked). Old paid stock removed!`;
+        } else {
+          titleTxt = `${b.tier2Name} (&infin;) / ${b.tier3Name}`;
+          descTxt = 'MAX TIER UNLOCKED FOR THIS AREA!';
+        }
         card.innerHTML = `
           <div>
-            <div class="rod-info-name" style="color:${upgraded ? '#5eff82' : '#d98aff'};">${b.freeName} &rarr; ${b.premName} (&infin;)</div>
-            <div class="rod-info-stats">${upgraded ? `UNLOCKED! Paid tier: ${b.tier2Name} (+5–8% wt boost, 1/4 Monster &amp; 1/3 Abyssal roll)` : `Permanent free ${b.premName}! Paid becomes ${b.tier2Name} (+2 starter pack)`}</div>
+            <div class="rod-info-name" style="color:${maxed ? '#5eff82' : '#d98aff'};">${titleTxt}</div>
+            <div class="rod-info-stats">${descTxt}</div>
           </div>
-          <button class="rod-buy-btn ${upgraded ? 'equipped' : 'ich-buy-btn'}" data-bait-upgrade="${b.id}" ${disabled ? 'disabled' : ''}>${upgraded ? 'MAXED' : `${cost} ICH`}</button>
+          <button class="rod-buy-btn ${maxed ? 'equipped' : 'ich-buy-btn'}" data-bait-upgrade="${b.id}" ${disabled ? 'disabled' : ''}>${maxed ? 'MAXED' : `${cost} ICH`}</button>
         `;
         elShopList.appendChild(card);
       });
+
+      const areaUp = getCurrentAreaUpgrades();
+      const fryerOwned = Boolean(areaUp.smallFryer);
+      const fryerOn = areaUp.smallFryerEnabled !== false;
+      const fryerCard = document.createElement('div');
+      fryerCard.className = 'rod-card ich-card' + (fryerOwned && fryerOn ? ' equipped' : '');
+      const fryerBtnHtml = fryerOwned
+        ? `<button class="rod-buy-btn ${fryerOn ? 'equipped' : 'owned'}" data-toggle-fryer="1">${fryerOn ? 'ACTIVE' : 'PAUSED'}</button>`
+        : `<button class="rod-buy-btn ich-buy-btn" data-buy-fryer="1" ${(game.ichtyum || 0) < SMALL_FRYER_COST ? 'disabled' : ''}>${SMALL_FRYER_COST} ICH</button>`;
+      fryerCard.innerHTML = `
+        <div>
+          <div class="rod-info-name" style="color:${fryerOwned ? '#5eff82' : '#ffe059'};">SMALL FRYER (PER AREA)</div>
+          <div class="rod-info-stats">Per-area! Instantly hauls weak regular fish (-20% weight, 50% cash). Never fries Monsters, Abyssals, or Rares.</div>
+        </div>
+        ${fryerBtnHtml}
+      `;
+      elShopList.appendChild(fryerCard);
 
       // 4. Gear
       const gearHdr = document.createElement('div');
@@ -173,17 +208,6 @@
           });
         });
       }
-
-      // 5. Lake Rumours
-      const rumHdr = document.createElement('div');
-      rumHdr.className = 'shop-sec-title';
-      rumHdr.textContent = 'LAKE RUMOURS';
-      elShopList.appendChild(rumHdr);
-
-      const tips = document.createElement('div');
-      tips.className = 'rod-info-stats';
-      tips.innerHTML = 'Golden Bass hits PRO POPPER (M/L hook) in the lilies. Ghost Koi takes NIGHTCRAWLERS (M/L hook) by the bridge. Old Moss sleeps in the Abyss for a TROPHY JIG (L hook). Monsters give 1 Ichtyum (first per species); Abyssal Monsters give 3!';
-      elShopList.appendChild(tips);
 
       elShopList.querySelectorAll('button[data-rod-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -275,20 +299,52 @@
       elShopList.querySelectorAll('button[data-bait-upgrade]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const b = BAIT_TYPES[Number(btn.dataset.baitUpgrade)];
-          const cost = b.upgradeCost || 5;
-          if (!b || (b.tier || 0) >= 1 || (game.ichtyum || 0) < cost) return;
+          const tier = (b && b.tier) || 0;
+          const cost = getBaitNextUpgradeCost(b);
+          if (!b || tier >= 2 || cost <= 0 || (game.ichtyum || 0) < cost) return;
           game.ichtyum -= cost;
-          b.tier = 1;
-          b.stock += 2;
+          b.tier = tier + 1;
+          b.stock = 0; // Do NOT convert previous paid lure stock — player buys fresh tier packs!
+          getCurrentAreaUpgrades().baitTiers[b.id] = b.tier;
           applyRodVisuals();
           updateIchtyumUI();
           saveGame();
           if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
           AudioEngine.ichtyumChime();
-          showCallout('BAIT UPGRADED!', `${b.premName} IS NOW INFINITE! +2 ${b.tier2Name}`, 1800, { abyssal: true });
+          const newFree = getBaitFreeName(b);
+          const newPaid = getBaitPaidName(b);
+          showCallout(`TIER ${b.tier + 1} UNLOCKED!`, `${newFree} IS INFINITE • BUY ${newPaid} IN SHOP`, 2000, { abyssal: true });
           renderShop();
         });
       });
+
+      const buyFryerBtn = elShopList.querySelector('button[data-buy-fryer]');
+      if (buyFryerBtn) {
+        buyFryerBtn.addEventListener('click', () => {
+          const areaUp = getCurrentAreaUpgrades();
+          if (areaUp.smallFryer || (game.ichtyum || 0) < SMALL_FRYER_COST) return;
+          game.ichtyum -= SMALL_FRYER_COST;
+          areaUp.smallFryer = true;
+          areaUp.smallFryerEnabled = true;
+          updateIchtyumUI();
+          saveGame();
+          AudioEngine.ichtyumChime();
+          showCallout('SMALL FRYER ONLINE!', 'WEAK FISH INSTA-DRAGGED (-20% WT, 50% $)', 2000, { abyssal: true });
+          renderShop();
+        });
+      }
+
+      const toggleFryerBtn = elShopList.querySelector('button[data-toggle-fryer]');
+      if (toggleFryerBtn) {
+        toggleFryerBtn.addEventListener('click', () => {
+          const areaUp = getCurrentAreaUpgrades();
+          if (!areaUp.smallFryer) return;
+          areaUp.smallFryerEnabled = areaUp.smallFryerEnabled === false;
+          saveGame();
+          AudioEngine.reelClick();
+          renderShop();
+        });
+      }
 
       elShopList.querySelectorAll('button[data-skin-id]').forEach((btn) => {
         btn.addEventListener('click', () => {

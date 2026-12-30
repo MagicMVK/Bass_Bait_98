@@ -76,6 +76,8 @@
       game.ancientMonster = false;
       game.tier2Boosted = false;
       game.tier2Transform = null;
+      game.tierBoostLevel = 0;
+      game.smallFried = false;
       game.rodOverload = 0;
       game.lineOverload = 0;
       game.fightMove = 'CRUISE';
@@ -136,7 +138,7 @@
         return;
       }
       game.phase = 'CHARGING';
-      game.castPower = 0.12;
+      game.castPower = 0.0;
       game.powerDir = 1;
       elHudState.textContent = 'CHARGING';
       elMeterDock.classList.add('active');
@@ -158,19 +160,21 @@
 
       const bait = getCurrentBait();
       game.castUsedPremium = isBaitCastPremium(bait);
-      game.castUsedTier2 = isBaitCastTier2(bait);
+      game.castBaitBoostTier = getBaitCastBoostTier(bait);
+      game.castUsedTier2 = game.castBaitBoostTier >= 2;
+      game.castBaitName = getActiveBaitLabel(bait);
 
       const rod = getCurrentRod();
-      const rawDist = (10.5 + game.castPower * 21.5) * rod.castMult;
-      const dist = Math.min(clampCastDistance(game.aimAngle, rawDist), Math.max(4, getCurrentLine().stockM - 4));
+      const rawDist = getCastDistance(rod, game.castPower);
+      const dist = Math.min(clampCastDistance(game.aimAngle, rawDist), Math.max(3.5, getCurrentLine().stockM - 3));
       game.castTargetPos.set(
         Math.sin(game.aimAngle) * dist,
         0.02,
         -Math.cos(game.aimAngle) * dist
       );
       clampAwayFromScenery(game.castTargetPos);
-      game.castDuration = 0.68 + game.castPower * 0.48;
-      game.castArcHeight = 3.4 + game.castPower * 5.2;
+      game.castDuration = 0.42 + game.castPower * 0.65;
+      game.castArcHeight = 1.4 + game.castPower * 6.8;
 
       elMeterDock.classList.remove('active');
       elHudState.textContent = 'CASTING';
@@ -196,7 +200,7 @@
         AudioEngine.splash();
       } else if (bait.id === 2) {
         const dist = Math.hypot(game.lurePos.x, game.lurePos.z);
-        if (dist > 3.2) {
+        if (dist > 2.8) {
           game.lurePos.x -= (game.lurePos.x / dist) * (isGentle ? 0.28 : 0.45);
           game.lurePos.z -= (game.lurePos.z / dist) * (isGentle ? 0.28 : 0.45);
           clampAwayFromScenery(game.lurePos);
@@ -321,6 +325,15 @@
       }
     }
 
+    function isWeakFishForSmallFryer(sp, weightKg, rod, ln, isMonster, isAncient) {
+      if (!hasSmallFryer() || isMonster || isAncient || sp.rare) return false;
+      if (weightKg > (rod.maxKg || 5) * 0.45 || weightKg > (ln.maxKg || 4.5) * 0.65) return false;
+      if (sp.sizeClass === 0 && rod.id >= 1) return true;
+      if (sp.sizeClass === 1 && rod.dragPower / Math.max(0.4, game.power) >= 1.75 && weightKg <= (rod.maxKg || 5) * 0.30) return true;
+      if (sp.sizeClass === 2 && rod.dragPower / Math.max(0.4, game.power) >= 2.20 && weightKg <= (rod.maxKg || 5) * 0.25) return true;
+      return false;
+    }
+
     function setHookAndStartFight() {
       if (!game.hooker) {
         const gap = (f) => Math.hypot(f.anchor.x - game.lurePos.x, f.anchor.z - game.lurePos.z);
@@ -348,13 +361,15 @@
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
       const ln = getCurrentLine();
-      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln, game.weatherId === 'STORM', game.castUsedTier2);
+      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln, game.weatherId === 'STORM', game.castBaitBoostTier || 0);
       game.weight = roll.weightKg;
       game.lengthCm = roll.lengthCm;
       game.monster = roll.isMonster;
       game.ancientMonster = roll.isAncient;
       game.tier2Boosted = Boolean(roll.tier2Boosted);
       game.tier2Transform = roll.tier2Transform || null;
+      game.tierBoostLevel = roll.tierBoostLevel || 0;
+      game.smallFried = false;
 
       if (game.ancientMonster) AudioEngine.abyssalFanfare();
       else AudioEngine.hookHit();
@@ -378,7 +393,15 @@
       const fishScale = sp.scale * (0.72 + 0.34 * relSize) * (game.ancientMonster ? 1.24 : game.monster ? 1.14 : 1.0);
       fighterFishGroup.scale.setScalar(fishScale);
 
-      game.maxFishDistance = Math.max(10.5, Math.hypot(game.lurePos.x, game.lurePos.z));
+      if (isWeakFishForSmallFryer(sp, game.weight, rod, ln, game.monster, game.ancientMonster)) {
+        game.smallFried = true;
+        game.weight = Math.max(0.05, Math.round(game.weight * 0.80 * 1000) / 1000);
+        game.lengthCm = Math.max(8.0, Math.round(game.lengthCm * Math.cbrt(0.80) * 10) / 10);
+        completeCatch();
+        return;
+      }
+
+      game.maxFishDistance = Math.max(4.5, Math.hypot(game.lurePos.x, game.lurePos.z));
       game.fishDistance = game.maxFishDistance;
 
       const halfH = getFishHalfHeight(sp, fishScale);
@@ -491,12 +514,15 @@
 
       game.streak += 1;
 
-      const reward = calculateFishPrice(sp, game.weight, {
+      let reward = calculateFishPrice(sp, game.weight, {
         isMonster: game.monster,
         isAncient: game.ancientMonster,
         streak: game.streak,
         hasCharm: GEAR[1].owned
       });
+      if (game.smallFried) {
+        reward = Math.max(1, Math.round(reward * 0.5));
+      }
 
       const prevLog = (game.fishLog && game.fishLog[sp.id]) ? game.fishLog[sp.id] : null;
       let ichtyumGain = 0;
@@ -521,20 +547,20 @@
       elHudState.textContent = 'LANDED!';
 
       const bait = getCurrentBait();
-      const baitName = game.castUsedTier2
-        ? getBaitPaidName(bait)
-        : (game.castUsedPremium ? bait.premName : bait.freeName);
+      const baitName = game.castBaitName || getActiveBaitLabel(bait);
       const bannerText = game.ancientMonster
         ? 'Abyssal Monster!!'
-        : logResult.isNewSpecies
-          ? 'NEW SPECIES!!'
-          : logResult.isNewBestWeight
-            ? 'NEW BIGGEST PB!!'
-            : logResult.isNewSmallestWeight
-              ? 'NEW SMALLEST PB!!'
-              : game.monster
-                ? 'MONSTER LANDED!!'
-                : 'FISH LANDED!!';
+        : game.smallFried
+          ? 'SMALL FRYER!!'
+          : logResult.isNewSpecies
+            ? 'NEW SPECIES!!'
+            : logResult.isNewBestWeight
+              ? 'NEW BIGGEST PB!!'
+              : logResult.isNewSmallestWeight
+                ? 'NEW SMALLEST PB!!'
+                : game.monster
+                  ? 'MONSTER LANDED!!'
+                  : 'FISH LANDED!!';
       const elBanner = document.querySelector('#catch-card .catch-banner');
       const elSpecies = document.getElementById('catch-species');
       const elNote = document.getElementById('catch-bonus-note');
@@ -553,9 +579,11 @@
 
       if (elNote) {
         const notes = [];
-        if (game.tier2Transform === 'ANCIENT') notes.push('TIER-2 → ABYSSAL!');
-        else if (game.tier2Transform === 'MONSTER') notes.push('TIER-2 → MONSTER!');
-        else if (game.tier2Boosted) notes.push('TIER-2 WEIGHT BOOST!');
+        const tierLbl = `TIER-${game.tierBoostLevel || 2}`;
+        if (game.smallFried) notes.push('SMALL FRYER (-20% WT, 50% $)');
+        if (game.tier2Transform === 'ANCIENT') notes.push(`${tierLbl} → ABYSSAL!`);
+        else if (game.tier2Transform === 'MONSTER') notes.push(`${tierLbl} → MONSTER!`);
+        else if (game.tier2Boosted) notes.push(`${tierLbl} WEIGHT BOOST!`);
         if (ichtyumGain > 0) notes.push(`+${ichtyumGain} ICHTYUM!`);
         if (newlyReadyChallenges > 0) notes.push(`${newlyReadyChallenges} BOARD REWARD READY [C]!`);
         if (notes.length > 0) {

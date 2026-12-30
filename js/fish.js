@@ -57,7 +57,7 @@
       return { minAllowed, maxAllowed };
     }
 
-    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null, stormBoost = false, usedTier2 = false) {
+    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null, stormBoost = false, boostTierInput = 0) {
       const lnMin = Math.log(sp.minKg);
       const lnAvg = Math.log(sp.avgKg);
       const lnWr = Math.log(sp.wrKg);
@@ -69,6 +69,8 @@
       const monsterWrCap = sp.wrKg * 1.045;
       const monsterThresh = sp.wrKg * MONSTER_WR_RATIO;
       const ancientThresh = sp.wrKg * ANCIENT_WR_RATIO;
+      const hardCapKg = Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000;
+      const boostTier = boostTierInput === true ? 2 : (Number(boostTierInput) || 0);
 
       let w = null;
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -104,15 +106,17 @@
       if (isMonster && Math.random() < ancientChance) {
         isAncient = true;
         const rawAnc = sp.wrKg * (ANCIENT_WR_RATIO + (ANCIENT_HARD_CAP_MULT - ANCIENT_WR_RATIO) * Math.pow(Math.random(), 1.30));
-        weightKg = Math.min(Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000, Math.max(Math.ceil(ancientThresh * 1000) / 1000, Math.round(rawAnc * 1000) / 1000));
+        weightKg = Math.min(hardCapKg, Math.max(Math.ceil(ancientThresh * 1000) / 1000, Math.round(rawAnc * 1000) / 1000));
       }
 
-      // Tier-2 Paid Bait Boost (+5-8% weight bump & Monster/Abyssal upgrade rolls)
+      // Tier-2 (+5-8%) & Tier-3 (+10-15%) Paid Bait Boost & Monster/Abyssal upgrade rolls
       let tier2Boosted = false;
       let tier2Transform = null;
-      if (usedTier2 && Math.random() < 0.70) {
+      let tierBoostLevel = 0;
+      if (boostTier >= 2 && Math.random() < (boostTier >= 3 ? 0.80 : 0.70)) {
         tier2Boosted = true;
-        const bump = 1.05 + Math.random() * 0.03;
+        tierBoostLevel = boostTier;
+        const bump = boostTier >= 3 ? (1.10 + Math.random() * 0.05) : (1.05 + Math.random() * 0.03);
         const bumpedW = Math.round(weightKg * bump * 1000) / 1000;
         if (!isMonster && !isAncient) {
           if (bumpedW >= monsterThresh) {
@@ -132,16 +136,20 @@
             const targetAnc = bumpedW >= ancientThresh
               ? bumpedW
               : Math.round(sp.wrKg * (ANCIENT_WR_RATIO + Math.random() * 0.08) * 1000) / 1000;
-            weightKg = Math.min(Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000, Math.max(Math.ceil(ancientThresh * 1000) / 1000, targetAnc));
+            weightKg = Math.min(hardCapKg, Math.max(Math.ceil(ancientThresh * 1000) / 1000, targetAnc));
             tier2Transform = 'ANCIENT';
           } else {
-            weightKg = Math.min(Math.floor((ancientThresh - 0.01) * 1000) / 1000, bumpedW);
+            weightKg = Math.min(Math.floor(monsterWrCap * 1000) / 1000, Math.min(Math.floor((ancientThresh - 0.01) * 1000) / 1000, bumpedW));
           }
+        } else if (isAncient) {
+          // Boost Ancient fish up to the hard cap, locking tightly without going overboard
+          weightKg = Math.min(hardCapKg, Math.max(weightKg, bumpedW));
         }
       }
 
+      if (isAncient && weightKg > hardCapKg) weightKg = hardCapKg;
       const lengthCm = Math.round(sp.avgCm * Math.cbrt(weightKg / sp.avgKg) * (0.97 + Math.random() * 0.06) * 10) / 10;
-      return { weightKg, lengthCm, isMonster, isAncient, tier2Boosted, tier2Transform };
+      return { weightKg, lengthCm, isMonster, isAncient, tier2Boosted, tier2Transform, tierBoostLevel };
     }
 
     function calculateFishPrice(sp, weightKg, opts = {}) {

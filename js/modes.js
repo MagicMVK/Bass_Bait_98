@@ -17,7 +17,8 @@
         ttSec: 65,
         tourneyTargets: [500, 950, 1450],
         ttTargets: [500, 1050, 1700],
-        payouts: { NONE: 15, BRONZE: 45, SILVER: 85, GOLD: 135 },
+        payouts: { NONE: 10, BRONZE: 30, SILVER: 60, GOLD: 95 },
+        firstBonus: { BRONZE: 35, SILVER: 65, GOLD: 110 },
         ichAllCatch: 0,
         desc: 'Light bamboo finesse on a bright calm day.'
       },
@@ -36,7 +37,8 @@
         ttSec: 70,
         tourneyTargets: [650, 1200, 1850],
         ttTargets: [700, 1400, 2250],
-        payouts: { NONE: 20, BRONZE: 65, SILVER: 120, GOLD: 190 },
+        payouts: { NONE: 15, BRONZE: 45, SILVER: 85, GOLD: 130 },
+        firstBonus: { BRONZE: 50, SILVER: 95, GOLD: 165 },
         ichAllCatch: 0,
         desc: 'Cloudy dawn bite — topwater poppers & diving cranks.'
       },
@@ -55,7 +57,8 @@
         ttSec: 75,
         tourneyTargets: [850, 1550, 2350],
         ttTargets: [1000, 1950, 3100],
-        payouts: { NONE: 30, BRONZE: 95, SILVER: 175, GOLD: 275 },
+        payouts: { NONE: 20, BRONZE: 65, SILVER: 120, GOLD: 185 },
+        firstBonus: { BRONZE: 75, SILVER: 140, GOLD: 245 },
         ichAllCatch: 0,
         desc: 'Graphite tackle in dusk rain — big feeders & stripers.'
       },
@@ -74,7 +77,8 @@
         ttSec: 80,
         tourneyTargets: [1300, 2300, 3500],
         ttTargets: [1500, 2900, 4500],
-        payouts: { NONE: 40, BRONZE: 130, SILVER: 240, GOLD: 380 },
+        payouts: { NONE: 25, BRONZE: 85, SILVER: 160, GOLD: 250 },
+        firstBonus: { BRONZE: 110, SILVER: 200, GOLD: 350 },
         ichAllCatch: 1,
         desc: 'Carbon Surf & L hook — catch ALL 4 targets for +1 ICH!'
       }
@@ -209,10 +213,31 @@
       }).join('');
     }
 
+    function getEventMissingGear(setup) {
+      if (!setup) return ['INVALID SETUP'];
+      const missing = [];
+      const rod = ROD_TYPES[setup.rodId];
+      const hk = HOOK_TYPES[setup.hookId];
+      const ln = LINE_TYPES[setup.lineId];
+      if (!rod || !rod.owned) missing.push(`${rod ? rod.short : 'ROD'} ROD`);
+      if (!hk || !hk.owned) missing.push(`${hk ? hk.code : 'HOOK'} HOOK`);
+      if (!ln || ln.stockM < 12) missing.push(`${ln ? ln.short : 'LINE'} LINE`);
+      return missing;
+    }
+
+    function isEventUnlocked(setup) {
+      return getEventMissingGear(setup).length === 0;
+    }
+
     function startEvent(mode, setupId) {
       const setup = EVENT_SETUPS.find((s) => s.id === setupId);
       if (!setup) return;
       if (mode !== 'TOURNEY' && mode !== 'TIME_ATTACK') return;
+      if (game.mode === 'FREE' && !isEventUnlocked(setup)) {
+        showCallout('GEAR LOCKED', `NEED: ${getEventMissingGear(setup).join(' • ')}`, 1800);
+        AudioEngine.reelClick();
+        return;
+      }
 
       closeTitleScreen();
       closeModeSelect();
@@ -455,6 +480,25 @@
       // Strict Ichtyum rule: NEVER on beginner tourneys; ONLY on harsh endgame setup when ALL 4 targets are caught!
       const ichGain = (!noPayout && allCaught && (ev.setup.ichAllCatch || 0) > 0) ? ev.setup.ichAllCatch : 0;
 
+      // Cumulative first-time medal bonuses per mode & setup
+      let firstBonusGain = 0;
+      const newMedalsEarned = [];
+      if (!noPayout && medal !== 'NONE' && ev.setup.firstBonus) {
+        const order = ['BRONZE', 'SILVER', 'GOLD'];
+        const maxIdx = order.indexOf(medal);
+        const existingStats = game.stats || makeDefaultStats();
+        const medalMap = mode === 'TOURNEY' ? (existingStats.tourneyMedals || {}) : (existingStats.ttMedals || {});
+        const prevClaimed = medalMap[ev.setup.id] || {};
+        for (let i = 0; i <= maxIdx; i++) {
+          const mTier = order[i];
+          if (!prevClaimed[mTier]) {
+            firstBonusGain += ev.setup.firstBonus[mTier] || 0;
+            newMedalsEarned.push(mTier);
+          }
+        }
+      }
+      const totalCashGain = cashGain + firstBonusGain;
+
       // Restore player's untouched Free Fish campaign state
       restoreCampaignSnapshot();
       game.mode = 'FREE';
@@ -463,7 +507,7 @@
 
       // Apply earned event rewards & stats to campaign
       if (!abandoned || ev.catches > 0) {
-        game.cash += cashGain;
+        game.cash += totalCashGain;
         game.ichtyum = (game.ichtyum || 0) + ichGain;
         if (!game.stats) game.stats = makeDefaultStats();
         const s = game.stats;
@@ -473,12 +517,22 @@
           s.tourneyBest[ev.setup.id] = Math.max(s.tourneyBest[ev.setup.id] || 0, ev.score);
           if (!s.tourneysGold) s.tourneysGold = {};
           if (medal === 'GOLD') s.tourneysGold[ev.setup.id] = true;
+          if (newMedalsEarned.length > 0) {
+            if (!s.tourneyMedals) s.tourneyMedals = {};
+            if (!s.tourneyMedals[ev.setup.id]) s.tourneyMedals[ev.setup.id] = {};
+            newMedalsEarned.forEach((mTier) => { s.tourneyMedals[ev.setup.id][mTier] = true; });
+          }
         } else {
           s.ttPlayed = (s.ttPlayed || 0) + 1;
           if (!s.ttBest) s.ttBest = {};
           s.ttBest[ev.setup.id] = Math.max(s.ttBest[ev.setup.id] || 0, ev.score);
           if (!s.ttGold) s.ttGold = {};
           if (medal === 'GOLD') s.ttGold[ev.setup.id] = true;
+          if (newMedalsEarned.length > 0) {
+            if (!s.ttMedals) s.ttMedals = {};
+            if (!s.ttMedals[ev.setup.id]) s.ttMedals[ev.setup.id] = {};
+            newMedalsEarned.forEach((mTier) => { s.ttMedals[ev.setup.id][mTier] = true; });
+          }
         }
         s.eventPrizeCatches = (s.eventPrizeCatches || 0) + (ev.prizeCount || 0);
         if (ev.sweepAwarded) s.eventBonusSweeps = (s.eventBonusSweeps || 0) + 1;
@@ -503,7 +557,10 @@
         document.getElementById('ev-sum-score').textContent = `${ev.score} PTS`;
         document.getElementById('ev-sum-catches').textContent = `${ev.catches} (${formatWeightKg(ev.biggestKg)} BEST)`;
         document.getElementById('ev-sum-targets').textContent = `${ev.prizeCaught ? 'PRIZE ✓' : 'PRIZE ✗'} • ${Object.keys(ev.bonusCaught).length}/3 BONUS`;
-        document.getElementById('ev-sum-reward').textContent = ichGain > 0 ? `+$${cashGain}  +${ichGain} ICH` : `+$${cashGain}`;
+        const bonusTxt = firstBonusGain > 0 ? ` (+$${firstBonusGain} 1ST!)` : '';
+        document.getElementById('ev-sum-reward').textContent = ichGain > 0
+          ? `+$${cashGain}${bonusTxt}  +${ichGain} ICH`
+          : `+$${cashGain}${bonusTxt}`;
         const retryBtn = document.getElementById('btn-ev-retry');
         if (retryBtn) {
           retryBtn.onclick = () => startEvent(mode, ev.setup.id);
@@ -561,30 +618,47 @@
         const targets = isTT ? s.ttTargets : s.tourneyTargets;
         const sec = isTT ? s.ttSec : s.tourneySec;
         const bestMap = isTT ? ((game.stats && game.stats.ttBest) || {}) : ((game.stats && game.stats.tourneyBest) || {});
+        const medalsMap = isTT ? ((game.stats && game.stats.ttMedals) || {}) : ((game.stats && game.stats.tourneyMedals) || {});
+        const claimedM = medalsMap[s.id] || {};
         const best = bestMap[s.id] || 0;
         const medal = getEventMedal(best, targets);
         const rodName = ROD_TYPES[s.rodId].short;
         const hkName = HOOK_TYPES[s.hookId].code;
         const lnName = LINE_TYPES[s.lineId].short;
         const baitNames = s.baits.map((id) => BAIT_TYPES[id].premName).join(' / ');
+        const missing = getEventMissingGear(s);
+        const locked = missing.length > 0;
+
+        const medalShort = { BRONZE: 'BRZ', SILVER: 'SLV', GOLD: 'GLD' };
+        const unclaimedBonuses = ['BRONZE', 'SILVER', 'GOLD']
+          .filter((mTier) => !claimedM[mTier] && s.firstBonus && s.firstBonus[mTier] > 0)
+          .map((mTier) => `${medalShort[mTier]} +$${s.firstBonus[mTier]}`);
+        const bonusLine = unclaimedBonuses.length > 0
+          ? `1ST BONUS: ${unclaimedBonuses.join(' / ')}`
+          : 'ALL 1ST MEDAL BONUSES CLAIMED';
 
         const card = document.createElement('div');
-        card.className = 'rod-card' + (medal === 'GOLD' ? ' equipped' : '');
+        card.className = 'rod-card' + (locked ? ' locked-event' : (medal === 'GOLD' ? ' equipped' : ''));
         const ichNote = s.ichAllCatch > 0 ? ` &bull; <span style="color:#d98aff;">+${s.ichAllCatch} ICH (ALL 4)</span>` : '';
+        const lockHtml = locked
+          ? `<div class="rod-info-stats" style="color:#ff7b6b;">LOCKED &mdash; NEED: ${missing.join(' &bull; ')}</div>`
+          : '';
         card.innerHTML = `
           <div>
             <div class="rod-info-name">${s.name} ${medal !== 'NONE' ? `<span class="medal-pill medal-${medal.toLowerCase()}">${medal}</span>` : ''}</div>
             <div class="rod-info-stats">${s.organizer} &bull; ${formatEventClock(sec)} &bull; ${s.weatherId}</div>
-            <div class="rod-info-stats" style="color:#63f5ff;">GEAR: ${rodName} &bull; ${hkName} HOOK &bull; ${lnName} &bull; ${baitNames}</div>
+            <div class="rod-info-stats" style="color:#63f5ff;">REQ GEAR: ${rodName} &bull; ${hkName} HOOK &bull; ${lnName} (BAITS LOANED: ${baitNames})</div>
             <div class="rod-info-stats" style="color:#ffe059;">BRZ ${targets[0]} / SLV ${targets[1]} / GLD ${targets[2]} &bull; BEST: ${best}</div>
             <div class="rod-info-stats" style="color:#5eff82;">PAY: $${s.payouts.BRONZE} / $${s.payouts.SILVER} / $${s.payouts.GOLD}${ichNote}</div>
+            <div class="rod-info-stats" style="color:${unclaimedBonuses.length > 0 ? '#ffd233' : '#8da3c7'};">${bonusLine}</div>
+            ${lockHtml}
           </div>
-          <button class="rod-buy-btn" data-start-setup="${s.id}">PLAY</button>
+          <button class="rod-buy-btn" data-start-setup="${s.id}" ${locked ? 'disabled' : ''}>${locked ? 'LOCKED' : 'PLAY'}</button>
         `;
         listEl.appendChild(card);
       });
 
-      listEl.querySelectorAll('button[data-start-setup]').forEach((btn) => {
+      listEl.querySelectorAll('button[data-start-setup]:not(:disabled)').forEach((btn) => {
         btn.addEventListener('click', () => startEvent(activeModeSelect, btn.dataset.startSetup));
       });
 

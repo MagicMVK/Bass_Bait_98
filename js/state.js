@@ -79,9 +79,21 @@
       eventSummaryOpen: false,
       mode: 'FREE',
       eventState: null,
+      currentArea: 'home_lake',
+      areaUpgrades: {
+        home_lake: {
+          baitTiers: [0, 0, 0, 0],
+          smallFryer: false,
+          smallFryerEnabled: true
+        }
+      },
+      castBaitBoostTier: 0,
+      castBaitName: '',
       castUsedTier2: false,
       tier2Boosted: false,
       tier2Transform: null,
+      tierBoostLevel: 0,
+      smallFried: false,
       ownedSkins: ['bob_classic', 'hook_classic', 'lure_classic'],
       equippedSkins: { bobber: 'bob_classic', hook: 'hook_classic', lure: 'lure_classic' },
       claimedChallenges: {},
@@ -98,8 +110,10 @@
         bountyFlags: {},
         tourneysPlayed: 0,
         tourneysGold: {},
+        tourneyMedals: {},
         ttPlayed: 0,
         ttGold: {},
+        ttMedals: {},
         tourneyBest: {},
         ttBest: {},
         eventPrizeCatches: 0,
@@ -174,17 +188,74 @@
     const elShopList = document.getElementById('shop-list');
     const elShopCash = document.getElementById('shop-cash');
 
+    function getCurrentAreaUpgrades() {
+      if (!game.currentArea) game.currentArea = 'home_lake';
+      if (!game.areaUpgrades || typeof game.areaUpgrades !== 'object') game.areaUpgrades = {};
+      if (!game.areaUpgrades[game.currentArea] || typeof game.areaUpgrades[game.currentArea] !== 'object') {
+        game.areaUpgrades[game.currentArea] = { baitTiers: [0, 0, 0, 0], smallFryer: false, smallFryerEnabled: true };
+      }
+      const area = game.areaUpgrades[game.currentArea];
+      if (!Array.isArray(area.baitTiers) || area.baitTiers.length < BAIT_TYPES.length) {
+        const next = [0, 0, 0, 0];
+        if (Array.isArray(area.baitTiers)) {
+          for (let i = 0; i < BAIT_TYPES.length; i++) {
+            next[i] = Math.max(0, Math.min(2, Math.floor(Number(area.baitTiers[i]) || 0)));
+          }
+        }
+        area.baitTiers = next;
+      }
+      if (area.smallFryerEnabled === undefined) area.smallFryerEnabled = true;
+      return area;
+    }
+    function syncAreaBaitTiersToRuntime() {
+      const area = getCurrentAreaUpgrades();
+      BAIT_TYPES.forEach((b, i) => {
+        b.tier = Math.max(0, Math.min(2, Math.floor(Number(area.baitTiers[i]) || 0)));
+      });
+    }
+    function hasSmallFryer() {
+      return Boolean(game.mode === 'FREE' && getCurrentAreaUpgrades().smallFryer && getCurrentAreaUpgrades().smallFryerEnabled !== false);
+    }
+    function getCastDistance(rod, power) {
+      const minCast = 3.8;
+      const maxCast = 32.0 * ((rod && rod.castMult) || 1);
+      const clampedP = Math.max(0, Math.min(1, Number(power) || 0));
+      return minCast + Math.pow(clampedP, 1.15) * (maxCast - minCast);
+    }
     function getCurrentRod() { return ROD_TYPES[game.equippedRod]; }
     function getCurrentHook() { return HOOK_TYPES[game.equippedHook]; }
     function getCurrentLine() { return LINE_TYPES[game.equippedLine] || LINE_TYPES[0]; }
     function getCurrentBait() { return BAIT_TYPES[game.selectedBait]; }
-    function getBaitFreeName(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.premName : bait.freeName; }
-    function getBaitPaidName(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Name : bait.premName; }
-    function getBaitPackPrice(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Price : bait.packPrice; }
-    function getBaitPackQty(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Qty : bait.packQty; }
+    function getBaitFreeName(bait) {
+      const t = (bait && bait.tier) || 0;
+      return t >= 2 ? bait.tier2Name : (t === 1 ? bait.premName : bait.freeName);
+    }
+    function getBaitPaidName(bait) {
+      const t = (bait && bait.tier) || 0;
+      return t >= 2 ? bait.tier3Name : (t === 1 ? bait.tier2Name : bait.premName);
+    }
+    function getBaitPackPrice(bait) {
+      const t = (bait && bait.tier) || 0;
+      return t >= 2 ? bait.tier3Price : (t === 1 ? bait.tier2Price : bait.packPrice);
+    }
+    function getBaitPackQty(bait) {
+      const t = (bait && bait.tier) || 0;
+      return t >= 2 ? bait.tier3Qty : (t === 1 ? bait.tier2Qty : bait.packQty);
+    }
+    function getBaitNextUpgradeCost(bait) {
+      const t = (bait && bait.tier) || 0;
+      return t === 0 ? (bait.upgradeCost || 5) : (t === 1 ? (bait.tier3Cost || 15) : 0);
+    }
     function getActiveBaitLabel(bait) { return bait.stock > 0 ? getBaitPaidName(bait) : getBaitFreeName(bait); }
     function isBaitCastPremium(bait) { return Boolean(bait && ((bait.tier || 0) >= 1 || bait.stock > 0)); }
-    function isBaitCastTier2(bait) { return Boolean(bait && (bait.tier || 0) >= 1 && bait.stock > 0); }
+    function getBaitCastBoostTier(bait) {
+      if (!bait) return 0;
+      const t = bait.tier || 0;
+      if (t >= 2) return bait.stock > 0 ? 3 : 2;
+      if (t === 1) return bait.stock > 0 ? 2 : 0;
+      return 0;
+    }
+    function isBaitCastTier2(bait) { return getBaitCastBoostTier(bait) >= 2; }
     function getRetrieveSpeed() { return RETRIEVE_SPEEDS[game.retrieveSpeed] || RETRIEVE_SPEEDS[1]; }
     function updateIchtyumUI() {
       const val = String(Math.max(0, Math.floor(game.ichtyum || 0)));
@@ -326,7 +397,7 @@
         const cnt = document.getElementById(`bait-cnt-${i}`);
         const btn = document.querySelector(`.bait-btn[data-bait="${i}"]`);
         const allowed = !restricted || game.eventState.allowedBaits.includes(i);
-        const isT1 = (b.tier || 0) >= 1;
+        const tier = b.tier || 0;
         if (btn) {
           btn.disabled = !allowed;
           btn.classList.toggle('event-locked', !allowed);
@@ -334,14 +405,16 @@
         if (b.stock > 0) {
           lbl.textContent = `${i + 1}. ${getBaitPaidName(b)}`;
           cnt.textContent = restricted ? 'LOAN' : `x${b.stock}`;
-          cnt.classList.toggle('prem', !isT1);
-          cnt.classList.toggle('tier2', isT1);
+          cnt.classList.toggle('prem', tier === 0);
+          cnt.classList.toggle('tier2', tier === 1);
+          cnt.classList.toggle('tier3', tier >= 2);
           cnt.classList.remove('tier1');
         } else {
           lbl.textContent = `${i + 1}. ${getBaitFreeName(b)}`;
           cnt.textContent = allowed ? '∞' : 'LOCK';
-          cnt.classList.remove('prem', 'tier2');
-          cnt.classList.toggle('tier1', isT1 && allowed);
+          cnt.classList.remove('prem', 'tier2', 'tier3');
+          cnt.classList.toggle('tier1', tier === 1 && allowed);
+          cnt.classList.toggle('tier2', tier >= 2 && allowed);
         }
       });
     }
@@ -374,10 +447,10 @@
     }
 
     function clampCastDistance(angle, dist) {
-      while (dist > 4 && getLakebedY(Math.sin(angle) * dist, -Math.cos(angle) * dist) > -0.7) {
-        dist -= 1;
+      while (dist > 3.5 && getLakebedY(Math.sin(angle) * dist, -Math.cos(angle) * dist) > -0.7) {
+        dist -= 0.5;
       }
-      return dist;
+      return Math.max(3.5, dist);
     }
 
     function applyRodVisuals() {
