@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=3.5" />
-  <link rel="stylesheet" href="css/panels.css?v=3.5" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=3.5" />
+  <link rel="stylesheet" href="css/base-hud.css?v=3.6" />
+  <link rel="stylesheet" href="css/panels.css?v=3.6" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=3.6" />
 </head>
 <body>
   <div id="game-wrap">
@@ -27,7 +27,7 @@
         <span class="hud-lbl">ROD:</span><span class="hud-val" id="hud-rod">BAMBOO</span>
         <span class="hud-lbl">HOOK:</span><span class="hud-val" id="hud-hook" style="color:#63f5ff;">S (SMALL)</span>
         <span class="hud-lbl">CATCH:</span><span class="hud-val" id="hud-count">0</span>
-        <span class="hud-lbl">LINE:</span><span class="hud-val" id="hud-dist">0.0 ft</span>
+        <span class="hud-lbl">LINE:</span><span class="hud-val" id="hud-dist">0.0 m</span>
         <span class="hud-lbl">STATE:</span><span class="hud-val" id="hud-state">AIMING</span>
       </div>
       <div class="hud-zone-badge" id="hud-zone">SUNKEN TIMBER</div>
@@ -102,7 +102,7 @@
       <div class="depth-bed-fill" id="depth-bed-fill"></div>
       <div class="depth-lure-dot" id="depth-lure-dot"></div>
     </div>
-    <div class="depth-readout" id="depth-readout">0ft</div>
+    <div class="depth-readout" id="depth-readout">0m</div>
   </div>
 
   <!-- Directional Rod Counter-Pull Indicator -->
@@ -137,7 +137,7 @@
       <div class="dist-track">
         <div class="dist-icon" id="fish-progress-icon" style="left: 80%;"></div>
       </div>
-      <span id="fight-rem-m">45ft</span>
+      <span id="fight-rem-m">15m</span>
     </div>
   </div>
 
@@ -158,8 +158,8 @@
     <div class="catch-banner">FISH LANDED!!</div>
     <div class="catch-species" id="catch-species">LARGEMOUTH BASS</div>
     <div class="catch-stats">
-      <div><span class="catch-stat-lbl">WEIGHT</span><span class="catch-stat-val" id="catch-weight">4lb 12oz</span></div>
-      <div><span class="catch-stat-lbl">LENGTH</span><span class="catch-stat-val" id="catch-length">19.4 in</span></div>
+      <div><span class="catch-stat-lbl">WEIGHT</span><span class="catch-stat-val" id="catch-weight">1.80 kg</span></div>
+      <div><span class="catch-stat-lbl">LENGTH</span><span class="catch-stat-val" id="catch-length">48.0 cm</span></div>
       <div><span class="catch-stat-lbl">ZONE</span><span class="catch-stat-val" id="catch-zone">TIMBER</span></div>
       <div><span class="catch-stat-lbl">TACKLE</span><span class="catch-stat-val" id="catch-tackle">BREAD / S</span></div>
       <div><span class="catch-stat-lbl">STREAK</span><span class="catch-stat-val" id="catch-streak" style="color:#ffe059;">x1</span></div>
@@ -184,33 +184,33 @@
       <div class="shop-title">FISH LOG</div>
       <div class="encyc-progress" id="encyc-progress">0 / 15 CAUGHT</div>
     </div>
-    <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; TOTAL CATCHES: 0</div>
+    <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; ANCIENTS: 0 &bull; CATCHES: 0</div>
     <div class="encyc-grid" id="encyc-grid"></div>
     <button class="shop-close-btn" id="btn-close-log">BACK TO LAKE [E / ESC]</button>
   </div>
 
-  <script src="js/audio.js?v=3.5"></script>
-  <script src="js/textures.js?v=3.5"></script>
-  <script src="js/materials.js?v=3.5"></script>
-  <script src="js/scene.js?v=3.5"></script>
-  <script src="js/terrain.js?v=3.5"></script>
-  <script src="js/scenery.js?v=3.5"></script>
-  <script src="js/angler.js?v=3.5"></script>
-  <script src="js/tackle.js?v=3.5"></script>
-  <script src="js/effects.js?v=3.5"></script>
-  <script src="js/fish-textures.js?v=3.5"></script>
-  <script src="js/fish.js?v=3.5"></script>
-  <script src="js/state.js?v=3.5"></script>
-  <script src="js/save.js?v=3.5"></script>
-  <script src="js/shop.js?v=3.5"></script>
-  <script src="js/encyclopedia.js?v=3.5"></script>
-  <script src="js/actions.js?v=3.5"></script>
-  <script src="js/input.js?v=3.5"></script>
-  <script src="js/loop-world.js?v=3.5"></script>
-  <script src="js/loop-phases.js?v=3.5"></script>
-  <script src="js/loop-fight.js?v=3.5"></script>
-  <script src="js/loop-fish.js?v=3.5"></script>
-  <script src="js/loop-camera.js?v=3.5"></script>
-  <script src="js/main.js?v=3.5"></script>
+  <script src="js/audio.js?v=3.6"></script>
+  <script src="js/textures.js?v=3.6"></script>
+  <script src="js/materials.js?v=3.6"></script>
+  <script src="js/scene.js?v=3.6"></script>
+  <script src="js/terrain.js?v=3.6"></script>
+  <script src="js/scenery.js?v=3.6"></script>
+  <script src="js/angler.js?v=3.6"></script>
+  <script src="js/tackle.js?v=3.6"></script>
+  <script src="js/effects.js?v=3.6"></script>
+  <script src="js/fish-textures.js?v=3.6"></script>
+  <script src="js/fish.js?v=3.6"></script>
+  <script src="js/state.js?v=3.6"></script>
+  <script src="js/save.js?v=3.6"></script>
+  <script src="js/shop.js?v=3.6"></script>
+  <script src="js/encyclopedia.js?v=3.6"></script>
+  <script src="js/actions.js?v=3.6"></script>
+  <script src="js/input.js?v=3.6"></script>
+  <script src="js/loop-world.js?v=3.6"></script>
+  <script src="js/loop-phases.js?v=3.6"></script>
+  <script src="js/loop-fight.js?v=3.6"></script>
+  <script src="js/loop-fish.js?v=3.6"></script>
+  <script src="js/loop-camera.js?v=3.6"></script>
+  <script src="js/main.js?v=3.6"></script>
 </body>
 </html>

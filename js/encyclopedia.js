@@ -6,16 +6,6 @@
     const elEncycProgress = document.getElementById('encyc-progress');
     const elEncycSubbar = document.getElementById('encyc-subbar');
 
-    function formatWeightLb(lb) {
-      let whole = Math.floor(lb);
-      let oz = Math.round((lb - whole) * 16);
-      if (oz >= 16) {
-        whole += 1;
-        oz = 0;
-      }
-      return `${whole}lb ${oz}oz`;
-    }
-
     function getRecommendedHookLabel(sp) {
       if (sp.minHook === 2) return 'L';
       if (sp.minHook === 1 || sp.sizeClass === 2) return 'M/L';
@@ -28,17 +18,20 @@
       const log = (game.fishLog && typeof game.fishLog === 'object') ? game.fishLog : {};
       let caughtSpecies = 0;
       let caughtRares = 0;
+      let caughtAncients = 0;
 
       SPECIES_TABLE.forEach((sp) => {
-        if (log[sp.id]) {
+        const rec = log[sp.id];
+        if (rec) {
           caughtSpecies += 1;
           if (sp.rare) caughtRares += 1;
+          if (rec.ancientCount > 0) caughtAncients += rec.ancientCount;
         }
       });
 
       const totalRares = SPECIES_TABLE.filter((sp) => sp.rare).length;
       elEncycProgress.textContent = `${caughtSpecies} / ${SPECIES_TABLE.length} CAUGHT`;
-      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • TOTAL CATCHES: ${game.caughtCount}`;
+      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ANCIENTS: ${caughtAncients} • CATCHES: ${game.caughtCount}`;
       elEncycGrid.innerHTML = '';
 
       SPECIES_TABLE.forEach((sp) => {
@@ -56,23 +49,25 @@
         card.className = 'encyc-card' + (caught ? ' caught' : ' uncaught') + (sp.rare ? ' rare' : '');
 
         if (caught) {
-          const monsterBadge = rec.monsterCount > 0
-            ? `<div class="encyc-badge monster">MONSTER x${rec.monsterCount}</div>`
-            : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '');
+          const badge = rec.ancientCount > 0
+            ? `<div class="encyc-badge ancient">ANCIENT x${rec.ancientCount}</div>`
+            : rec.monsterCount > 0
+              ? `<div class="encyc-badge monster">MONSTER x${rec.monsterCount}</div>`
+              : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '');
           card.innerHTML = `
-            ${monsterBadge}
+            ${badge}
             <div class="encyc-art-wrap">
               ${texSrc ? `<img class="encyc-img" src="${texSrc}" alt="${sp.name}" />` : ''}
             </div>
             <div class="encyc-name">${sp.rare ? '&#9733; ' : ''}${sp.name}</div>
             <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
             <div class="encyc-stats">
-              <span>PB: <b>${formatWeightLb(rec.bestWeight)}</b></span>
-              <span>LEN: <b>${Number(rec.bestLength).toFixed(1)}in</b></span>
-              <span>CAUGHT: <b>${rec.count}</b></span>
-              <span>HOOK: <b>${hookLbl}</b></span>
+              <span>BIG: <b>${formatWeightKg(rec.bestWeight)}</b></span>
+              <span>MIN: <b>${formatWeightKg(rec.minWeight ?? rec.bestWeight)}</b></span>
+              <span>LEN: <b>${Number(rec.bestLength).toFixed(1)}cm</b></span>
+              <span>CNT: <b>${rec.count}</b></span>
             </div>
-            <div class="encyc-clue">FAV: ${favNames.join(' / ')}</div>
+            <div class="encyc-clue">FAV: ${favNames.join(' / ')} &bull; HOOK: ${hookLbl} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
             <div class="encyc-tech">TECH: ${beh.techTip}</div>
           `;
         } else {
@@ -85,7 +80,7 @@
             </div>
             <div class="encyc-name">${sp.rare ? '&#9733; ???' : '???'}</div>
             <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
-            <div class="encyc-clue">${baitClue} &bull; ${hookClue}</div>
+            <div class="encyc-clue">${baitClue} &bull; ${hookClue} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
             <div class="encyc-tech">${beh.uncaughtClue}</div>
           `;
         }

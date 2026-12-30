@@ -397,6 +397,12 @@
       color: #ffe059;
     }
 
+    .encyc-badge.ancient {
+      background: linear-gradient(180deg, #b830ff 0%, #5c1099 100%);
+      color: #ffe84d;
+      border-color: #ffe84d;
+    }
+
     @media (max-width: 640px) {
       .encyc-modal {
         padding: 10px;

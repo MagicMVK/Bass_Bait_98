@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 1;
+    const SAVE_VERSION = 2;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -19,32 +19,39 @@
       });
     }
 
-    function recordCatchInLog(species, weightLb, lengthIn, isMonster, zone) {
+    function recordCatchInLog(species, weightKg, lengthCm, isMonster, zone, isAncient = false) {
       if (!game.fishLog || typeof game.fishLog !== 'object' || Array.isArray(game.fishLog)) {
         game.fishLog = {};
       }
       const prev = game.fishLog[species.id];
       const isNewSpecies = !prev;
-      const w = Math.round(weightLb * 100) / 100;
-      const len = Math.round(Number(lengthIn) * 10) / 10;
+      const w = Math.round(weightKg * 1000) / 1000;
+      const len = Math.round(Number(lengthCm) * 10) / 10;
       const isNewBestWeight = !prev || w > prev.bestWeight;
+      const prevMinW = (prev && typeof prev.minWeight === 'number' && prev.minWeight > 0) ? prev.minWeight : (prev ? prev.bestWeight : null);
+      const isNewSmallestWeight = !prev || w < prevMinW;
+      const prevMinL = (prev && typeof prev.minLength === 'number' && prev.minLength > 0) ? prev.minLength : (prev ? prev.bestLength : null);
       const isNewBestLength = !prev || len > prev.bestLength;
 
       game.fishLog[species.id] = {
         count: (prev ? prev.count : 0) + 1,
         bestWeight: prev ? Math.max(prev.bestWeight, w) : w,
+        minWeight: prevMinW !== null ? Math.min(prevMinW, w) : w,
         bestLength: prev ? Math.max(prev.bestLength, len) : len,
+        minLength: prevMinL !== null ? Math.min(prevMinL, len) : len,
         monsterCount: (prev ? (prev.monsterCount || 0) : 0) + (isMonster ? 1 : 0),
+        ancientCount: (prev ? (prev.ancientCount || 0) : 0) + (isAncient ? 1 : 0),
         firstCaughtAt: (prev && prev.firstCaughtAt) ? prev.firstCaughtAt : Date.now(),
         lastZone: zone || species.zone
       };
 
-      return { isNewSpecies, isNewBestWeight, isNewBestLength };
+      return { isNewSpecies, isNewBestWeight, isNewSmallestWeight, isNewBestLength };
     }
 
     function buildSavePayload() {
       return {
         version: SAVE_VERSION,
+        unit: 'metric',
         savedAt: Date.now(),
         cash: Math.max(0, Math.floor(game.cash)),
         caughtCount: Math.max(0, Math.floor(game.caughtCount)),
@@ -139,6 +146,7 @@
         }
         game.unlocks = cleanUnlocks;
 
+        const needsMetricMigrate = data.unit !== 'metric' && (data.version || 1) < 2;
         const cleanLog = {};
         if (isPlainObject(data.fishLog)) {
           Object.keys(data.fishLog).forEach((id) => {
@@ -148,11 +156,28 @@
             const validWeight = typeof entry.bestWeight === 'number' && Number.isFinite(entry.bestWeight) && entry.bestWeight > 0;
             const validLength = typeof entry.bestLength === 'number' && Number.isFinite(entry.bestLength) && entry.bestLength > 0;
             if (!validCount || !validWeight || !validLength) return;
+
+            const rawBestW = needsMetricMigrate ? entry.bestWeight * 0.453592 : entry.bestWeight;
+            const rawBestL = needsMetricMigrate ? entry.bestLength * 2.54 : entry.bestLength;
+            const bestWeight = Math.round(rawBestW * 1000) / 1000;
+            const bestLength = Math.round(rawBestL * 10) / 10;
+
+            const hasMinW = typeof entry.minWeight === 'number' && Number.isFinite(entry.minWeight) && entry.minWeight > 0;
+            const rawMinW = hasMinW ? (needsMetricMigrate ? entry.minWeight * 0.453592 : entry.minWeight) : rawBestW;
+            const minWeight = Math.min(bestWeight, Math.round(rawMinW * 1000) / 1000);
+
+            const hasMinL = typeof entry.minLength === 'number' && Number.isFinite(entry.minLength) && entry.minLength > 0;
+            const rawMinL = hasMinL ? (needsMetricMigrate ? entry.minLength * 2.54 : entry.minLength) : rawBestL;
+            const minLength = Math.min(bestLength, Math.round(rawMinL * 10) / 10);
+
             cleanLog[id] = {
               count: Math.floor(entry.count),
-              bestWeight: Math.round(entry.bestWeight * 100) / 100,
-              bestLength: Math.round(entry.bestLength * 10) / 10,
+              bestWeight,
+              minWeight,
+              bestLength,
+              minLength,
               monsterCount: isValidNonNegInt(entry.monsterCount) ? Math.floor(entry.monsterCount) : 0,
+              ancientCount: isValidNonNegInt(entry.ancientCount) ? Math.floor(entry.ancientCount) : 0,
               firstCaughtAt: (typeof entry.firstCaughtAt === 'number' && Number.isFinite(entry.firstCaughtAt)) ? entry.firstCaughtAt : Date.now(),
               lastZone: typeof entry.lastZone === 'string' ? entry.lastZone : ''
             };

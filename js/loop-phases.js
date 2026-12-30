@@ -165,7 +165,7 @@
       }
 
       if (game.phase === 'WAITING' || game.phase === 'BITE') {
-        elHudDist.textContent = `${(Math.hypot(game.lurePos.x, game.lurePos.z) * 3.28).toFixed(1)} ft`;
+        elHudDist.textContent = `${Math.hypot(game.lurePos.x, game.lurePos.z).toFixed(1)} m`;
       }
     }
 
@@ -179,5 +179,5 @@
       elDepthBedFill.style.height = `${Math.round((1.0 - bedFraction) * 85 + 10)}%`;
       const lureDepth = Math.max(0, -game.lurePos.y);
       elDepthLureDot.style.top = `${Math.min(92, Math.max(4, (lureDepth / maxPondDepth) * 88 + 4))}%`;
-      elDepthReadout.textContent = `${(Math.abs(probeBedY) * 3.28).toFixed(0)}ft`;
+      elDepthReadout.textContent = `${Math.abs(probeBedY).toFixed(1)}m`;
     }

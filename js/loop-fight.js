@@ -211,9 +211,9 @@
         elMeterPct.textContent = game.fishThrashing ? 'RUN!!' : `${Math.round(clampedTension)}%`;
         elStaminaFill.style.width = `${Math.round(game.fishStamina)}%`;
 
-        elHudDist.textContent = `${(game.fishDistance * 3.28).toFixed(1)} ft`;
+        elHudDist.textContent = `${game.fishDistance.toFixed(1)} m`;
         elFishIcon.style.left = `${Math.max(5, Math.min(95, (game.fishDistance / game.maxFishDistance) * 90))}%`;
-        elFightRemM.textContent = `${Math.round(game.fishDistance * 3.28)}ft`;
+        elFightRemM.textContent = `${Math.round(game.fishDistance)}m`;
 
         if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
           snapLine('LINE SNAPPED!', 'EASE OFF WHEN THE FISH RUNS');

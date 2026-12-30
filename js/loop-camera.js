@@ -110,7 +110,7 @@
       finderRings.forEach((r) => { r.visible = !!GEAR[0].owned && game.phase !== 'CATCH'; });
       if (game.phase === 'CATCH') {
         const m = fighterFishGroup, len = LOOKS[game.activeSpecies.id][4] * 1.25;
-        m.scale.setScalar(Math.min(3.6, 4.6 * camera.aspect) * (game.monster ? 1.15 : 1) / len);
+        m.scale.setScalar(Math.min(3.6, 4.6 * camera.aspect) * (game.ancientMonster ? 1.22 : game.monster ? 1.15 : 1) / len);
         m.position.set(0, 1.25, -6).applyQuaternion(camera.quaternion).add(camera.position);
         m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + Math.sin(t * 0.9) * 0.5));
         m.userData.tailPivot.rotation.y = Math.sin(t * 6) * 0.3;
