@@ -51,7 +51,7 @@
           elRodDirPrompt.style.color = elRodDirPrompt.style.borderColor = col;
         }
 
-        const pull = { CRUISE: 26, POWER_RUN: 68, DEEP_DIVE: 62, HEAD_SHAKE: 52 + Math.sin(t * 13) * 14, BREACH_JUMP: 38, EXHAUSTED: 14 }[move];
+        const pull = { CRUISE: 26, POWER_RUN: 68, DEEP_DIVE: 62, HEAD_SHAKE: 52 + Math.sin(t * 13) * (14 / hk.holdBonus), BREACH_JUMP: 38, EXHAUSTED: 14 }[move];
         const lightHookSpike = (game.lightHookPenalty && (move === 'POWER_RUN' || move === 'HEAD_SHAKE')) ? 1.35 : 1.0;
         const load = (pull * game.power * vigor * lightHookSpike + (reeling ? 34 : 0)) * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.45 + 0.55 * rod.tensionDamp);
         game.tension += (load - game.tension) * Math.min(1, (load > game.tension ? 3.2 : 4.6) * dt);
@@ -75,9 +75,10 @@
           : ((game.tension / 100) * (isCounterPulling ? 12.5 : 5.8) * rod.staminaMult * hookDrainMult) / (game.power * game.power * (game.staminaScale || 1.0));
         game.fishStamina = Math.max(0, Math.min(100, game.fishStamina - tire * dt));
 
-        // Forgiving jump tolerance scaled by rod adequacy & hook holdBonus
+        // Forgiving jump & slack tolerance scaled by rod adequacy & hook holdBonus
         const rodAdequacy = (rod.staminaMult / (game.power * game.power)) * hk.holdBonus;
         const jumpGrace = Math.max(0.55, Math.min(1.85, 0.75 + rodAdequacy * 0.65));
+        const slackLimit = 2.0 * hk.holdBonus * (game.lightHookPenalty ? 0.85 : 1.0);
 
         game.strain = game.tension >= 93 ? game.strain + dt : Math.max(0, game.strain - dt);
         game.slack = game.tension < 17 ? game.slack + dt : Math.max(0, game.slack - dt * 2);
@@ -92,7 +93,7 @@
         const [text, bg] = game.strain > 0 ? ['LINE STRAINING!', '#c01818']
           : game.slack > 0.35 ? ['SLACK LINE! REEL!', '#c01818']
           : game.nextMove ? ['! GET READY !', '#8a6a10']
-          : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! EASE OFF', '#1a3e8a'],
+          : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! LIFT [W]', '#1a3e8a'],
               HEAD_SHAKE: ['HEAD SHAKE!', '#a81834'], BREACH_JUMP: ['JUMP! EASE OFF!', '#cc7012'], EXHAUSTED: ['TIRED! REEL IT IN', '#188038'] }[move];
         elFightMoveBadge.classList.add('active');
         elFightMoveBadge.textContent = text;
@@ -111,12 +112,13 @@
         const localBedY = getLakebedY(targetX, targetZ);
         const halfH = getFishHalfHeight(sp, fighterFishGroup.scale.x);
         const ceilingY = -(halfH * 1.35 + 0.1);
+        game.liftPull = Math.max(0, (game.liftPull || 0) - 2.6 * dt);
         const desiredY =
           game.fightMove === 'DEEP_DIVE'
             ? (localBedY + (sp.bottomOffset || 0.75))
             : (sp.prefDepth === 'BOTTOM' ? (localBedY + (sp.bottomOffset || 0.75)) : sp.prefDepth);
 
-        let targetY = Math.min(ceilingY, Math.max(localBedY + halfH + 0.12, desiredY));
+        let targetY = Math.min(ceilingY, Math.max(localBedY + halfH + 0.12, desiredY + game.liftPull));
 
         if (game.fishJumping) {
           game.jumpTimer += dt;
@@ -181,6 +183,13 @@
 
         game.liftT -= dt;
         rodPivot.rotation.x = -0.35 - (game.tension / 100) * 0.42 + Math.max(0, game.liftT) * 2;
+        if (elBtnLift) {
+          const onCd = game.liftT > -0.45;
+          const ideal = !onCd && (move === 'DEEP_DIVE' || move === 'EXHAUSTED' || game.slack > 0.2 || game.tension < 25);
+          elBtnLift.classList.toggle('lift-cd', onCd);
+          elBtnLift.classList.toggle('lift-ready', ideal);
+          elBtnLift.textContent = move === 'DEEP_DIVE' && !onCd ? 'PRY UP! [W]' : (ideal ? 'LIFT! [W]' : 'LIFT [W]');
+        }
 
         if (ps1State.fightCamPref === 'AUTO') {
           if (game.fishJumping) {
@@ -207,7 +216,7 @@
 
         if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
           snapLine('LINE SNAPPED!', 'EASE OFF WHEN THE FISH RUNS');
-        } else if (game.slack > 2.0) {
+        } else if (game.slack > slackLimit) {
           snapLine('HOOK SPAT!', 'KEEP STEADY PRESSURE ON THE LINE');
         } else if (game.jumpStrain > jumpGrace) {
           snapLine('THROWN ON JUMP!', 'EASE OFF REELING DURING JUMPS');

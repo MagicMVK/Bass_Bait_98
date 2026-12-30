@@ -63,7 +63,10 @@
 
       caughtCount: 0,
       fishLog: {},
-      unlocks: {}
+      unlocks: {},
+      encycOpen: false,
+      liftPull: 0,
+      lineSlackVisual: 0
     };
 
     const elHudCash = document.getElementById('hud-cash');
@@ -74,6 +77,7 @@
     const elHudState = document.getElementById('hud-state');
     const elHudZone = document.getElementById('hud-zone');
     const elBtnHook = document.getElementById('btn-cycle-hook');
+    const elBtnLift = document.getElementById('btn-lift');
     const elInterestDock = document.getElementById('interest-dock');
     const elInterestLabel = document.getElementById('interest-label');
     const elInterestPct = document.getElementById('interest-pct');
@@ -87,6 +91,7 @@
     const elMeterPct = document.getElementById('meter-pct');
     const elMeterFill = document.getElementById('meter-fill');
     const elDangerZone = document.getElementById('danger-zone');
+    const elSlackZone = document.getElementById('slack-zone');
     const elFightDistRow = document.getElementById('fight-dist-row');
     const elFishIcon = document.getElementById('fish-progress-icon');
     const elFightRemM = document.getElementById('fight-rem-m');

@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=3.3" />
-  <link rel="stylesheet" href="css/panels.css?v=3.3" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=3.3" />
+  <link rel="stylesheet" href="css/base-hud.css?v=3.4" />
+  <link rel="stylesheet" href="css/panels.css?v=3.4" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=3.4" />
 </head>
 <body>
   <div id="game-wrap">
@@ -33,6 +33,7 @@
       <div class="hud-zone-badge" id="hud-zone">SUNKEN TIMBER</div>
       <div class="hud-quick-row">
         <button class="hud-hook-btn" id="btn-cycle-hook">HOOK: S [H]</button>
+        <button class="hud-log-btn" id="btn-open-log">LOG [E]</button>
         <button class="hud-shop-btn" id="btn-open-shop">SHOP [S]</button>
       </div>
     </section>
@@ -121,6 +122,7 @@
       <span id="meter-pct">0%</span>
     </div>
     <div class="meter-track">
+      <div class="meter-slack-zone" id="slack-zone" style="display:none;"></div>
       <div class="meter-fill" id="meter-fill"></div>
       <div class="meter-danger-zone" id="danger-zone" style="display:none;"></div>
     </div>
@@ -140,7 +142,7 @@
   </div>
 
   <!-- Controls Hint -->
-  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Counter-Pull &bull; [SPACE] Cast / Work Lure / Reel &bull; [W] Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [S] Shop</div>
+  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Counter-Pull &bull; [SPACE] Cast / Work Lure / Reel &bull; [W] Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [E] Log &bull; [S] Shop</div>
 
   <!-- Bottom Arcade Controls -->
   <div class="controls-bar" id="controls-bar">
@@ -176,27 +178,39 @@
     <button class="shop-close-btn" id="btn-close-shop">BACK TO LAKE [S / ESC]</button>
   </div>
 
-  <script src="js/audio.js?v=3.3"></script>
-  <script src="js/textures.js?v=3.3"></script>
-  <script src="js/materials.js?v=3.3"></script>
-  <script src="js/scene.js?v=3.3"></script>
-  <script src="js/terrain.js?v=3.3"></script>
-  <script src="js/scenery.js?v=3.3"></script>
-  <script src="js/angler.js?v=3.3"></script>
-  <script src="js/tackle.js?v=3.3"></script>
-  <script src="js/effects.js?v=3.3"></script>
-  <script src="js/fish-textures.js?v=3.3"></script>
-  <script src="js/fish.js?v=3.3"></script>
-  <script src="js/state.js?v=3.3"></script>
-  <script src="js/save.js?v=3.3"></script>
-  <script src="js/shop.js?v=3.3"></script>
-  <script src="js/actions.js?v=3.3"></script>
-  <script src="js/input.js?v=3.3"></script>
-  <script src="js/loop-world.js?v=3.3"></script>
-  <script src="js/loop-phases.js?v=3.3"></script>
-  <script src="js/loop-fight.js?v=3.3"></script>
-  <script src="js/loop-fish.js?v=3.3"></script>
-  <script src="js/loop-camera.js?v=3.3"></script>
-  <script src="js/main.js?v=3.3"></script>
+  <!-- Fish Encyclopedia Modal -->
+  <div class="encyc-modal" id="encyc-modal">
+    <div class="shop-header">
+      <div class="shop-title">FISH LOG</div>
+      <div class="encyc-progress" id="encyc-progress">0 / 15 CAUGHT</div>
+    </div>
+    <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; TOTAL CATCHES: 0</div>
+    <div class="encyc-grid" id="encyc-grid"></div>
+    <button class="shop-close-btn" id="btn-close-log">BACK TO LAKE [E / ESC]</button>
+  </div>
+
+  <script src="js/audio.js?v=3.4"></script>
+  <script src="js/textures.js?v=3.4"></script>
+  <script src="js/materials.js?v=3.4"></script>
+  <script src="js/scene.js?v=3.4"></script>
+  <script src="js/terrain.js?v=3.4"></script>
+  <script src="js/scenery.js?v=3.4"></script>
+  <script src="js/angler.js?v=3.4"></script>
+  <script src="js/tackle.js?v=3.4"></script>
+  <script src="js/effects.js?v=3.4"></script>
+  <script src="js/fish-textures.js?v=3.4"></script>
+  <script src="js/fish.js?v=3.4"></script>
+  <script src="js/state.js?v=3.4"></script>
+  <script src="js/save.js?v=3.4"></script>
+  <script src="js/shop.js?v=3.4"></script>
+  <script src="js/encyclopedia.js?v=3.4"></script>
+  <script src="js/actions.js?v=3.4"></script>
+  <script src="js/input.js?v=3.4"></script>
+  <script src="js/loop-world.js?v=3.4"></script>
+  <script src="js/loop-phases.js?v=3.4"></script>
+  <script src="js/loop-fight.js?v=3.4"></script>
+  <script src="js/loop-fish.js?v=3.4"></script>
+  <script src="js/loop-camera.js?v=3.4"></script>
+  <script src="js/main.js?v=3.4"></script>
 </body>
 </html>

@@ -1,5 +1,15 @@
+    const lineColorTmp = new THREE.Color();
+    const lineColSlack = new THREE.Color(0x78c4ff);
+    const lineColTaut = new THREE.Color(0xf5faff);
+    const lineColWarn = new THREE.Color(0xffe059);
+    const lineColStrain = new THREE.Color(0xff3b30);
+    const lineDirTmp = new THREE.Vector3();
+    const linePerpTmp = new THREE.Vector3();
+    const linePtTmp = new THREE.Vector3();
+    let lineSprayCooldown = 0;
+
     function updateLine(dt, t) {
-      // 4. Update Splash Ring & 3D Fishing Line (Ends at fish mouth during BITE/FIGHT)
+      // 4. Update Splash Ring & Dynamic 16-Segment 3D Fishing Line (Ends at fish mouth during BITE/FIGHT)
       if (game.splashPulse > 0) {
         game.splashPulse = Math.max(0, game.splashPulse - 1.6 * dt);
         splashRing.position.set(game.lurePos.x, 0.06, game.lurePos.z);
@@ -19,17 +29,87 @@
         const sp = SPECIES_TABLE[game.phase === 'FIGHT' ? SPECIES_TABLE.indexOf(game.activeSpecies) : game.hooker.speciesIdx];
         lineEnd.set(0, -0.04, LOOKS[sp.id][4] * 0.49).multiply(biter.scale).applyQuaternion(biter.quaternion).add(biter.position);
       }
-      lineMid.lerpVectors(lineStart, lineEnd, 0.5);
-      if (game.phase === 'WAITING') lineMid.y -= 0.35;
-      const lPosAttr = fishingLine.geometry.attributes.position;
-      lPosAttr.setXYZ(0, lineStart.x, lineStart.y, lineStart.z);
-      lPosAttr.setXYZ(1, lineMid.x, lineMid.y, lineMid.z);
-      lPosAttr.setXYZ(2, lineEnd.x, lineEnd.y, lineEnd.z);
+
+      const dist = lineStart.distanceTo(lineEnd);
+      let targetSag = 0.14;
+      let swayAmp = 0.0;
+      let vibAmp = 0.0;
+      let targetOpacity = 0.90;
+      lineColorTmp.copy(lineColTaut);
+
+      if (game.phase === 'CASTING') {
+        targetSag = 0.25;
+      } else if (game.phase === 'WAITING') {
+        targetSag = game.isHoldingAction ? 0.14 : Math.min(1.6, 0.35 + dist * 0.035);
+        swayAmp = game.isHoldingAction ? 0.02 : 0.12;
+        if (!game.isHoldingAction) lineColorTmp.lerp(lineColSlack, 0.35);
+      } else if (game.phase === 'BITE') {
+        targetSag = 0.05;
+        vibAmp = 0.025;
+      } else if (game.phase === 'FIGHT') {
+        const tensionNorm = Math.max(0, Math.min(1, game.tension / 100));
+        if (game.tension < 25) {
+          const slackFactor = 1 - (game.tension / 25);
+          targetSag = slackFactor * Math.min(2.6, 0.55 + dist * 0.065);
+          swayAmp = 0.28 * slackFactor;
+          lineColorTmp.copy(lineColTaut).lerp(lineColSlack, slackFactor);
+          targetOpacity = 0.92 - 0.14 * slackFactor;
+        } else if (game.tension <= 82) {
+          targetSag = Math.max(0.03, (1 - tensionNorm) * 0.28);
+          targetOpacity = 0.92;
+        } else {
+          const strainFactor = Math.min(1, (game.tension - 82) / 18);
+          targetSag = 0.01;
+          vibAmp = 0.03 + 0.05 * strainFactor;
+          lineColorTmp.copy(lineColWarn).lerp(lineColStrain, strainFactor);
+          targetOpacity = 1.0;
+
+          lineSprayCooldown -= dt;
+          if (lineSprayCooldown <= 0 && lineStart.y > 0.1 && lineEnd.y < -0.1) {
+            const frac = lineStart.y / (lineStart.y - lineEnd.y);
+            const sx = lineStart.x + (lineEnd.x - lineStart.x) * frac;
+            const sz = lineStart.z + (lineEnd.z - lineStart.z) * frac;
+            spawnParticle(
+              new THREE.Vector3(sx, 0.05, sz),
+              new THREE.Vector3((Math.random() - 0.5) * 0.9, 1.0 + Math.random() * 0.9, (Math.random() - 0.5) * 0.9),
+              0.28,
+              true
+            );
+            lineSprayCooldown = 0.11;
+          }
+        }
+        if (game.liftT > 0) targetSag *= 0.2;
+      }
+
+      game.lineSlackVisual += (targetSag - game.lineSlackVisual) * Math.min(1, 10 * dt);
+      fishingLineMat.color.copy(lineColorTmp);
+      fishingLineMat.opacity = targetOpacity;
+
+      lineDirTmp.subVectors(lineEnd, lineStart);
+      linePerpTmp.set(-lineDirTmp.z, 0, lineDirTmp.x);
+      if (linePerpTmp.lengthSq() > 0.0001) linePerpTmp.normalize();
+      else linePerpTmp.set(1, 0, 0);
+
+      const lPosAttr = lineGeo.attributes.position;
+      for (let i = 0; i <= LINE_SEGMENTS; i++) {
+        const u = i / LINE_SEGMENTS;
+        linePtTmp.lerpVectors(lineStart, lineEnd, u);
+        if (i > 0 && i < LINE_SEGMENTS) {
+          const arc = Math.sin(u * Math.PI);
+          const droop = 4 * u * (1 - u) * game.lineSlackVisual;
+          linePtTmp.y -= droop;
+          const bedFloor = getLakebedY(linePtTmp.x, linePtTmp.z) + 0.08;
+          if (linePtTmp.y < bedFloor) linePtTmp.y = bedFloor;
+          const lateral = (Math.sin(t * 2.8 + u * 3.2) * swayAmp + Math.sin(t * 62 + u * 20) * vibAmp) * arc;
+          linePtTmp.addScaledVector(linePerpTmp, lateral);
+        }
+        lPosAttr.setXYZ(i, linePtTmp.x, linePtTmp.y, linePtTmp.z);
+      }
       lPosAttr.needsUpdate = true;
     }
 
     function updateResidentFish(dt, t) {
-      // 5. Resident fish: patrol by habit, check bait/hook preference & rare gating, approach & nibble
+      // 5. Resident fish: patrol by habit, check bait/depth/hook preference & rare gating, approach & nibble
       const luring = game.phase === 'WAITING' || game.phase === 'BITE';
       if (game.phase === 'WAITING' && !game.hooker && game.biteTimer <= 0) {
         const gap = (f) => Math.hypot(f.anchor.x - game.lurePos.x, f.anchor.z - game.lurePos.z);
@@ -62,13 +142,18 @@
             return true;
           });
           if (candidates.length > 0) {
-            chosen = candidates.reduce((best, cur) => {
-              const spB = SPECIES_TABLE[best.speciesIdx];
-              const spC = SPECIES_TABLE[cur.speciesIdx];
-              const scoreB = gap(best) - (spB.favBaits.includes(game.selectedBait) ? 7 : 0);
-              const scoreC = gap(cur) - (spC.favBaits.includes(game.selectedBait) ? 7 : 0);
-              return scoreC < scoreB ? cur : best;
-            });
+            const scoreFish = (f) => {
+              const sp = SPECIES_TABLE[f.speciesIdx];
+              let score = gap(f);
+              if (sp.favBaits.includes(game.selectedBait)) score -= 14;
+              if (sp.prefDepth === 'BOTTOM' && (game.selectedBait === 2 || game.selectedBait === 3)) score -= 6;
+              if (typeof sp.prefDepth === 'number' && sp.prefDepth > -2.0 && (game.selectedBait === 0 || game.selectedBait === 1)) score -= 5;
+              if (hk.id === 0) score += (sp.sizeClass === 0 ? -5 : (sp.sizeClass === 2 ? 5 : 0));
+              else if (hk.id === 1 && sp.sizeClass === 1) score -= 5;
+              else if (hk.id === 2 && sp.sizeClass === 2) score -= 7;
+              return score;
+            };
+            chosen = candidates.reduce((best, cur) => scoreFish(cur) < scoreFish(best) ? cur : best);
           } else {
             showCallout(hk.id === 2 ? 'TOO SMALL FOR L HOOK' : 'NEEDS PREMIUM BAIT!', 'TRY S/M HOOK OR PREMIUM BAIT', 1350);
             game.biteTimer = 2.4;
@@ -86,11 +171,14 @@
 
       if (game.phase === 'WAITING' && game.hooker) {
         const spH = SPECIES_TABLE[game.hooker.speciesIdx];
+        const favBaitMatch = spH.favBaits.includes(game.selectedBait);
         elInterestDock.classList.add('active');
         elInterestLabel.textContent = spH.rare ? 'RARE APPROACHING' : `${spH.habit} APPROACHING`;
         elInterestPct.textContent = `${Math.round(game.fishInterest)}%`;
         elInterestFill.style.width = `${Math.round(game.fishInterest)}%`;
-        elInterestHint.textContent = getCurrentBait().rhythmHint;
+        elInterestHint.textContent = favBaitMatch
+          ? (game.castUsedPremium ? `LOVES IT! ${getCurrentBait().rhythmHint}` : `GOOD BAIT! ${getCurrentBait().rhythmHint}`)
+          : 'PICKY — TRY OTHER BAIT';
       } else {
         elInterestDock.classList.remove('active');
       }
@@ -105,13 +193,15 @@
         let gx, gy, gz, speed = 1.6;
         const hunting = f === game.hooker && luring;
         if (hunting) {
+          const favMatch = sp.favBaits.includes(game.selectedBait);
+          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0);
           const nose = LOOKS[sp.id][4] * 0.5 * f.mesh.scale.x;
           const dx = p.x - game.lurePos.x, dz = p.z - game.lurePos.z;
           const d = Math.hypot(dx, dz) || 1;
           const near = d < nose + 1.1;
           if (near && game.phase === 'WAITING') {
             f.wait -= dt;
-            game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 11 : 18) * dt);
+            game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 11 : 18) * matchMult * dt);
           }
           const lunge = game.phase === 'BITE' || f.wait < 0;
           const stand = nose + (lunge ? 0 : 0.7);
@@ -124,7 +214,7 @@
             game.splashPulse = 0.4;
             AudioEngine.nibble();
             f.wait = (sp.rare ? 0.85 : 0.65) + Math.random() * 0.55;
-            game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 20 : 28));
+            game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 20 : 28) * matchMult);
             elHudState.textContent = 'NIBBLE...';
             if (--f.nibbles <= 0 || game.fishInterest >= 98) triggerBite();
           }

@@ -69,6 +69,7 @@
       game.fightMove = 'CRUISE';
       game.fishRunDir = 0;
       game.rodLean = 0;
+      game.liftPull = 0;
       fighterMeshes.forEach((m) => { m.visible = false; });
       lureGroup.visible = true;
       castReticle.visible = true;
@@ -79,6 +80,11 @@
       elRodDirPrompt.classList.remove('active');
       elFightMoveBadge.classList.remove('active');
       elStaminaRow.style.display = 'none';
+      if (elSlackZone) elSlackZone.style.display = 'none';
+      if (elBtnLift) {
+        elBtnLift.classList.remove('lift-ready', 'lift-cd');
+        elBtnLift.textContent = 'LIFT [W]';
+      }
       elHudState.textContent = 'AIMING';
       elHudDist.textContent = '0.0 ft';
       elBtnAction.textContent = 'CAST / REEL';
@@ -98,6 +104,7 @@
       elMeterDock.classList.add('active');
       elMeterLabel.textContent = 'CAST POWER';
       elDangerZone.style.display = 'none';
+      if (elSlackZone) elSlackZone.style.display = 'none';
       elStaminaRow.style.display = 'none';
       elFightDistRow.style.display = 'none';
       elBtnAction.textContent = 'RELEASE TO CAST!';
@@ -154,11 +161,14 @@
       const now = clock.getElapsedTime();
       const gapT = now - (game.lastTwitch || 0);
       game.lastTwitch = now;
-      const isRareHooker = game.hooker && SPECIES_TABLE[game.hooker.speciesIdx].rare;
+      const spH = game.hooker ? SPECIES_TABLE[game.hooker.speciesIdx] : null;
+      const isRareHooker = spH && spH.rare;
+      const favMatch = spH ? spH.favBaits.includes(game.selectedBait) : true;
+      const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0);
 
       if (gapT > 0.45 && gapT < 1.55) {
         game.biteTimer -= 0.75;
-        game.fishInterest = Math.min(100, game.fishInterest + (isRareHooker ? 13 : 18));
+        game.fishInterest = Math.min(100, game.fishInterest + (isRareHooker ? 13 : 18) * matchMult);
         showCallout('NICE ACTION!', bait.rhythmHint, 550);
       } else if (gapT < 0.32 && game.hooker) {
         game.fishInterest = Math.max(0, game.fishInterest - (isRareHooker ? 28 : 12));
@@ -173,7 +183,8 @@
 
     function triggerBite() {
       game.phase = 'BITE';
-      game.biteWindow = 1.75;
+      const hk = getCurrentHook();
+      game.biteWindow = hk.id === 0 ? 2.0 : (hk.id === 1 ? 1.8 : 1.75);
       game.splashPulse = 1.0;
       elInterestDock.classList.remove('active');
       AudioEngine.biteAlert();
@@ -218,8 +229,13 @@
       const hooked = game.hooker;
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
-      const giant = Math.random() < (game.castUsedPremium ? 0.11 : 0.05);
-      game.weight = giant ? sp.maxLb * (1.15 + Math.random() * 0.45) : sp.minLb + Math.random() ** 1.7 * (sp.maxLb - sp.minLb);
+      const giantChance = (game.castUsedPremium ? 0.14 : 0.04) + (hk.id === 2 ? 0.06 : hk.id === 1 ? 0.02 : 0);
+      const hookWeightBoost = hk.id === 2 ? 1.18 : (hk.id === 1 ? 1.08 : 1.0);
+      const premWeightBoost = game.castUsedPremium ? 1.12 : 1.0;
+      const giant = Math.random() < giantChance;
+      game.weight = giant
+        ? sp.maxLb * (1.15 + Math.random() * 0.45)
+        : Math.min(sp.maxLb, (sp.minLb + Math.random() ** 1.7 * (sp.maxLb - sp.minLb)) * hookWeightBoost * premWeightBoost);
       game.monster = game.weight > sp.maxLb * 0.92;
       const weightFactor = 1 + Math.min(0.85, game.weight / 35);
       game.staminaScale = (sp.staminaScale || 1.0) * (game.monster ? 1.35 : 1.0);
@@ -246,6 +262,7 @@
       game.fishStamina = 100;
       game.nextMove = null;
       game.liftT = -1;
+      game.liftPull = 0;
       game.strain = game.slack = game.jumpStrain = 0;
       game.fishRunDir = Math.random() < 0.5 ? -1 : 1;
       game.runDirTimer = 2.0;
@@ -272,6 +289,7 @@
       elMeterDock.classList.add('active');
       elMeterLabel.textContent = 'LINE TENSION';
       elDangerZone.style.display = 'block';
+      if (elSlackZone) elSlackZone.style.display = 'block';
       elStaminaRow.style.display = 'flex';
       elFightDistRow.style.display = 'flex';
     }
