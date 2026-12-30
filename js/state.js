@@ -40,6 +40,7 @@
       power: 1.0,
       staminaScale: 1.0,
       lightHookPenalty: false,
+      rodOverload: 0,
       fishPos: new THREE.Vector3(0, -1.5, -14),
       fishHeading: Math.PI,
       fishDistance: 15,
