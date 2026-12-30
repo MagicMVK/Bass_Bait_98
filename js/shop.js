@@ -80,7 +80,7 @@
         card.innerHTML = `<div><div class="rod-info-name">${item.name}</div><div class="rod-info-stats">${item.desc}</div></div>
           <button class="rod-buy-btn" ${item.owned || game.cash < item.price ? 'disabled' : ''}>${item.owned ? 'OWNED' : 'BUY $' + item.price}</button>`;
         card.querySelector('button').onclick = () => {
-          game.cash -= item.price; item.owned = true; applyRodVisuals(); AudioEngine.catchFanfare(); renderShop();
+          game.cash -= item.price; item.owned = true; applyRodVisuals(); saveGame(); AudioEngine.catchFanfare(); renderShop();
         };
         elShopList.appendChild(card);
       });
@@ -103,6 +103,7 @@
           if (rod.owned) {
             game.equippedRod = id;
             applyRodVisuals();
+            saveGame();
             AudioEngine.reelClick();
             renderShop();
           } else if (game.cash >= rod.price) {
@@ -110,6 +111,7 @@
             rod.owned = true;
             game.equippedRod = id;
             applyRodVisuals();
+            saveGame();
             AudioEngine.catchFanfare();
             renderShop();
           }
@@ -122,6 +124,7 @@
           if (hk.owned) {
             game.equippedHook = hk.id;
             applyRodVisuals();
+            saveGame();
             AudioEngine.reelClick();
             renderShop();
           } else if (game.cash >= hk.price) {
@@ -129,6 +132,7 @@
             hk.owned = true;
             game.equippedHook = hk.id;
             applyRodVisuals();
+            saveGame();
             AudioEngine.catchFanfare();
             renderShop();
           }
@@ -142,6 +146,7 @@
             game.cash -= b.packPrice;
             b.stock += b.packQty;
             applyRodVisuals();
+            saveGame();
             AudioEngine.reelClick();
             renderShop();
           }

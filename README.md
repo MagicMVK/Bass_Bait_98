@@ -10,7 +10,7 @@ These are plain scripts sharing one global scope, so the order of the tags in in
 | scene, terrain, scenery | renderer, lakebed, props |
 | angler, tackle, effects | character, rods and lures, line and particles |
 | fish | species tables and models |
-| state, shop, actions | game state and HUD, tackle shop, cast/bite/catch |
+| state, save, shop, actions | game state and HUD, localStorage save/load, tackle shop, cast/bite/catch |
 | input | keyboard, mouse, touch |
 | loop-world, loop-phases, loop-fight, loop-fish, loop-camera | per-frame updates |
 | main | starts the loop |

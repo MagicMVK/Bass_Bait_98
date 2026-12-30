@@ -35,6 +35,7 @@
       document.querySelectorAll('.bait-btn').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.bait) === index);
       });
+      saveGame();
       AudioEngine.reelClick();
       const b = BAIT_TYPES[index];
       showCallout(getActiveBaitLabel(b), b.rhythmHint, 1150);
@@ -185,6 +186,7 @@
       const bait = getCurrentBait();
       if (game.castUsedPremium && bait.stock > 0) {
         bait.stock -= 1;
+        saveGame();
         updateBaitBarUI();
         if (bait.stock === 0) {
           showCallout(`OUT OF ${bait.premName}`, `SWITCHED TO FREE ${bait.freeName}`, 1400);
@@ -277,6 +279,7 @@
     function snapLine(msg, tip) {
       game.isHoldingAction = false;
       game.streak = 0;
+      saveGame();
       AudioEngine.snap();
       game.screenShake = 0.25;
       showCallout(msg, tip, 1900);
@@ -312,11 +315,14 @@
 
       game.caughtCount += 1;
       game.cash += reward;
+      const logResult = recordCatchInLog(sp, weightLb, Number(lengthIn), game.monster, game.currentZone);
+      saveGame();
       elHudCount.textContent = String(game.caughtCount);
       elHudCash.textContent = `$${game.cash}`;
       elHudState.textContent = 'LANDED!';
 
       const baitName = game.castUsedPremium ? getCurrentBait().premName : getCurrentBait().freeName;
+      document.querySelector('#catch-card .catch-banner').textContent = logResult.isNewSpecies ? 'NEW SPECIES!!' : (logResult.isNewBestWeight ? 'NEW RECORD!!' : 'FISH LANDED!!');
       document.getElementById('catch-species').textContent = (game.monster ? 'MONSTER ' : '') + sp.name;
       document.getElementById('catch-weight').textContent = `${wholeLb}lb ${oz}oz`;
       document.getElementById('catch-length').textContent = `${lengthIn} in`;

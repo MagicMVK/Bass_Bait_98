@@ -13,6 +13,7 @@
     }
 
     window.onload = () => {
+      loadGame();
       applyRodVisuals();
       resetToAim();
       animate();
