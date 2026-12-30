@@ -1,22 +1,40 @@
     // =========================================================================
-    // 5. 15 DISTINCT REALISTIC PS1 FISH MODELS & BALANCED SPECIES TABLE
+    // 5. 30 DISTINCT REALISTIC PS1 FISH MODELS (HOME LAKE + FROST FJORD)
     // =========================================================================
     const SPECIES_TABLE = [
-      { id: 'bluegill', name: 'COPPER BLUEGILL', zone: 'LILY SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.08, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 2.15,   avgCm: 22,  power: 0.72, scale: 0.84, priceMult: 1.4 },
-      { id: 'crappie',  name: 'BLACK CRAPPIE',   zone: 'LILY SHALLOWS', prefDepth: -1.4,     bottomOffset: 0.60, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.15,  avgKg: 0.45,  wrKg: 2.47,   avgCm: 28,  power: 0.82, scale: 0.94, priceMult: 1.7 },
-      { id: 'perch',    name: 'YELLOW PERCH',    zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.60, jumpChance: 0.05, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 1.90,   avgCm: 26,  power: 0.75, scale: 0.85, priceMult: 1.6 },
-      { id: 'bass',     name: 'LARGEMOUTH BASS', zone: 'SUNKEN TIMBER', prefDepth: -2.0,     bottomOffset: 0.75, jumpChance: 0.28, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 1.80,  wrKg: 10.12,  avgCm: 48,  power: 1.00, scale: 1.18, priceMult: 1.9 },
-      { id: 'pickerel', name: 'CHAIN PICKEREL',  zone: 'SUNKEN TIMBER', prefDepth: -1.8,     bottomOffset: 0.70, jumpChance: 0.22, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.40,  avgKg: 1.10,  wrKg: 4.25,   avgCm: 52,  power: 1.08, scale: 1.22, priceMult: 1.8 },
-      { id: 'trout',    name: 'RAINBOW TROUT',   zone: 'OLD BRIDGE',    prefDepth: -2.2,     bottomOffset: 0.80, jumpChance: 0.36, habit: 'JUMPER',   favBaits: [0, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 2.20,  wrKg: 21.77,  avgCm: 54,  power: 1.00, scale: 1.05, priceMult: 1.6 },
-      { id: 'walleye',  name: 'WALLEYE',         zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.95, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 1, picky: true,  rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.50, minKg: 0.50,  avgKg: 1.80,  wrKg: 11.34,  avgCm: 54,  power: 1.05, scale: 1.15, priceMult: 2.1 },
-      { id: 'carp',     name: 'MIRROR CARP',     zone: 'STUMP SWAMP',   prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: false, rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.50,  avgKg: 6.50,  wrKg: 34.33,  avgCm: 68,  power: 1.15, scale: 1.35, priceMult: 1.1 },
-      { id: 'gar',      name: 'LONGNOSE GAR',    zone: 'STUMP SWAMP',   prefDepth: -1.2,     bottomOffset: 0.65, jumpChance: 0.30, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.20,  avgKg: 5.50,  wrKg: 19.50,  avgCm: 108, power: 1.20, scale: 1.25, priceMult: 1.7 },
-      { id: 'catfish',  name: 'CHANNEL CATFISH', zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.00, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.75, minKg: 1.00,  avgKg: 4.50,  wrKg: 26.31,  avgCm: 70,  power: 1.22, scale: 1.40, priceMult: 1.4 },
-      { id: 'striper',  name: 'TROPHY STRIPER',  zone: 'DEEP ROCKS',    prefDepth: -4.2,     bottomOffset: 1.10, jumpChance: 0.15, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.85, minKg: 1.80,  avgKg: 7.50,  wrKg: 30.62,  avgCm: 86,  power: 1.34, scale: 1.56, priceMult: 1.8 },
-      { id: 'sturgeon', name: 'LAKE STURGEON',   zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.12, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: false, minHook: 2, hooks: [2],    staminaScale: 2.05, minKg: 5.00,  avgKg: 22.00, wrKg: 76.20,  avgCm: 148, power: 1.38, scale: 1.60, priceMult: 1.2 },
-      { id: 'goldbass', name: 'GOLDEN BASS',     zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.32, habit: 'JUMPER',   favBaits: [1],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.30, minKg: 5.90,  avgKg: 8.90,  wrKg: 13.15,  avgCm: 64,  power: 1.58, scale: 1.30, priceMult: 3.2 },
-      { id: 'ghostkoi', name: 'GHOST KOI',       zone: 'OLD BRIDGE',    prefDepth: -1.5,     bottomOffset: 0.75, jumpChance: 0.18, habit: 'SCHOOLER', favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.60, minKg: 4.50,  avgKg: 11.50, wrKg: 20.41,  avgCm: 82,  power: 1.68, scale: 1.40, priceMult: 3.4 },
-      { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 1.70, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
+      // --- HOME LAKE (15 SPECIES) ---
+      { area: 'home_lake', id: 'bluegill', name: 'COPPER BLUEGILL', zone: 'LILY SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.08, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 2.15,   avgCm: 22,  power: 0.72, scale: 0.84, priceMult: 1.4 },
+      { area: 'home_lake', id: 'crappie',  name: 'BLACK CRAPPIE',   zone: 'LILY SHALLOWS', prefDepth: -1.4,     bottomOffset: 0.60, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.15,  avgKg: 0.45,  wrKg: 2.47,   avgCm: 28,  power: 0.82, scale: 0.94, priceMult: 1.7 },
+      { area: 'home_lake', id: 'perch',    name: 'YELLOW PERCH',    zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.60, jumpChance: 0.05, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 1.90,   avgCm: 26,  power: 0.75, scale: 0.85, priceMult: 1.6 },
+      { area: 'home_lake', id: 'bass',     name: 'LARGEMOUTH BASS', zone: 'SUNKEN TIMBER', prefDepth: -2.0,     bottomOffset: 0.75, jumpChance: 0.28, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 1.80,  wrKg: 10.12,  avgCm: 48,  power: 1.00, scale: 1.18, priceMult: 1.9 },
+      { area: 'home_lake', id: 'pickerel', name: 'CHAIN PICKEREL',  zone: 'SUNKEN TIMBER', prefDepth: -1.8,     bottomOffset: 0.70, jumpChance: 0.22, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.40,  avgKg: 1.10,  wrKg: 4.25,   avgCm: 52,  power: 1.08, scale: 1.22, priceMult: 1.8 },
+      { area: 'home_lake', id: 'trout',    name: 'RAINBOW TROUT',   zone: 'OLD BRIDGE',    prefDepth: -2.2,     bottomOffset: 0.80, jumpChance: 0.36, habit: 'JUMPER',   favBaits: [0, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 2.20,  wrKg: 21.77,  avgCm: 54,  power: 1.00, scale: 1.05, priceMult: 1.6 },
+      { area: 'home_lake', id: 'walleye',  name: 'WALLEYE',         zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.95, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 1, picky: true,  rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.50, minKg: 0.50,  avgKg: 1.80,  wrKg: 11.34,  avgCm: 54,  power: 1.05, scale: 1.15, priceMult: 2.1 },
+      { area: 'home_lake', id: 'carp',     name: 'MIRROR CARP',     zone: 'STUMP SWAMP',   prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: false, rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.50,  avgKg: 6.50,  wrKg: 34.33,  avgCm: 68,  power: 1.15, scale: 1.35, priceMult: 1.1 },
+      { area: 'home_lake', id: 'gar',      name: 'LONGNOSE GAR',    zone: 'STUMP SWAMP',   prefDepth: -1.2,     bottomOffset: 0.65, jumpChance: 0.30, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.20,  avgKg: 5.50,  wrKg: 19.50,  avgCm: 108, power: 1.20, scale: 1.25, priceMult: 1.7 },
+      { area: 'home_lake', id: 'catfish',  name: 'CHANNEL CATFISH', zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.00, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.75, minKg: 1.00,  avgKg: 4.50,  wrKg: 26.31,  avgCm: 70,  power: 1.22, scale: 1.40, priceMult: 1.4 },
+      { area: 'home_lake', id: 'striper',  name: 'TROPHY STRIPER',  zone: 'DEEP ROCKS',    prefDepth: -4.2,     bottomOffset: 1.10, jumpChance: 0.15, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.85, minKg: 1.80,  avgKg: 7.50,  wrKg: 30.62,  avgCm: 86,  power: 1.34, scale: 1.56, priceMult: 1.8 },
+      { area: 'home_lake', id: 'sturgeon', name: 'LAKE STURGEON',   zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.12, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: false, minHook: 2, hooks: [2],    staminaScale: 2.05, minKg: 5.00,  avgKg: 22.00, wrKg: 76.20,  avgCm: 148, power: 1.38, scale: 1.60, priceMult: 1.2 },
+      { area: 'home_lake', id: 'goldbass', name: 'GOLDEN BASS',     zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.32, habit: 'JUMPER',   favBaits: [1],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.30, minKg: 5.90,  avgKg: 8.90,  wrKg: 13.15,  avgCm: 64,  power: 1.58, scale: 1.30, priceMult: 3.2 },
+      { area: 'home_lake', id: 'ghostkoi', name: 'GHOST KOI',       zone: 'OLD BRIDGE',    prefDepth: -1.5,     bottomOffset: 0.75, jumpChance: 0.18, habit: 'SCHOOLER', favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.60, minKg: 4.50,  avgKg: 11.50, wrKg: 20.41,  avgCm: 82,  power: 1.68, scale: 1.40, priceMult: 3.4 },
+      { area: 'home_lake', id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 1.70, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 },
+
+      // --- FROST FJORD (15 SPECIES: 12 REAL ARCTIC + 3 FANTASY BOSSES) ---
+      { area: 'frost_fjord', id: 'capelin',      name: 'CAPELIN',           zone: 'ICE SHELF',      prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.14, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 0.90, minKg: 0.015,  avgKg: 0.03,   wrKg: 0.052,   avgCm: 16,  power: 0.58, scale: 0.74, priceMult: 6.5 },
+      { area: 'frost_fjord', id: 'polarcod',     name: 'POLAR COD',         zone: 'ICE SHELF',      prefDepth: -1.5,     bottomOffset: 0.60, jumpChance: 0.06, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 0.95, minKg: 0.025,  avgKg: 0.065,  wrKg: 0.43,    avgCm: 20,  power: 0.65, scale: 0.80, priceMult: 4.5 },
+      { area: 'frost_fjord', id: 'mackerel',     name: 'ATLANTIC MACKEREL', zone: 'ICE SHELF',      prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.24, habit: 'SCHOOLER', favBaits: [1, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.15, minKg: 0.22,   avgKg: 0.62,   wrKg: 3.40,    avgCm: 36,  power: 0.92, scale: 0.98, priceMult: 2.4 },
+      { area: 'frost_fjord', id: 'haddock',      name: 'HADDOCK',           zone: 'KELP COVE',      prefDepth: 'BOTTOM', bottomOffset: 0.75, jumpChance: 0.03, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.55,   avgKg: 1.90,   wrKg: 6.80,    avgCm: 52,  power: 0.98, scale: 1.12, priceMult: 2.2 },
+      { area: 'frost_fjord', id: 'lumpfish',     name: 'LUMPFISH',          zone: 'KELP COVE',      prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.70, minKg: 1.10,   avgKg: 3.00,   wrKg: 9.50,    avgCm: 42,  power: 1.18, scale: 1.08, priceMult: 2.4 },
+      { area: 'frost_fjord', id: 'char',         name: 'ARCTIC CHAR',       zone: 'GLACIER RUNOFF', prefDepth: -2.0,     bottomOffset: 0.80, jumpChance: 0.38, habit: 'JUMPER',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.50, minKg: 0.60,   avgKg: 2.50,   wrKg: 14.77,   avgCm: 56,  power: 1.14, scale: 1.15, priceMult: 2.5 },
+      { area: 'frost_fjord', id: 'redfish',      name: 'GOLDEN REDFISH',    zone: 'BASALT REEF',    prefDepth: -4.6,     bottomOffset: 1.10, jumpChance: 0.05, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 1, picky: true,  rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.55, minKg: 0.60,   avgKg: 2.00,   wrKg: 15.00,   avgCm: 48,  power: 1.12, scale: 1.10, priceMult: 2.8 },
+      { area: 'frost_fjord', id: 'pollock',      name: 'POLLOCK / SAITHE',  zone: 'FROST NARROWS',  prefDepth: -3.8,     bottomOffset: 1.05, jumpChance: 0.14, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.65, minKg: 0.50,   avgKg: 2.60,   wrKg: 22.70,   avgCm: 64,  power: 1.24, scale: 1.26, priceMult: 2.3 },
+      { area: 'frost_fjord', id: 'wolffish',     name: 'ATLANTIC WOLFFISH', zone: 'BASALT REEF',    prefDepth: 'BOTTOM', bottomOffset: 0.80, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.85, minKg: 0.90,   avgKg: 3.00,   wrKg: 23.58,   avgCm: 76,  power: 1.38, scale: 1.36, priceMult: 2.9 },
+      { area: 'frost_fjord', id: 'halibut',      name: 'GREENLAND HALIBUT', zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 0.70, jumpChance: 0.03, habit: 'BOTTOM',   favBaits: [3, 0], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 2.05, minKg: 2.50,   avgKg: 9.50,   wrKg: 25.00,   avgCm: 82,  power: 1.48, scale: 1.48, priceMult: 2.5 },
+      { area: 'frost_fjord', id: 'cod',          name: 'ATLANTIC COD',      zone: 'BASALT REEF',    prefDepth: 'BOTTOM', bottomOffset: 0.95, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [3, 2], sizeClass: 2, picky: false, rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.90, minKg: 1.50,   avgKg: 6.50,   wrKg: 47.03,   avgCm: 85,  power: 1.34, scale: 1.44, priceMult: 2.2 },
+      { area: 'frost_fjord', id: 'gshark',       name: 'GREENLAND SHARK',   zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 1.30, jumpChance: 0.02, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: false, minHook: 2, hooks: [2, 3], staminaScale: 2.50, minKg: 140.00, avgKg: 400.00, wrKg: 775.00,  avgCm: 390, power: 2.55, scale: 2.35, priceMult: 1.55, bossTrait: 'SLEEPER_GIANT' },
+      { area: 'frost_fjord', id: 'popcornlump',  name: 'POPCORN LUMPFISH',  zone: 'KELP COVE',      prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 3.30, minKg: 1.40,   avgKg: 3.20,   wrKg: 15.00,   avgCm: 44,  power: 1.78, scale: 1.25, priceMult: 4.8,  bossTrait: 'SUCTION_ANCHOR', requiresSpecialBait: true, requiresSpecialLine: 'popcorn' },
+      { area: 'frost_fjord', id: 'werewolffish', name: 'WEREWOLFFISH',      zone: 'BASALT REEF',    prefDepth: 'BOTTOM', bottomOffset: 0.90, jumpChance: 0.14, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2, 3], staminaScale: 2.40, minKg: 4.20,   avgKg: 9.00,   wrKg: 70.74,   avgCm: 138, power: 2.15, scale: 1.78, priceMult: 4.2,  bossTrait: 'FRAY_BRUISER' },
+      { area: 'frost_fjord', id: 'redwoodshark', name: 'REDWOOD SHARK',     zone: 'FJORD TRENCH',   prefDepth: 'BOTTOM', bottomOffset: 1.45, jumpChance: 0.01, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 3, picky: true,  rare: true,  minHook: 3, hooks: [3],    staminaScale: 3.00, minKg: 900.00, avgKg: 1400.0, wrKg: 2000.0,  avgCm: 540, power: 3.35, scale: 2.75, priceMult: 2.10, bossTrait: 'LEVIATHAN' }
     ];
 
     const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to ~104.5% is a Monster
@@ -63,7 +81,7 @@
       const lnWr = Math.log(sp.wrKg);
       const sigmaL = Math.max(0.05, (lnAvg - lnMin) / 2.40);
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
-      const zShift = (hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0);
+      const zShift = (hookId === 3 ? 0.36 : hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0);
       const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
 
       const monsterWrCap = sp.wrKg * 1.045;
@@ -77,11 +95,9 @@
         const z = sampleStandardNormal() + zShift;
         const lnW = z < 0 ? (lnAvg + z * sigmaL) : (lnAvg + z * sigmaR);
         let cand = Math.exp(lnW);
-        // Realistic floor (no 5g catfish)
         if (cand < sp.minKg) {
           cand = sp.minKg + Math.random() * 0.05 * (sp.avgKg - sp.minKg);
         }
-        // Allow Monsters to naturally push past WR up to +4.5%
         if (cand > sp.wrKg) {
           cand = Math.min(monsterWrCap, sp.wrKg * (0.98 + 0.065 * Math.random()));
         }
@@ -109,7 +125,6 @@
         weightKg = Math.min(hardCapKg, Math.max(Math.ceil(ancientThresh * 1000) / 1000, Math.round(rawAnc * 1000) / 1000));
       }
 
-      // Tier-2 (+5-8%) & Tier-3 (+10-15%) Paid Bait Boost & Monster/Abyssal upgrade rolls
       let tier2Boosted = false;
       let tier2Transform = null;
       let tierBoostLevel = 0;
@@ -142,7 +157,6 @@
             weightKg = Math.min(Math.floor(monsterWrCap * 1000) / 1000, Math.min(Math.floor((ancientThresh - 0.01) * 1000) / 1000, bumpedW));
           }
         } else if (isAncient) {
-          // Boost Ancient fish up to the hard cap, locking tightly without going overboard
           weightKg = Math.min(hardCapKg, Math.max(weightKg, bumpedW));
         }
       }
@@ -162,6 +176,7 @@
     }
 
     const SPECIES_BEHAVIOR = {
+      // Home Lake
       bluegill: { style: 'PECKER',           prefAction: 'GENTLE',       prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: false, spookThresh: 3.2,  sightRange: 7.5,  patrol: 'SCHOOL',        aggression: 0.72, biteBonus: 0.15, fightBias: [0.42, 0.28, 0.30], techTip: 'GENTLE FLOAT TAPS / DEADSTICK',  uncaughtClue: 'CURIOUS — LIGHT TAPS' },
       crappie:  { style: 'SUSPEND',          prefAction: 'SLOW_STEADY',  prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: true,  spookThresh: 2.6,  sightRange: 7.2,  patrol: 'SUSPEND',       aggression: 0.68, biteBonus: 0.15, fightBias: [0.40, 0.32, 0.28], techTip: 'SLOW STEADY REEL OR GENTLE DROP', uncaughtClue: 'SUSPENDS — SLOW FINESSE' },
       perch:    { style: 'DART_PECK',        prefAction: 'TWITCH_STOP',  prefSpeed: 1, depthBand: 'MID',      strikeOnPause: false, spookThresh: 3.6,  sightRange: 8.2,  patrol: 'SCHOOL',        aggression: 0.82, biteBonus: 0.10, fightBias: [0.46, 0.30, 0.24], techTip: 'LIGHT TWITCHES & JIG HOPS',       uncaughtClue: 'ACTIVE — LIGHT TWITCHES' },
@@ -176,7 +191,24 @@
       sturgeon: { style: 'ABYSS_GRAZER',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.1,  sightRange: 8.8,  patrol: 'BED_PATROL',    aggression: 0.56, biteBonus: 0.25, fightBias: [0.32, 0.56, 0.12], techTip: 'KEEP ON ABYSS BED — PATIENT SOAK', uncaughtClue: 'ABYSS FLOOR — PATIENT SOAK' },
       goldbass: { style: 'AMBUSH_FLASH',     prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'SURFACE',  strikeOnPause: true,  spookThresh: 3.1,  sightRange: 10.2, patrol: 'COVER_HOLD',    aggression: 1.08, biteBonus: 0.10, fightBias: [0.42, 0.22, 0.36], techTip: 'RHYTHMIC POP-PAUSE ON SURFACE',   uncaughtClue: 'RARE AMBUSH — POP + PAUSE' },
       ghostkoi: { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: true,  spookThresh: 1.25, sightRange: 8.6,  patrol: 'CRUISE',        aggression: 0.42, biteBonus: 0.25, fightBias: [0.52, 0.28, 0.20], techTip: 'ULTRA-SHY — DEADSTICK STILL!',    uncaughtClue: 'ULTRA-SHY — NO SPLASHING!' },
-      oldmoss:  { style: 'ABYSS_AMBUSH',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.0,  sightRange: 9.8,  patrol: 'COVER_HOLD',    aggression: 0.72, biteBonus: 0.20, fightBias: [0.28, 0.58, 0.14], techTip: 'DEEP JIG HOP + LONG BED PAUSE',   uncaughtClue: 'ABYSS TITAN — HOP + SOAK' }
+      oldmoss:  { style: 'ABYSS_AMBUSH',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.0,  sightRange: 9.8,  patrol: 'COVER_HOLD',    aggression: 0.72, biteBonus: 0.20, fightBias: [0.28, 0.58, 0.14], techTip: 'DEEP JIG HOP + LONG BED PAUSE',   uncaughtClue: 'ABYSS TITAN — HOP + SOAK' },
+
+      // Frost Fjord
+      capelin:      { style: 'PECKER',           prefAction: 'GENTLE',       prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: false, spookThresh: 3.4,  sightRange: 8.0,  patrol: 'SCHOOL',        aggression: 0.80, biteBonus: 0.18, fightBias: [0.52, 0.20, 0.28], techTip: 'GENTLE FLOAT TAPS NEAR ICE',          uncaughtClue: 'SCHOOLS BY ICE — LIGHT TAPS' },
+      polarcod:     { style: 'SUSPEND',          prefAction: 'SLOW_STEADY',  prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: true,  spookThresh: 3.0,  sightRange: 8.2,  patrol: 'SUSPEND',       aggression: 0.74, biteBonus: 0.16, fightBias: [0.42, 0.34, 0.24], techTip: 'SLOW FINESSE UNDER ICE SHELF',        uncaughtClue: 'HOVERS COLD — SLOW FINESSE' },
+      mackerel:     { style: 'PURSUIT_PREDATOR', prefAction: 'FAST_FLASH',   prefSpeed: 2, depthBand: 'SURFACE',  strikeOnPause: false, spookThresh: 6.2,  sightRange: 11.2, patrol: 'OPEN_PATROL',   aggression: 1.18, biteBonus: 0.08, fightBias: [0.60, 0.16, 0.24], techTip: 'FAST FLASHY POP OR SPOON SWEEP',      uncaughtClue: 'FAST SWIMMER — FLASHY SPEED' },
+      haddock:      { style: 'BOTTOM_STALK',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.6,  sightRange: 9.2,  patrol: 'BED_PATROL',    aggression: 0.72, biteBonus: 0.18, fightBias: [0.34, 0.46, 0.20], techTip: 'SLOW BOTTOM SOAK IN KELP COVE',       uncaughtClue: 'KELP FLOOR — SLOW SOAK' },
+      lumpfish:     { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.0,  sightRange: 8.4,  patrol: 'FORAGE',        aggression: 0.56, biteBonus: 0.22, fightBias: [0.22, 0.62, 0.16], techTip: 'STILL SOAK NEAR KELP BOULDERS',       uncaughtClue: 'STUBBORN — PATIENT SOAK' },
+      char:         { style: 'CRUISER_FLASH',    prefAction: 'STEADY_FLASH', prefSpeed: 1, depthBand: 'MID',      strikeOnPause: false, spookThresh: 3.4,  sightRange: 11.0, patrol: 'CRUISE',        aggression: 1.02, biteBonus: 0.10, fightBias: [0.46, 0.20, 0.34], techTip: 'MED STEADY REEL + LIGHT FLASH',       uncaughtClue: 'GLACIER JUMPER — STEADY FLASH' },
+      redfish:      { style: 'BOTTOM_STALK',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'DEEP_MID', strikeOnPause: true,  spookThresh: 3.2,  sightRange: 10.6, patrol: 'COVER_HOLD',    aggression: 0.84, biteBonus: 0.12, fightBias: [0.36, 0.44, 0.20], techTip: 'SLOW CRANK / JIG ALONG REEF WALLS',   uncaughtClue: 'REEF HUGGER — SLOW JIG' },
+      pollock:      { style: 'PURSUIT_PREDATOR', prefAction: 'FAST_FLASH',   prefSpeed: 2, depthBand: 'DEEP_MID', strikeOnPause: false, spookThresh: 5.8,  sightRange: 12.2, patrol: 'OPEN_PATROL',   aggression: 1.15, biteBonus: 0.05, fightBias: [0.54, 0.28, 0.18], techTip: 'BRISK CRANK / JIG THROUGH NARROWS',   uncaughtClue: 'CURRENT RUNNER — FAST FLASH' },
+      wolffish:     { style: 'AMBUSH_FLASH',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 4.5,  sightRange: 10.2, patrol: 'COVER_HOLD',    aggression: 0.94, biteBonus: 0.14, fightBias: [0.24, 0.32, 0.44], techTip: 'HOP-DROP JIG ON BASALT REEF',         uncaughtClue: 'TOOTHY BRUISER — JIG HOPS' },
+      halibut:      { style: 'ABYSS_AMBUSH',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.8,  sightRange: 10.5, patrol: 'BED_PATROL',    aggression: 0.78, biteBonus: 0.16, fightBias: [0.28, 0.58, 0.14], techTip: 'SOAK OR DRAG DEEP TRENCH BED',        uncaughtClue: 'FLAT TITAN — DEEP BED SOAK' },
+      cod:          { style: 'BOTTOM_STALK',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 3.4,  sightRange: 11.0, patrol: 'BED_PATROL',    aggression: 0.88, biteBonus: 0.14, fightBias: [0.34, 0.48, 0.18], techTip: 'DEEP JIG HOPS + PAUSE ON REEF',       uncaughtClue: 'FJORD STAPLE — DEEP JIG' },
+      gshark:       { style: 'ABYSS_GRAZER',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.2,  sightRange: 10.8, patrol: 'BED_PATROL',    aggression: 0.62, biteBonus: 0.24, fightBias: [0.34, 0.58, 0.08], techTip: 'TRENCH BED SOAK • WHALER/GLACIER ROD',uncaughtClue: 'SLEEPER GIANT — TRENCH SOAK' },
+      popcornlump:  { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 1.55, sightRange: 9.2,  patrol: 'FORAGE',        aggression: 0.52, biteBonus: 0.24, fightBias: [0.16, 0.72, 0.12], techTip: 'BUTTERED KRILL + SUCTION-BRAID • PRY [W]!', uncaughtClue: 'NEEDS SPECIAL BAIT & LINE' },
+      werewolffish: { style: 'SLASH_PREDATOR',   prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 5.2,  sightRange: 11.5, patrol: 'COVER_HOLD',    aggression: 1.18, biteBonus: 0.10, fightBias: [0.28, 0.20, 0.52], techTip: 'FLASHY JIG + HEAVY LEADER (FRYS THIN LINE!)', uncaughtClue: 'RARE BRUISER — SHAKES HARD' },
+      redwoodshark: { style: 'ABYSS_AMBUSH',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.0,  sightRange: 11.5, patrol: 'BED_PATROL',    aggression: 0.72, biteBonus: 0.22, fightBias: [0.42, 0.52, 0.06], techTip: 'XL HOOK + LEVIATHAN WINCH & CHAIN!',  uncaughtClue: 'LEVIATHAN — MAX TACKLE REQ' }
     };
 
     function getSpeciesBehavior(sp) {
@@ -206,6 +238,7 @@
     }
 
     const SPECIES_ENV = {
+      // Home Lake
       bluegill: { time: { DAWN: 1.15, DAY: 1.35, DUSK: 1.10, NIGHT: 0.35 }, weather: { CLEAR: 1.20, OVERCAST: 1.00, RAIN: 0.65, STORM: 0    }, impossible: [[null, 'STORM', 'BLUEGILL SHELTER IN STORMS']], peakTip: 'DAY / CLEAR (NO STORMS)' },
       crappie:  { time: { DAWN: 1.40, DAY: 0.85, DUSK: 1.40, NIGHT: 1.20 }, weather: { CLEAR: 0.95, OVERCAST: 1.25, RAIN: 0.90, STORM: 0    }, impossible: [[null, 'STORM', 'CRAPPIE HIDE IN STORMS']], peakTip: 'DAWN / DUSK / CLOUDY (NO STORMS)' },
       perch:    { time: { DAWN: 1.30, DAY: 1.25, DUSK: 1.10, NIGHT: 0.40 }, weather: { CLEAR: 1.10, OVERCAST: 1.20, RAIN: 0.95, STORM: 0.45 }, impossible: [], peakTip: 'DAWN / DAY / CLOUDY' },
@@ -220,7 +253,24 @@
       sturgeon: { time: { DAWN: 1.15, DAY: 0.65, DUSK: 1.20, NIGHT: 1.55 }, weather: { CLEAR: 0.75, OVERCAST: 1.05, RAIN: 1.45, STORM: 1.75 }, impossible: [], peakTip: 'NIGHT / RAIN / STORM' },
       goldbass: { time: { DAWN: 1.55, DAY: 1.10, DUSK: 1.55, NIGHT: 0    }, weather: { CLEAR: 1.45, OVERCAST: 1.00, RAIN: 0.25, STORM: 0    }, impossible: [['NIGHT', null, 'GOLDEN BASS SLEEPS AT NIGHT'], [null, 'STORM', 'GOLDEN BASS HIDES IN STORMS']], peakTip: 'DAWN / DUSK • CLEAR (NO NIGHT/STORM)' },
       ghostkoi: { time: { DAWN: 1.20, DAY: 0.50, DUSK: 1.50, NIGHT: 1.70 }, weather: { CLEAR: 0.65, OVERCAST: 1.20, RAIN: 1.50, STORM: 0.25 }, impossible: [['DAY', 'CLEAR', 'GHOST KOI SHUNS BRIGHT CLEAR DAY']], peakTip: 'NIGHT / DUSK • RAIN / CLOUDY' },
-      oldmoss:  { time: { DAWN: 1.10, DAY: 0.45, DUSK: 1.20, NIGHT: 1.50 }, weather: { CLEAR: 0.35, OVERCAST: 1.00, RAIN: 1.50, STORM: 2.20 }, impossible: [], peakTip: 'STORM / NIGHT / RAIN (RARE IN CLEAR DAY)' }
+      oldmoss:  { time: { DAWN: 1.10, DAY: 0.45, DUSK: 1.20, NIGHT: 1.50 }, weather: { CLEAR: 0.35, OVERCAST: 1.00, RAIN: 1.50, STORM: 2.20 }, impossible: [], peakTip: 'STORM / NIGHT / RAIN (RARE IN CLEAR DAY)' },
+
+      // Frost Fjord
+      capelin:      { time: { DAWN: 1.35, DAY: 1.30, DUSK: 1.15, NIGHT: 0.75 }, weather: { CLEAR: 1.20, OVERCAST: 1.15, RAIN: 0.90, STORM: 0.35 }, impossible: [], peakTip: 'DAWN / DAY • CRISP / FOGGY' },
+      polarcod:     { time: { DAWN: 1.20, DAY: 1.15, DUSK: 1.25, NIGHT: 1.30 }, weather: { CLEAR: 1.05, OVERCAST: 1.20, RAIN: 1.15, STORM: 0.75 }, impossible: [], peakTip: 'ALL DAY • SNOW / FOGGY' },
+      mackerel:     { time: { DAWN: 1.30, DAY: 1.40, DUSK: 1.20, NIGHT: 0.35 }, weather: { CLEAR: 1.30, OVERCAST: 1.10, RAIN: 0.75, STORM: 0.20 }, impossible: [], peakTip: 'DAY / DAWN • CRISP' },
+      haddock:      { time: { DAWN: 1.20, DAY: 1.00, DUSK: 1.25, NIGHT: 1.15 }, weather: { CLEAR: 0.95, OVERCAST: 1.20, RAIN: 1.20, STORM: 0.90 }, impossible: [], peakTip: 'DUSK / FOGGY / SNOW' },
+      lumpfish:     { time: { DAWN: 1.15, DAY: 1.20, DUSK: 1.15, NIGHT: 0.85 }, weather: { CLEAR: 1.00, OVERCAST: 1.25, RAIN: 1.10, STORM: 0.65 }, impossible: [], peakTip: 'DAY / FOGGY' },
+      char:         { time: { DAWN: 1.45, DAY: 1.10, DUSK: 1.35, NIGHT: 0.50 }, weather: { CLEAR: 1.20, OVERCAST: 1.25, RAIN: 1.30, STORM: 0.70 }, impossible: [], peakTip: 'DAWN / DUSK • SNOW / FOGGY' },
+      redfish:      { time: { DAWN: 1.20, DAY: 0.85, DUSK: 1.35, NIGHT: 1.45 }, weather: { CLEAR: 0.75, OVERCAST: 1.15, RAIN: 1.35, STORM: 1.45 }, impossible: [], peakTip: 'NIGHT / DUSK • SNOW / BLIZZARD' },
+      pollock:      { time: { DAWN: 1.35, DAY: 1.10, DUSK: 1.35, NIGHT: 0.85 }, weather: { CLEAR: 1.00, OVERCAST: 1.25, RAIN: 1.25, STORM: 1.00 }, impossible: [], peakTip: 'DAWN / DUSK • FOGGY / SNOW' },
+      wolffish:     { time: { DAWN: 1.20, DAY: 0.85, DUSK: 1.35, NIGHT: 1.40 }, weather: { CLEAR: 0.75, OVERCAST: 1.15, RAIN: 1.30, STORM: 1.35 }, impossible: [], peakTip: 'NIGHT / DUSK • BLIZZARD / SNOW' },
+      halibut:      { time: { DAWN: 1.15, DAY: 0.75, DUSK: 1.25, NIGHT: 1.50 }, weather: { CLEAR: 0.70, OVERCAST: 1.10, RAIN: 1.40, STORM: 1.55 }, impossible: [], peakTip: 'NIGHT / SNOW / BLIZZARD' },
+      cod:          { time: { DAWN: 1.25, DAY: 1.00, DUSK: 1.30, NIGHT: 1.25 }, weather: { CLEAR: 0.90, OVERCAST: 1.20, RAIN: 1.30, STORM: 1.25 }, impossible: [], peakTip: 'DUSK / NIGHT • SNOW' },
+      gshark:       { time: { DAWN: 1.00, DAY: 0.70, DUSK: 1.25, NIGHT: 1.65 }, weather: { CLEAR: 0.65, OVERCAST: 1.05, RAIN: 1.40, STORM: 1.75 }, impossible: [], peakTip: 'NIGHT / BLIZZARD / SNOW' },
+      popcornlump:  { time: { DAWN: 1.35, DAY: 1.25, DUSK: 1.35, NIGHT: 0.90 }, weather: { CLEAR: 1.10, OVERCAST: 1.35, RAIN: 1.15, STORM: 0.65 }, impossible: [], peakTip: 'DAWN / DUSK • FOGGY (SPECIAL TACKLE)' },
+      werewolffish: { time: { DAWN: 1.10, DAY: 0.35, DUSK: 1.40, NIGHT: 2.00 }, weather: { CLEAR: 0.65, OVERCAST: 1.10, RAIN: 1.45, STORM: 1.90 }, impossible: [], peakTip: 'AURORA NIGHT • BLIZZARD / SNOW' },
+      redwoodshark: { time: { DAWN: 1.00, DAY: 0.45, DUSK: 1.25, NIGHT: 1.75 }, weather: { CLEAR: 0.40, OVERCAST: 1.00, RAIN: 1.50, STORM: 2.25 }, impossible: [], peakTip: 'BLIZZARD / AURORA NIGHT' }
     };
 
     function getSpeciesEnvFactor(sp, timePeriod, weatherId) {
@@ -245,6 +295,7 @@
 
     // [back, side, belly, finCol, L, H, W, mark]
     const LOOKS = {
+      // Home Lake
       bluegill: ['#1c302b', '#4d6f5f', '#d9a452', '#35483a', 1.05, 0.88, 0.21, 'bars'],
       crappie:  ['#2c383a', '#8e9ea3', '#d9e0e0', '#4f5e62', 1.25, 0.76, 0.19, 'calico'],
       bass:     ['#233318', '#5b6f3b', '#d9d8be', '#45542d', 1.65, 0.56, 0.36, 'bassStripe'],
@@ -259,7 +310,23 @@
       sturgeon: ['#2b3033', '#5c6366', '#c2c5be', '#41474a', 3.00, 0.36, 0.38, 'scutes'],
       goldbass: ['#7a5414', '#c9972c', '#ebd999', '#996a1c', 1.70, 0.58, 0.37, 'bassStripe'],
       ghostkoi: ['#9ea6b2', '#dce1e8', '#eef1f5', '#c9c4bc', 1.90, 0.55, 0.39, 'koi'],
-      oldmoss:  ['#18261b', '#394f37', '#8f997a', '#303d2c', 2.80, 0.54, 0.52, 'oldmoss']
+      oldmoss:  ['#18261b', '#394f37', '#8f997a', '#303d2c', 2.80, 0.54, 0.52, 'oldmoss'],
+      // Frost Fjord
+      capelin:      ['#46585c', '#c8d6db', '#edf4f7', '#9bb0b8', 1.22, 0.30, 0.16, 'trout'],
+      polarcod:     ['#4c4f44', '#b8c4c9', '#eef3f5', '#879399', 1.32, 0.36, 0.20, 'walleye'],
+      mackerel:     ['#1b4d6e', '#6ea8c2', '#e8f1f5', '#325a70', 1.56, 0.36, 0.22, 'lines'],
+      haddock:      ['#3e3a4a', '#b6c0c9', '#edf0f2', '#68727c', 1.80, 0.52, 0.30, 'calico'],
+      lumpfish:     ['#34505e', '#6a8796', '#b8cbd4', '#4e6775', 1.38, 0.68, 0.56, 'carpScales'],
+      char:         ['#2c424c', '#768c8f', '#d9582e', '#b84220', 1.86, 0.44, 0.28, 'trout'],
+      redfish:      ['#a82c1a', '#e05834', '#f29e7e', '#c93c22', 1.55, 0.64, 0.32, 'bars'],
+      pollock:      ['#2d3b32', '#9fb0b5', '#e6edf0', '#4d5d58', 1.98, 0.46, 0.29, 'lines'],
+      wolffish:     ['#2d3640', '#637180', '#aeb8c2', '#3a4654', 2.28, 0.48, 0.36, 'bars'],
+      halibut:      ['#2b2926', '#575148', '#a89f91', '#423d35', 2.18, 0.72, 0.22, 'carpScales'],
+      cod:          ['#4f4b2f', '#9c9264', '#dedac2', '#6b6340', 2.15, 0.54, 0.36, 'calico'],
+      gshark:       ['#383838', '#66635e', '#8c8882', '#4a4742', 3.45, 0.58, 0.58, 'scutes'],
+      popcornlump:  ['#d4a64a', '#f2e8cf', '#fffaf0', '#e8cf82', 1.48, 0.76, 0.62, 'carpScales'],
+      werewolffish: ['#1a1e24', '#3f4854', '#7a8494', '#262d36', 2.55, 0.58, 0.44, 'bars'],
+      redwoodshark: ['#4d1a14', '#7d3024', '#a65744', '#591e16', 3.75, 0.64, 0.64, 'scutes']
     };
 
     const FISH_ANATOMY = {
@@ -277,7 +344,23 @@
       sturgeon: { arch: 'sturgeon', eyeCol: 0x7a7e78, eyeSize: 0.026, eyePos: [0.85, 0.22], dorsal: 'scute',   tail: 'heterocercal', pelvic: 'abdominal', barbels: true  },
       goldbass: { arch: 'fusiform', eyeCol: 0xb87e24, eyeSize: 0.034, eyePos: [0.85, 0.24], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
       ghostkoi: { arch: 'bottom',   eyeCol: 0xb8c4cf, eyeSize: 0.034, eyePos: [0.86, 0.22], dorsal: 'long',    tail: 'forked',       pelvic: 'abdominal', barbels: true  },
-      oldmoss:  { arch: 'bottom',   eyeCol: 0x8a3b1a, eyeSize: 0.040, eyePos: [0.85, 0.24], dorsal: 'scute',   tail: 'emarginate',   pelvic: 'abdominal', barbels: true  }
+      oldmoss:  { arch: 'bottom',   eyeCol: 0x8a3b1a, eyeSize: 0.040, eyePos: [0.85, 0.24], dorsal: 'scute',   tail: 'emarginate',   pelvic: 'abdominal', barbels: true  },
+      // Frost Fjord
+      capelin:      { arch: 'torpedo',  eyeCol: 0xc2d8e0, eyeSize: 0.032, eyePos: [0.86, 0.22], dorsal: 'adipose', tail: 'forked',       pelvic: 'abdominal', barbels: false },
+      polarcod:     { arch: 'fusiform', eyeCol: 0xd0d8de, eyeSize: 0.034, eyePos: [0.85, 0.22], dorsal: 'split',   tail: 'forked',       pelvic: 'thoracic',  barbels: true  },
+      mackerel:     { arch: 'torpedo',  eyeCol: 0x8ab8cc, eyeSize: 0.030, eyePos: [0.86, 0.24], dorsal: 'split',   tail: 'forked',       pelvic: 'thoracic',  barbels: false },
+      haddock:      { arch: 'fusiform', eyeCol: 0xc8d0d6, eyeSize: 0.034, eyePos: [0.85, 0.22], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: true  },
+      lumpfish:     { arch: 'panfish',  eyeCol: 0x7c8f99, eyeSize: 0.032, eyePos: [0.84, 0.20], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      char:         { arch: 'torpedo',  eyeCol: 0xc2a86e, eyeSize: 0.032, eyePos: [0.86, 0.22], dorsal: 'adipose', tail: 'forked',       pelvic: 'abdominal', barbels: false },
+      redfish:      { arch: 'panfish',  eyeCol: 0xe6a83c, eyeSize: 0.042, eyePos: [0.84, 0.24], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      pollock:      { arch: 'fusiform', eyeCol: 0xc8d4db, eyeSize: 0.034, eyePos: [0.85, 0.22], dorsal: 'split',   tail: 'forked',       pelvic: 'thoracic',  barbels: false },
+      wolffish:     { arch: 'bottom',   eyeCol: 0xb8b298, eyeSize: 0.034, eyePos: [0.86, 0.26], dorsal: 'long',    tail: 'emarginate',   pelvic: 'abdominal', barbels: false },
+      halibut:      { arch: 'panfish',  eyeCol: 0x999282, eyeSize: 0.030, eyePos: [0.87, 0.28], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      cod:          { arch: 'fusiform', eyeCol: 0xb8a26a, eyeSize: 0.034, eyePos: [0.85, 0.24], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: true  },
+      gshark:       { arch: 'sturgeon', eyeCol: 0xa6c4d4, eyeSize: 0.024, eyePos: [0.88, 0.20], dorsal: 'rear',    tail: 'heterocercal', pelvic: 'abdominal', barbels: false },
+      popcornlump:  { arch: 'panfish',  eyeCol: 0x3b2c1a, eyeSize: 0.034, eyePos: [0.84, 0.20], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      werewolffish: { arch: 'bottom',   eyeCol: 0xffd24c, eyeSize: 0.036, eyePos: [0.86, 0.26], dorsal: 'long',    tail: 'emarginate',   pelvic: 'abdominal', barbels: false },
+      redwoodshark: { arch: 'sturgeon', eyeCol: 0xffa633, eyeSize: 0.026, eyePos: [0.88, 0.22], dorsal: 'rear',    tail: 'heterocercal', pelvic: 'abdominal', barbels: false }
     };
 
     // 14-station asymmetric body profiles: [p, topH, botH, halfW] from p=0 (tail wrist) to p=1 (snout tip)
@@ -1398,57 +1481,96 @@
       [74, 112,   10, 40, ['trout', 'perch', 'walleye', 'pickerel', 'crappie']],
       [-25, 25,   44, 60, ['sturgeon', 'striper', 'catfish', 'gar']]
     ];
-    const HABITAT_FISH_SPAWNS = [];
-    AREAS.forEach(([a0, a1, d0, d1, list]) => list.forEach((id, i) => {
-      const k = (i + 0.5) / list.length;
-      HABITAT_FISH_SPAWNS.push({ speciesIdx: SPECIES_TABLE.findIndex((s) => s.id === id), depthOffset: 0.7 + (i % 3) * 0.4, ...spot(a0 + (a1 - a0) * k, d0 + (d1 - d0) * ((i * 0.37) % 1)) });
-    }));
-
     const RARES = [
       ['goldbass', -52, 27, 1],
       ['ghostkoi', 101, 33, 0],
       ['oldmoss',    6, 58, 3]
     ];
-    RARES.forEach(([id, a, d, bait]) => HABITAT_FISH_SPAWNS.push({ speciesIdx: SPECIES_TABLE.findIndex((s) => s.id === id), depthOffset: 1.0, rareBait: bait, ...spot(a, d) }));
 
-    const ambientFish = HABITAT_FISH_SPAWNS.map((cfg, i) => {
-      const sp = SPECIES_TABLE[cfg.speciesIdx];
-      const sc = sp.scale * 0.92;
-      const mesh = buildFishMesh(sp, sc);
-      const halfH = getFishHalfHeight(sp, sc);
-      const patrolCeiling = -(halfH * 1.45 + 0.08);
-      const bedY = getLakebedY(cfg.x, cfg.z);
-      const startY = Math.min(patrolCeiling, Math.max(bedY + halfH + 0.12, bedY + cfg.depthOffset));
-      const anchor = new THREE.Vector3(cfg.x, startY, cfg.z);
-      mesh.position.copy(anchor);
-      return {
-        mesh,
-        anchor,
-        depthOffset: cfg.depthOffset,
-        zone: sp.zone,
-        speciesIdx: cfg.speciesIdx,
-        phase: i * 1.15,
-        speed: sp.habit === 'AMBUSH' ? 0.28 : sp.habit === 'BOTTOM' ? 0.36 : 0.54 + (i % 3) * 0.14,
-        heading: i * 1.1,
-        rareBait: cfg.rareBait,
-        interest: 0,
-        curious: false,
-        spookMeter: 0,
-        spookTimer: 0,
-        fleeX: 0,
-        fleeZ: 0,
-        stalkSide: (i % 2 ? 1 : -1),
-        reactionBoost: 0,
-        pitch: 0,
-        cullRadius: LOOKS[sp.id][4] * sc * 0.72,
-        inViewport: true
-      };
-    });
+    const FJORD_AREAS = [
+      [-112, -72, 10, 40, ['haddock', 'lumpfish', 'capelin', 'haddock', 'lumpfish']],
+      [-68, -28,  10, 34, ['capelin', 'polarcod', 'mackerel', 'capelin', 'polarcod', 'mackerel']],
+      [-22, 22,   10, 29, ['char', 'mackerel', 'capelin', 'polarcod', 'char']],
+      [-22, 22,   29, 44, ['cod', 'redfish', 'halibut', 'wolffish']],
+      [28, 68,    12, 42, ['cod', 'redfish', 'wolffish', 'char', 'pollock', 'cod']],
+      [74, 112,   10, 40, ['pollock', 'mackerel', 'char', 'redfish', 'pollock']],
+      [-26, 26,   45, 65, ['gshark', 'halibut', 'cod', 'gshark', 'halibut']]
+    ];
+    const FJORD_RARES = [
+      ['popcornlump',  -88, 22, 0],
+      ['werewolffish',  48, 34, 3],
+      ['redwoodshark',  -4, 58, 3]
+    ];
 
-    const finderRings = ambientFish.filter((f) => f.rareBait !== undefined).map((f) => {
-      const r = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 16), new THREE.MeshBasicMaterial({ color: 0xff40ff, side: THREE.DoubleSide }));
-      r.rotation.x = -Math.PI / 2; r.position.set(f.anchor.x, 0.2, f.anchor.z); r.visible = false; scene.add(r); return r;
-    });
+    function buildAreaSpawns(areaDefs, rareDefs) {
+      const spawns = [];
+      areaDefs.forEach(([a0, a1, d0, d1, list]) => list.forEach((id, i) => {
+        const k = (i + 0.5) / list.length;
+        spawns.push({ speciesIdx: SPECIES_TABLE.findIndex((s) => s.id === id), depthOffset: 0.7 + (i % 3) * 0.4, ...spot(a0 + (a1 - a0) * k, d0 + (d1 - d0) * ((i * 0.37) % 1)) });
+      }));
+      rareDefs.forEach(([id, a, d, bait]) => spawns.push({ speciesIdx: SPECIES_TABLE.findIndex((s) => s.id === id), depthOffset: 1.0, rareBait: bait, ...spot(a, d) }));
+      return spawns;
+    }
+
+    function createAmbientFishList(spawns, areaId) {
+      const bedFn = areaId === 'frost_fjord' ? getFjordBedY : getHomeLakebedY;
+      return spawns.map((cfg, i) => {
+        const sp = SPECIES_TABLE[cfg.speciesIdx];
+        const sc = sp.scale * 0.92;
+        const mesh = buildFishMesh(sp, sc);
+        const halfH = getFishHalfHeight(sp, sc);
+        const patrolCeiling = -(halfH * 1.45 + 0.08);
+        const bedY = bedFn(cfg.x, cfg.z);
+        const startY = Math.min(patrolCeiling, Math.max(bedY + halfH + 0.12, bedY + cfg.depthOffset));
+        const anchor = new THREE.Vector3(cfg.x, startY, cfg.z);
+        mesh.position.copy(anchor);
+        mesh.visible = (areaId === activeAreaId);
+        return {
+          mesh,
+          anchor,
+          depthOffset: cfg.depthOffset,
+          zone: sp.zone,
+          speciesIdx: cfg.speciesIdx,
+          phase: i * 1.15,
+          speed: sp.habit === 'AMBUSH' ? 0.28 : sp.habit === 'BOTTOM' ? 0.36 : 0.54 + (i % 3) * 0.14,
+          heading: i * 1.1,
+          rareBait: cfg.rareBait,
+          interest: 0,
+          curious: false,
+          spookMeter: 0,
+          spookTimer: 0,
+          fleeX: 0,
+          fleeZ: 0,
+          stalkSide: (i % 2 ? 1 : -1),
+          reactionBoost: 0,
+          pitch: 0,
+          cullRadius: LOOKS[sp.id][4] * sc * 0.72,
+          inViewport: areaId === activeAreaId
+        };
+      });
+    }
+
+    function createFinderRingList(fishList, colorHex) {
+      return fishList.filter((f) => f.rareBait !== undefined).map((f) => {
+        const r = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 16), new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide }));
+        r.rotation.x = -Math.PI / 2; r.position.set(f.anchor.x, 0.2, f.anchor.z); r.visible = false; scene.add(r); return r;
+      });
+    }
+
+    const HABITAT_FISH_SPAWNS = buildAreaSpawns(AREAS, RARES);
+    const FJORD_FISH_SPAWNS = buildAreaSpawns(FJORD_AREAS, FJORD_RARES);
+
+    const areaAmbientFish = {
+      home_lake: createAmbientFishList(HABITAT_FISH_SPAWNS, 'home_lake'),
+      frost_fjord: createAmbientFishList(FJORD_FISH_SPAWNS, 'frost_fjord')
+    };
+    const areaFinderRings = {
+      home_lake: createFinderRingList(areaAmbientFish.home_lake, 0xff40ff),
+      frost_fjord: createFinderRingList(areaAmbientFish.frost_fjord, 0x63f5ff)
+    };
+
+    let ambientFish = areaAmbientFish.home_lake;
+    let finderRings = areaFinderRings.home_lake;
 
     const fighterMeshes = SPECIES_TABLE.map((sp) => {
       const m = buildFishMesh(sp, sp.scale);
@@ -1456,3 +1578,4 @@
       return m;
     });
     let fighterFishGroup = fighterMeshes[3];
+

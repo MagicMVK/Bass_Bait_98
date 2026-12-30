@@ -3,13 +3,15 @@
     // =========================================================================
     let activeBoardTab = 'ALL';
 
-    function getLoggedSpeciesCount() {
-      return (game.fishLog && typeof game.fishLog === 'object') ? Object.keys(game.fishLog).length : 0;
+    function getLoggedSpeciesCount(areaId = null) {
+      if (!game.fishLog || typeof game.fishLog !== 'object') return 0;
+      if (!areaId) return Object.keys(game.fishLog).length;
+      return SPECIES_TABLE.filter((sp) => sp.area === areaId && game.fishLog[sp.id]).length;
     }
 
-    function getLoggedRaresCount() {
+    function getLoggedRaresCount(areaId = null) {
       const log = game.fishLog || {};
-      return SPECIES_TABLE.filter((sp) => sp.rare && log[sp.id]).length;
+      return SPECIES_TABLE.filter((sp) => sp.rare && (!areaId || sp.area === areaId) && log[sp.id]).length;
     }
 
     function getOwnedRodsCount() {
@@ -30,9 +32,10 @@
       return EVENT_SETUPS.filter((s) => (game.stats.ttBest[s.id] || 0) >= s.ttTargets[1]).length;
     }
 
-    function getGoldCount(mapObj) {
+    function getGoldCount(mapObj, areaId = null) {
       if (!mapObj || typeof mapObj !== 'object') return 0;
-      return Object.keys(mapObj).filter((k) => mapObj[k]).length;
+      if (!areaId || typeof EVENT_SETUPS === 'undefined') return Object.keys(mapObj).filter((k) => mapObj[k]).length;
+      return EVENT_SETUPS.filter((s) => s.area === areaId && mapObj[s.id]).length;
     }
 
     const CHALLENGES = [
@@ -45,47 +48,61 @@
       { id: 'str_100', cat: 'STREAK', title: 'CENTURION ANGLER', desc: 'Reach a 100-catch streak',        target: 100, cur: () => Math.max(game.streak, (game.stats && game.stats.bestStreak) || 0), reward: { cash: 850, ichtyum: 2 } },
 
       // --- CATCHES & PROGRESSION ---
-      { id: 'cat_10',    cat: 'CATCH', title: 'FIRST TEN',       desc: 'Land 10 fish in Free Fish',       target: 10,  cur: () => game.caughtCount, reward: { cash: 20,  ichtyum: 0 } },
-      { id: 'cat_25',    cat: 'CATCH', title: 'STEADY ANGLER',   desc: 'Land 25 fish in Free Fish',       target: 25,  cur: () => game.caughtCount, reward: { cash: 40,  ichtyum: 0 } },
-      { id: 'cat_50',    cat: 'CATCH', title: 'HALF CENTURY',    desc: 'Land 50 fish in Free Fish',       target: 50,  cur: () => game.caughtCount, reward: { cash: 80,  ichtyum: 0, skin: 'lure_chrome' } },
-      { id: 'cat_100',   cat: 'CATCH', title: 'LAKE REGULAR',    desc: 'Land 100 fish in Free Fish',      target: 100, cur: () => game.caughtCount, reward: { cash: 160, ichtyum: 0 } },
-      { id: 'cat_250',   cat: 'CATCH', title: 'MASTER CASTER',   desc: 'Land 250 fish in Free Fish',      target: 250, cur: () => game.caughtCount, reward: { cash: 380, ichtyum: 1 } },
-      { id: 'cat_500',   cat: 'CATCH', title: 'LIVING MYTH',     desc: 'Land 500 fish in Free Fish',      target: 500, cur: () => game.caughtCount, reward: { cash: 750, ichtyum: 2 } },
-      { id: 'spec_5',    cat: 'CATCH', title: 'FIELD GUIDE I',   desc: 'Log 5 unique species',            target: 5,   cur: getLoggedSpeciesCount, reward: { cash: 30,  ichtyum: 0 } },
-      { id: 'spec_10',   cat: 'CATCH', title: 'FIELD GUIDE II',  desc: 'Log 10 unique species',           target: 10,  cur: getLoggedSpeciesCount, reward: { cash: 80,  ichtyum: 0 } },
-      { id: 'spec_15',   cat: 'CATCH', title: 'HOME LAKE DEX',   desc: 'Log all 15 Home Lake species',    target: 15,  cur: getLoggedSpeciesCount, reward: { cash: 280, ichtyum: 1 } },
-      { id: 'spec_rares',cat: 'CATCH', title: 'TRIO OF LEGENDS', desc: 'Log all 3 rare species',          target: 3,   cur: getLoggedRaresCount,   reward: { cash: 240, ichtyum: 1, skin: 'bob_koi' } },
-      { id: 'rods_3',    cat: 'CATCH', title: 'TACKLE RACK',     desc: 'Own 3 different rods',            target: 3,   cur: getOwnedRodsCount,     reward: { cash: 55,  ichtyum: 0 } },
-      { id: 'rods_6',    cat: 'CATCH', title: 'FULL ARSENAL',    desc: 'Own all 6 rods',                  target: 6,   cur: getOwnedRodsCount,     reward: { cash: 350, ichtyum: 1 } },
-      { id: 'bait_up1',  cat: 'CATCH', title: 'ICHTYUM INFUSED', desc: 'Upgrade any bait tier',           target: 1,   cur: getUpgradedBaitsCount, reward: { cash: 65,  ichtyum: 0 } },
-      { id: 'bait_up4',  cat: 'CATCH', title: 'APEX TACKLE BOX', desc: 'Upgrade all 4 baits to T2+',      target: 4,   cur: getUpgradedBaitsCount, reward: { cash: 400, ichtyum: 1 } },
+      { id: 'cat_10',     cat: 'CATCH', title: 'FIRST TEN',       desc: 'Land 10 fish in Free Fish',       target: 10,  cur: () => game.caughtCount, reward: { cash: 20,  ichtyum: 0 } },
+      { id: 'cat_25',     cat: 'CATCH', title: 'STEADY ANGLER',   desc: 'Land 25 fish in Free Fish',       target: 25,  cur: () => game.caughtCount, reward: { cash: 40,  ichtyum: 0 } },
+      { id: 'cat_50',     cat: 'CATCH', title: 'HALF CENTURY',    desc: 'Land 50 fish in Free Fish',       target: 50,  cur: () => game.caughtCount, reward: { cash: 80,  ichtyum: 0, skin: 'lure_chrome' } },
+      { id: 'cat_100',    cat: 'CATCH', title: 'LAKE REGULAR',    desc: 'Land 100 fish in Free Fish',      target: 100, cur: () => game.caughtCount, reward: { cash: 160, ichtyum: 0 } },
+      { id: 'cat_250',    cat: 'CATCH', title: 'MASTER CASTER',   desc: 'Land 250 fish in Free Fish',      target: 250, cur: () => game.caughtCount, reward: { cash: 380, ichtyum: 1 } },
+      { id: 'cat_500',    cat: 'CATCH', title: 'LIVING MYTH',     desc: 'Land 500 fish in Free Fish',      target: 500, cur: () => game.caughtCount, reward: { cash: 750, ichtyum: 2 } },
+      { id: 'spec_5',     cat: 'CATCH', title: 'FIELD GUIDE I',   desc: 'Log 5 unique species',            target: 5,   cur: () => getLoggedSpeciesCount(), reward: { cash: 30,  ichtyum: 0 } },
+      { id: 'spec_10',    cat: 'CATCH', title: 'FIELD GUIDE II',  desc: 'Log 10 unique species',           target: 10,  cur: () => getLoggedSpeciesCount(), reward: { cash: 80,  ichtyum: 0 } },
+      { id: 'spec_15',    cat: 'CATCH', title: 'HOME LAKE DEX',   desc: 'Log all 15 Home Lake species',    target: 15,  cur: () => getLoggedSpeciesCount('home_lake'), reward: { cash: 280, ichtyum: 1 } },
+      { id: 'spec_rares', cat: 'CATCH', title: 'TRIO OF LEGENDS', desc: 'Log all 3 Home Lake rare species',target: 3,   cur: () => getLoggedRaresCount('home_lake'),   reward: { cash: 240, ichtyum: 1, skin: 'bob_koi' } },
+      { id: 'fjord_dex5', cat: 'CATCH', title: 'ARCTIC SURVEY I', desc: 'Log 5 Frost Fjord species',       target: 5,   cur: () => getLoggedSpeciesCount('frost_fjord'), reward: { cash: 180, ichtyum: 0 } },
+      { id: 'fjord_dex10',cat: 'CATCH', title: 'ARCTIC SURVEY II',desc: 'Log 10 Frost Fjord species',      target: 10,  cur: () => getLoggedSpeciesCount('frost_fjord'), reward: { cash: 420, ichtyum: 1 } },
+      { id: 'fjord_dex15',cat: 'CATCH', title: 'FROST FJORD DEX', desc: 'Log all 15 Frost Fjord species',  target: 15,  cur: () => getLoggedSpeciesCount('frost_fjord'), reward: { cash: 1200, ichtyum: 2, skin: 'bob_glacier' } },
+      { id: 'fjord_rares',cat: 'CATCH', title: 'FJORD MYTHS',     desc: 'Log all 3 Frost Fjord bosses',    target: 3,   cur: () => getLoggedRaresCount('frost_fjord'),   reward: { cash: 1500, ichtyum: 2 } },
+      { id: 'rods_3',     cat: 'CATCH', title: 'TACKLE RACK',     desc: 'Own 3 different rods',            target: 3,   cur: getOwnedRodsCount,     reward: { cash: 55,  ichtyum: 0 } },
+      { id: 'rods_6',     cat: 'CATCH', title: 'FULL ARSENAL',    desc: 'Own 6 different rods',            target: 6,   cur: getOwnedRodsCount,     reward: { cash: 350, ichtyum: 1 } },
+      { id: 'rods_9',     cat: 'CATCH', title: 'LEVIATHAN RACK',  desc: 'Own all 9 rods (incl. Winch)',    target: 9,   cur: getOwnedRodsCount,     reward: { cash: 1800, ichtyum: 2 } },
+      { id: 'bait_up1',   cat: 'CATCH', title: 'ICHTYUM INFUSED', desc: 'Upgrade any bait tier',           target: 1,   cur: getUpgradedBaitsCount, reward: { cash: 65,  ichtyum: 0 } },
+      { id: 'bait_up4',   cat: 'CATCH', title: 'APEX TACKLE BOX', desc: 'Upgrade all 4 baits to T2+',      target: 4,   cur: getUpgradedBaitsCount, reward: { cash: 400, ichtyum: 1 } },
 
       // --- MONSTERS & ABYSSALS ---
-      { id: 'mon_1',   cat: 'MONSTER', title: 'MONSTER HUNTER',  desc: 'Land 1 Monster fish',             target: 1,   cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 45,  ichtyum: 0 } },
-      { id: 'mon_5',   cat: 'MONSTER', title: 'TROPHY TRACKER',  desc: 'Land 5 Monster fish',             target: 5,   cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 120, ichtyum: 0, skin: 'hook_crimson' } },
-      { id: 'mon_15',  cat: 'MONSTER', title: 'GIANT SLAYER',    desc: 'Land 15 Monster fish',            target: 15,  cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 280, ichtyum: 1 } },
-      { id: 'mon_30',  cat: 'MONSTER', title: 'APEX ANGLER',     desc: 'Land 30 Monster fish',            target: 30,  cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 560, ichtyum: 2 } },
-      { id: 'anc_1',   cat: 'MONSTER', title: 'ABYSS GAZES BACK',desc: 'Land 1 Abyssal Monster',          target: 1,   cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 160, ichtyum: 1, skin: 'bob_abyss' } },
-      { id: 'anc_3',   cat: 'MONSTER', title: 'VOID HARVESTER',  desc: 'Land 3 Abyssal Monsters',         target: 3,   cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 380, ichtyum: 1 } },
-      { id: 'anc_10',  cat: 'MONSTER', title: 'DEEP SOVEREIGN',  desc: 'Land 10 Abyssal Monsters',        target: 10,  cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 950, ichtyum: 2 } },
-      { id: 'wt_5',    cat: 'MONSTER', title: 'HEAVY BEND',      desc: 'Land a fish 5 kg or heavier',     target: 5,   cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 30,  ichtyum: 0 } },
-      { id: 'wt_15',   cat: 'MONSTER', title: 'DRAG SCREAMER',   desc: 'Land a fish 15 kg or heavier',    target: 15,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 65,  ichtyum: 0 } },
-      { id: 'wt_40',   cat: 'MONSTER', title: 'PIER SHAKER',     desc: 'Land a fish 40 kg or heavier',    target: 40,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 140, ichtyum: 0 } },
-      { id: 'wt_80',   cat: 'MONSTER', title: 'TITAN WEIGHT',    desc: 'Land a fish 80 kg or heavier',    target: 80,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 280, ichtyum: 0 } },
-      { id: 'wt_100',  cat: 'MONSTER', title: 'TRIPLE DIGITS',   desc: 'Land a fish 100 kg or heavier',   target: 100, cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 480, ichtyum: 1 } },
-      { id: 'wr_1',    cat: 'MONSTER', title: 'RECORD BREAKER',  desc: 'Beat any species World Record',   target: 1,   cur: () => (game.stats && game.stats.wrBroken) || 0, reward: { cash: 160, ichtyum: 1 } },
+      { id: 'mon_1',   cat: 'MONSTER', title: 'MONSTER HUNTER',  desc: 'Land 1 Monster fish',             target: 1,    cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 45,  ichtyum: 0 } },
+      { id: 'mon_5',   cat: 'MONSTER', title: 'TROPHY TRACKER',  desc: 'Land 5 Monster fish',             target: 5,    cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 120, ichtyum: 0, skin: 'hook_crimson' } },
+      { id: 'mon_15',  cat: 'MONSTER', title: 'GIANT SLAYER',    desc: 'Land 15 Monster fish',            target: 15,   cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 280, ichtyum: 1 } },
+      { id: 'mon_30',  cat: 'MONSTER', title: 'APEX ANGLER',     desc: 'Land 30 Monster fish',            target: 30,   cur: () => (game.stats && game.stats.totalMonsters) || 0, reward: { cash: 560, ichtyum: 2 } },
+      { id: 'anc_1',   cat: 'MONSTER', title: 'ABYSS GAZES BACK',desc: 'Land 1 Abyssal Monster',          target: 1,    cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 160, ichtyum: 1, skin: 'bob_abyss' } },
+      { id: 'anc_3',   cat: 'MONSTER', title: 'VOID HARVESTER',  desc: 'Land 3 Abyssal Monsters',         target: 3,    cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 380, ichtyum: 1 } },
+      { id: 'anc_10',  cat: 'MONSTER', title: 'DEEP SOVEREIGN',  desc: 'Land 10 Abyssal Monsters',        target: 10,   cur: () => (game.stats && game.stats.totalAncients) || 0, reward: { cash: 950, ichtyum: 2 } },
+      { id: 'wt_5',    cat: 'MONSTER', title: 'HEAVY BEND',      desc: 'Land a fish 5 kg or heavier',     target: 5,    cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 30,  ichtyum: 0 } },
+      { id: 'wt_15',   cat: 'MONSTER', title: 'DRAG SCREAMER',   desc: 'Land a fish 15 kg or heavier',    target: 15,   cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 65,  ichtyum: 0 } },
+      { id: 'wt_40',   cat: 'MONSTER', title: 'PIER SHAKER',     desc: 'Land a fish 40 kg or heavier',    target: 40,   cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 140, ichtyum: 0 } },
+      { id: 'wt_80',   cat: 'MONSTER', title: 'TITAN WEIGHT',    desc: 'Land a fish 80 kg or heavier',    target: 80,   cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 280, ichtyum: 0 } },
+      { id: 'wt_100',  cat: 'MONSTER', title: 'TRIPLE DIGITS',   desc: 'Land a fish 100 kg or heavier',   target: 100,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 480, ichtyum: 1 } },
+      { id: 'wt_250',  cat: 'MONSTER', title: 'WHALER CLASS',    desc: 'Land a fish 250 kg or heavier',   target: 250,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 750, ichtyum: 0 } },
+      { id: 'wt_500',  cat: 'MONSTER', title: 'HALF-TON HAUL',   desc: 'Land a fish 500 kg or heavier',   target: 500,  cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 1200, ichtyum: 1 } },
+      { id: 'wt_1000', cat: 'MONSTER', title: 'METRIC TON',      desc: 'Land a fish 1,000 kg or heavier', target: 1000, cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 2200, ichtyum: 1 } },
+      { id: 'wt_1500', cat: 'MONSTER', title: 'BARK OF TITANS',  desc: 'Land a fish 1,500 kg or heavier', target: 1500, cur: () => Math.floor((game.stats && game.stats.heaviestKg) || 0), reward: { cash: 3600, ichtyum: 2 } },
+      { id: 'wr_1',    cat: 'MONSTER', title: 'RECORD BREAKER',  desc: 'Beat any species World Record',   target: 1,    cur: () => (game.stats && game.stats.wrBroken) || 0, reward: { cash: 160, ichtyum: 1 } },
 
-      // --- HOME LAKE BOUNTIES ---
-      { id: 'bounty_swamp_carp',  cat: 'BOUNTY', title: 'SWAMP TANK',        desc: '5kg+ Mirror Carp in Stump Swamp',     target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.swamp_carp) ? 1 : 0, reward: { cash: 65,  ichtyum: 0 } },
-      { id: 'bounty_night_eye',   cat: 'BOUNTY', title: 'MIDNIGHT EYES',     desc: 'Catch a Walleye at Night',            target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.night_walleye) ? 1 : 0, reward: { cash: 60,  ichtyum: 0 } },
-      { id: 'bounty_storm_cat',   cat: 'BOUNTY', title: 'THUNDER WHISKERS',  desc: 'Channel Catfish in Rain or Storm',    target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.storm_cat) ? 1 : 0, reward: { cash: 70,  ichtyum: 0 } },
-      { id: 'bounty_topwater_3',  cat: 'BOUNTY', title: 'SURFACE EXPLOSION', desc: 'Land 3 fish on Topwater Popper',      target: 3, cur: () => (game.stats && game.stats.topwaterCatches) || 0, reward: { cash: 45,  ichtyum: 0 } },
-      { id: 'bounty_abyss_sturg', cat: 'BOUNTY', title: 'IRON SCUTES',       desc: 'Lake Sturgeon in The Abyss',          target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.abyss_sturg) ? 1 : 0, reward: { cash: 120, ichtyum: 0 } },
-      { id: 'bounty_golden_hour', cat: 'BOUNTY', title: 'GOLDEN HOUR',       desc: 'Golden Bass in Shallows (Dawn/Dusk)', target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.golden_hour) ? 1 : 0, reward: { cash: 175, ichtyum: 0 } },
-      { id: 'bounty_bridge_koi',  cat: 'BOUNTY', title: 'BRIDGE PHANTOM',    desc: 'Ghost Koi at Old Bridge',             target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.bridge_koi) ? 1 : 0, reward: { cash: 175, ichtyum: 0 } },
-      { id: 'bounty_storm_moss',  cat: 'BOUNTY', title: 'TEMPEST TITAN',     desc: 'Old Moss in Rain or Storm',           target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.storm_moss) ? 1 : 0, reward: { cash: 340, ichtyum: 1 } },
-      { id: 'bounty_finesse_3kg', cat: 'BOUNTY', title: 'FINESSE MASTER',    desc: 'Land a 3kg+ fish on an S Hook',       target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.finesse_3kg) ? 1 : 0, reward: { cash: 85,  ichtyum: 0 } },
-      { id: 'bounty_all_baits',   cat: 'BOUNTY', title: 'VERSATILE ANGLER',  desc: 'Catch fish on all 4 bait types',      target: 4, cur: getUniqueBaitsUsedCount, reward: { cash: 60,  ichtyum: 0 } },
+      // --- HOME LAKE & FROST FJORD BOUNTIES ---
+      { id: 'bounty_swamp_carp',   cat: 'BOUNTY', title: 'SWAMP TANK',        desc: '5kg+ Mirror Carp in Stump Swamp',       target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.swamp_carp) ? 1 : 0, reward: { cash: 65,  ichtyum: 0 } },
+      { id: 'bounty_night_eye',    cat: 'BOUNTY', title: 'MIDNIGHT EYES',     desc: 'Catch a Walleye at Night',              target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.night_walleye) ? 1 : 0, reward: { cash: 60,  ichtyum: 0 } },
+      { id: 'bounty_storm_cat',    cat: 'BOUNTY', title: 'THUNDER WHISKERS',  desc: 'Channel Catfish in Rain or Storm',      target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.storm_cat) ? 1 : 0, reward: { cash: 70,  ichtyum: 0 } },
+      { id: 'bounty_topwater_3',   cat: 'BOUNTY', title: 'SURFACE EXPLOSION', desc: 'Land 3 fish on Topwater Popper',        target: 3, cur: () => (game.stats && game.stats.topwaterCatches) || 0, reward: { cash: 45,  ichtyum: 0 } },
+      { id: 'bounty_abyss_sturg',  cat: 'BOUNTY', title: 'IRON SCUTES',       desc: 'Lake Sturgeon in The Abyss',            target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.abyss_sturg) ? 1 : 0, reward: { cash: 120, ichtyum: 0 } },
+      { id: 'bounty_golden_hour',  cat: 'BOUNTY', title: 'GOLDEN HOUR',       desc: 'Golden Bass in Shallows (Dawn/Dusk)',   target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.golden_hour) ? 1 : 0, reward: { cash: 175, ichtyum: 0 } },
+      { id: 'bounty_bridge_koi',   cat: 'BOUNTY', title: 'BRIDGE PHANTOM',    desc: 'Ghost Koi at Old Bridge',               target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.bridge_koi) ? 1 : 0, reward: { cash: 175, ichtyum: 0 } },
+      { id: 'bounty_storm_moss',   cat: 'BOUNTY', title: 'TEMPEST TITAN',     desc: 'Old Moss in Rain or Storm',             target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.storm_moss) ? 1 : 0, reward: { cash: 340, ichtyum: 1 } },
+      { id: 'bounty_finesse_3kg',  cat: 'BOUNTY', title: 'FINESSE MASTER',    desc: 'Land a 3kg+ fish on an S Hook',         target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.finesse_3kg) ? 1 : 0, reward: { cash: 85,  ichtyum: 0 } },
+      { id: 'bounty_all_baits',    cat: 'BOUNTY', title: 'VERSATILE ANGLER',  desc: 'Catch fish on all 4 bait types',        target: 4, cur: getUniqueBaitsUsedCount, reward: { cash: 60,  ichtyum: 0 } },
+      { id: 'bounty_popcorn_lump', cat: 'BOUNTY', title: 'MOVIE SNACK',       desc: 'Land a Popcorn Lumpfish',               target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.popcorn_lump) ? 1 : 0, reward: { cash: 650, ichtyum: 1 } },
+      { id: 'bounty_werewolf',     cat: 'BOUNTY', title: 'FULL MOON FANGS',   desc: 'Land a Werewolffish',                   target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.werewolf_catch) ? 1 : 0, reward: { cash: 900, ichtyum: 1, skin: 'hook_frostbite' } },
+      { id: 'bounty_redwood',      cat: 'BOUNTY', title: 'TIMBER OF THE DEEP',desc: 'Land the Redwood Shark Leviathan',      target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.redwood_catch) ? 1 : 0, reward: { cash: 2500, ichtyum: 2, skin: 'lure_aurora' } },
+      { id: 'bounty_aurora',       cat: 'BOUNTY', title: 'NORTHERN LIGHTS',   desc: 'Land any Frost Fjord fish at Night',    target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.aurora_catch) ? 1 : 0, reward: { cash: 220, ichtyum: 0 } },
+      { id: 'bounty_blizzard',     cat: 'BOUNTY', title: 'WHITE-OUT ANGLER',  desc: 'Land any Frost Fjord fish in Blizzard', target: 1, cur: () => (game.stats && game.stats.bountyFlags && game.stats.bountyFlags.blizzard_catch) ? 1 : 0, reward: { cash: 320, ichtyum: 1 } },
 
       // --- TOURNAMENT & TIME ATTACK EVENTS ---
       { id: 'ev_first_tourney',   cat: 'EVENT', title: 'TOURNEY DEBUT',      desc: 'Finish any Tournament',               target: 1, cur: () => (game.stats && game.stats.tourneysPlayed) || 0, reward: { cash: 40,  ichtyum: 0 } },
@@ -94,8 +111,11 @@
       { id: 'ev_tourney_timber',  cat: 'EVENT', title: 'TIMBER PRO',         desc: 'Gold: Timber Bass Open',              target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.timber_open) ? 1 : 0, reward: { cash: 95,  ichtyum: 0, skin: 'lure_firetiger' } },
       { id: 'ev_tourney_swamp',   cat: 'EVENT', title: 'BAYOU BOSS',         desc: 'Gold: Swamp & Rocks Classic',         target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.swamp_classic) ? 1 : 0, reward: { cash: 150, ichtyum: 0, skin: 'hook_void' } },
       { id: 'ev_tourney_abyss',   cat: 'EVENT', title: 'SYNDICATE CROWN',    desc: 'Gold: Abyssal Invitational',          target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.abyss_invitational) ? 1 : 0, reward: { cash: 250, ichtyum: 1, skin: 'lure_abyssal' } },
+      { id: 'ev_tourney_ice',     cat: 'EVENT', title: 'ICE SHELF ACE',      desc: 'Gold: Ice Shelf Classic',             target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.fjord_ice_classic) ? 1 : 0, reward: { cash: 280, ichtyum: 0 } },
+      { id: 'ev_tourney_reef',    cat: 'EVENT', title: 'WHALER CAPTAIN',     desc: 'Gold: Basalt Reef Brawl',             target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.fjord_reef_brawl) ? 1 : 0, reward: { cash: 480, ichtyum: 1 } },
+      { id: 'ev_tourney_lev',     cat: 'EVENT', title: 'ARCTIC SOVEREIGN',   desc: 'Gold: Leviathan Trench Open',         target: 1, cur: () => (game.stats && game.stats.tourneysGold && game.stats.tourneysGold.fjord_leviathan_open) ? 1 : 0, reward: { cash: 1200, ichtyum: 2 } },
       { id: 'ev_tt_silver2',      cat: 'EVENT', title: 'SPEED DEMON',        desc: 'Silver+ in 2 Time Attacks',           target: 2, cur: getSilverPlusTtCount, reward: { cash: 80,  ichtyum: 0, skin: 'bob_neon' } },
-      { id: 'ev_tt_gold4',        cat: 'EVENT', title: 'BLITZ GRANDMASTER',  desc: 'Gold in all 4 Time Attacks',          target: 4, cur: () => getGoldCount(game.stats && game.stats.ttGold), reward: { cash: 290, ichtyum: 1, skin: 'lure_bone' } },
+      { id: 'ev_tt_gold4',        cat: 'EVENT', title: 'BLITZ GRANDMASTER',  desc: 'Gold in all 4 Home Lake Time Attacks',target: 4, cur: () => getGoldCount(game.stats && game.stats.ttGold, 'home_lake'), reward: { cash: 290, ichtyum: 1, skin: 'lure_bone' } },
       { id: 'ev_prize_catch',     cat: 'EVENT', title: 'PRIZE SNIPER',       desc: 'Land 3 Prize Fish in Events',         target: 3, cur: () => (game.stats && game.stats.eventPrizeCatches) || 0, reward: { cash: 80,  ichtyum: 0 } },
       { id: 'ev_bonus_sweep',     cat: 'EVENT', title: 'CLEAN SWEEP',        desc: 'Land all 3 Bonus Fish in one Event',  target: 1, cur: () => (game.stats && game.stats.eventBonusSweeps) || 0,  reward: { cash: 120, ichtyum: 0, skin: 'hook_jade' } }
     ];
@@ -219,6 +239,11 @@
       if (sp.id === 'ghostkoi' && game.currentZone === 'OLD BRIDGE') f.bridge_koi = true;
       if (sp.id === 'oldmoss' && (wId === 'RAIN' || wId === 'STORM')) f.storm_moss = true;
       if (game.equippedHook === 0 && weightKg >= 3.0) f.finesse_3kg = true;
+      if (sp.id === 'popcornlump') f.popcorn_lump = true;
+      if (sp.id === 'werewolffish') f.werewolf_catch = true;
+      if (sp.id === 'redwoodshark') f.redwood_catch = true;
+      if (sp.area === 'frost_fjord' && period === 'NIGHT') f.aurora_catch = true;
+      if (sp.area === 'frost_fjord' && wId === 'STORM') f.blizzard_catch = true;
 
       const afterReady = getUnclaimedChallengeCount();
       return Math.max(0, afterReady - beforeReady);
@@ -300,6 +325,9 @@
         }
         if (game.modeSelectOpen && typeof closeModeSelect === 'function') {
           closeModeSelect();
+        }
+        if (game.travelOpen && typeof toggleTravelModal === 'function') {
+          toggleTravelModal(false);
         }
       }
       game.boardOpen = next;

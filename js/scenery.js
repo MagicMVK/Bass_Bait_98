@@ -44,11 +44,11 @@
     coolerBox.rotation.y = -0.12;
     pierGroup.add(coolerBox);
 
-    // --- Moored Red-and-White Bass Boat Bobbing on the Left ---
+    // --- Moored Red-and-White Bass Boat Bobbing on the Left (Home Lake) ---
     const boatGroup = new THREE.Group();
     boatGroup.position.set(-4.4, 0.15, -1.8);
     boatGroup.rotation.y = 0.45;
-    scene.add(boatGroup);
+    homeWorldGroup.add(boatGroup);
 
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4.6), matBoat);
     boatGroup.add(hull);
@@ -82,7 +82,7 @@
     outboardMotor.position.set(0, 0.42, 2.45);
     boatGroup.add(outboardMotor);
 
-    // --- Sculpted Vertex-Colored Mountain Ridges (NO Cone Pyramids) & Layered PS1 Pines ---
+    // --- Sculpted Vertex-Colored Mountain Ridges & Layered PS1 Pines (Home Lake) ---
     const ridgeGeo = new THREE.CylinderGeometry(118, 132, 34, 64, 3, true);
     const rPos = ridgeGeo.attributes.position;
     const rCols = new Float32Array(rPos.count * 3);
@@ -113,7 +113,7 @@
       createPS1Lambert({ map: cliffTex, vertexColors: true, side: THREE.BackSide })
     );
     mountainRidge.position.set(0, 7.5, -14);
-    scene.add(mountainRidge);
+    homeWorldGroup.add(mountainRidge);
 
     const trunkMat = createPS1Lambert({ color: 0x4d331f });
     const pineLeafMat = createPS1Lambert({ color: 0x1f4f32 });
@@ -131,7 +131,7 @@
       const tier2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.6, 5), pineLeafMat);
       tier2.position.y = 5.9;
       tree.add(trunk, tier1, tier2);
-      scene.add(tree);
+      homeWorldGroup.add(tree);
     }
 
     // Old bridge (right) and drowned stumps (left)
@@ -141,8 +141,132 @@
       const span = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.5, 2.4), matPlank); span.position.set(d, 3.1, -7);
       const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.7, 6, 6), matPiling);
       stump.position.set(-14 - i * 4, -1.4, -(i * 7 % 16) + 2); stump.rotation.z = (i % 3 - 1) * 0.2;
-      scene.add(pier, span, stump);
+      homeWorldGroup.add(pier, span, stump);
     }
+
+    // =========================================================================
+    // FROST FJORD SCENERY (SNOW-CAPPED WALLS, ARCTIC TRAWLER, SPRUCES, FROST)
+    // =========================================================================
+    const snowMat = createPS1Lambert({ color: 0xe6f2fa, emissive: 0x3b5973, emissiveIntensity: 0.14 });
+    const frostIcicleMat = createPS1Lambert({ color: 0xaeeeff, transparent: true, opacity: 0.85 });
+
+    // Pier snow drifts & hanging icicles (visible only in Frost Fjord)
+    const fjordPierFrost = new THREE.Group();
+    [-1.42, 1.42].forEach((px) => {
+      const drift = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 8.8), snowMat);
+      drift.position.set(px, 1.22, 4.0);
+      fjordPierFrost.add(drift);
+      for (let k = 0; k < 6; k++) {
+        const ic = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42 + (k % 2) * 0.22, 4), frostIcicleMat);
+        ic.rotation.x = Math.PI;
+        ic.position.set(px + (px > 0 ? 0.18 : -0.18), 0.76, 0.2 + k * 1.45);
+        fjordPierFrost.add(ic);
+      }
+    });
+    fjordWorldGroup.add(fjordPierFrost);
+
+    // Moored Arctic Trawler (shares exact hull footprint as Home Lake boat for collision safety)
+    const fjordBoatGroup = new THREE.Group();
+    fjordBoatGroup.position.set(-4.4, 0.15, -1.8);
+    fjordBoatGroup.rotation.y = 0.45;
+    fjordWorldGroup.add(fjordBoatGroup);
+
+    const fMatBoat = createPS1Lambert({ map: fjordBoatTex });
+    const fHull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 4.8), fMatBoat);
+    fjordBoatGroup.add(fHull);
+    const fBow = new THREE.Mesh(new THREE.ConeGeometry(1.56, 1.7, 4), fMatBoat);
+    fBow.rotation.x = -Math.PI / 2;
+    fBow.rotation.z = Math.PI / 4;
+    fBow.scale.set(1.0, 1.0, 0.50);
+    fBow.position.set(0, 0.08, -3.2);
+    fjordBoatGroup.add(fBow);
+    const fCabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.65), createPS1Lambert({ color: 0xeaf2f8 }));
+    fCabin.position.set(0, 1.05, 0.75);
+    fjordBoatGroup.add(fCabin);
+    const fRoof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.16, 1.78), snowMat);
+    fRoof.position.set(0, 1.78, 0.75);
+    fjordBoatGroup.add(fRoof);
+    const fWindow = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.45, 0.08), createPS1Lambert({ color: 0xffe48c, emissive: 0xffb833, emissiveIntensity: 0.45 }));
+    fWindow.position.set(0, 1.25, -0.1);
+    fjordBoatGroup.add(fWindow);
+    const fMast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.4, 5), createPS1Lambert({ color: 0x263240 }));
+    fMast.position.set(0, 2.6, 0.65);
+    fjordBoatGroup.add(fMast);
+
+    // Towering Snow-Capped Fjord Cliff Walls (dramatic steep Nordic amphitheatre)
+    const fjordRidgeGeo = new THREE.CylinderGeometry(118, 134, 62, 64, 4, true);
+    const frPos = fjordRidgeGeo.attributes.position;
+    const frCols = new Float32Array(frPos.count * 3);
+    const frc = new THREE.Color();
+    for (let i = 0; i < frPos.count; i++) {
+      const vx = frPos.getX(i);
+      const vy = frPos.getY(i);
+      const vz = frPos.getZ(i);
+      const ang = Math.atan2(vz, vx);
+      // Carve a dramatic glacial channel gap far north (-Z, ang ~ -PI/2)
+      const northGap = Math.max(0, 1 - Math.abs(ang + Math.PI / 2) / 0.34);
+      const crag =
+        Math.sin(ang * 4.0) * 11.5 +
+        Math.cos(ang * 9.0 + 0.7) * 6.8 +
+        Math.sin(ang * 17.0) * 3.4;
+      let ny = vy;
+      if (vy > -10) {
+        ny = Math.max(-4.0, (vy + crag) * (1.0 - northGap * 0.58));
+      }
+      frPos.setY(i, ny);
+      if (ny > 14.5) frc.setHex(0xe8f4fc);
+      else if (ny > 4.0) frc.setHex(0x607285);
+      else frc.setHex(0x212c38);
+      frCols[i * 3] = frc.r;
+      frCols[i * 3 + 1] = frc.g;
+      frCols[i * 3 + 2] = frc.b;
+    }
+    fjordRidgeGeo.setAttribute('color', new THREE.BufferAttribute(frCols, 3));
+    fjordRidgeGeo.computeVertexNormals();
+    const fjordMountainWall = new THREE.Mesh(
+      fjordRidgeGeo,
+      createPS1Lambert({ map: fjordCliffTex, vertexColors: true, side: THREE.BackSide })
+    );
+    fjordMountainWall.position.set(0, 19.0, -14);
+    fjordWorldGroup.add(fjordMountainWall);
+
+    // Snow-Dusted Nordic Spruces along Fjord Banks
+    const spruceLeafMat = createPS1Lambert({ color: 0x16383a });
+    for (let i = 0; i < 28; i++) {
+      const angle = Math.PI - 0.7 + (i / 27) * (Math.PI + 1.4);
+      if (Math.abs(angle - Math.PI * 1.5) < 0.22) continue; // Keep glacier gap clear
+      const treeDist = 90 + (i % 4) * 4.4;
+      const tx = Math.cos(angle) * treeDist;
+      const tz = Math.sin(angle) * treeDist - 12;
+      const tree = new THREE.Group();
+      tree.position.set(tx, 1.8, tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.44, 3.0, 5), trunkMat);
+      trunk.position.y = 1.5;
+      const t1 = new THREE.Mesh(new THREE.ConeGeometry(2.3, 4.6, 5), spruceLeafMat);
+      t1.position.y = 4.0;
+      const t2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.6, 5), spruceLeafMat);
+      t2.position.y = 6.2;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.0, 5), snowMat);
+      cap.position.y = 7.4;
+      tree.add(trunk, t1, t2, cap);
+      fjordWorldGroup.add(tree);
+    }
+
+    // Channel Marker Buoys (right Frost Narrows) & Glacial Shelf Cliff (left Kelp Cove)
+    const buoyMat = createPS1Lambert({ color: 0xff5a1f, emissive: 0x661a00, emissiveIntensity: 0.3 });
+    for (let i = 0; i < 4; i++) {
+      const bx = 22 + i * 7.5;
+      const bz = -6 - i * 4.5;
+      const buoy = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 2.2, 6), buoyMat);
+      buoy.position.set(bx, 0.65, bz);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), new THREE.MeshBasicMaterial({ color: 0x9ef0ff }));
+      lamp.position.set(bx, 1.9, bz);
+      fjordWorldGroup.add(buoy, lamp);
+    }
+    const leftCliff = new THREE.Mesh(new THREE.DodecahedronGeometry(9.5, 0), iceMat);
+    leftCliff.position.set(-46, 3.5, -18);
+    leftCliff.scale.set(1.2, 0.72, 1.9);
+    fjordWorldGroup.add(leftCliff);
 
     // --- 3D Cast Target Reticle on Water ---
     const castReticle = new THREE.Group();

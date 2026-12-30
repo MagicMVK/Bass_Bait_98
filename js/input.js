@@ -4,7 +4,7 @@
     const keys = { left: false, right: false };
 
     function isAnyOverlayOpen() {
-      return Boolean(game.shopOpen || game.encycOpen || game.boardOpen || game.titleOpen || game.modeSelectOpen || game.trophyOpen || game.eventSummaryOpen);
+      return Boolean(game.shopOpen || game.encycOpen || game.boardOpen || game.titleOpen || game.modeSelectOpen || game.trophyOpen || game.travelOpen || game.eventSummaryOpen);
     }
 
     function handleContinueCatch() {
@@ -100,7 +100,18 @@
       const maxLiftTension = (over > 0 || fat > 0.55) ? 99 : 86;
       game.liftFatigue = Math.min(2.5, fat + 1.0);
 
-      if (game.fightMove === 'DEEP_DIVE') {
+      if (game.suctionAnchored) {
+        game.suctionAnchored = false;
+        game.fightMove = 'CRUISE';
+        game.moveTimer = 1.5;
+        game.liftCd = 1.6;
+        game.liftPull = 1.6;
+        game.fishDistance = Math.max(0, game.fishDistance - (1.25 * rod.reelMult * opPullMult) / overloadLiftDiv);
+        game.fishStamina = Math.max(0, game.fishStamina - (7.5 * rod.staminaMult * liftEff) / denom);
+        game.tension = Math.min(maxLiftTension, game.tension + 10 + overloadTensionExtra);
+        AudioEngine.castWhoosh();
+        showCallout('SUCTION BROKEN!', 'PRIED OFF THE ROCKS!', 1050);
+      } else if (game.fightMove === 'DEEP_DIVE') {
         game.liftCd = 1.9;
         game.liftPull = 1.45;
         game.fishDistance = Math.max(0, game.fishDistance - (1.15 * rod.reelMult * pullResist * opPullMult * liftEff) / overloadLiftDiv);
@@ -155,6 +166,10 @@
         toggleChallengeBoard();
         return;
       }
+      if (e.code === 'KeyV' && !e.repeat && typeof toggleTravelModal === 'function') {
+        toggleTravelModal();
+        return;
+      }
       if (e.code === 'KeyM' && !e.repeat && typeof openTitleScreen === 'function' && game.phase === 'AIM') {
         if (game.titleOpen) closeTitleScreen();
         else openTitleScreen();
@@ -162,6 +177,7 @@
       }
       if (e.code === 'Escape') {
         if (game.trophyOpen && typeof closeTrophyRoom === 'function') { closeTrophyRoom(); return; }
+        if (game.travelOpen && typeof toggleTravelModal === 'function') { toggleTravelModal(false); return; }
         if (game.shopOpen) { toggleShop(false); return; }
         if (game.encycOpen) { toggleEncyclopedia(false); return; }
         if (game.boardOpen && typeof toggleChallengeBoard === 'function') { toggleChallengeBoard(false); return; }
@@ -378,6 +394,27 @@
         }
       });
     });
+
+    const elBtnTravel = document.getElementById('btn-travel');
+    if (elBtnTravel) elBtnTravel.addEventListener('click', () => toggleTravelModal());
+    const elBtnCloseTravel = document.getElementById('btn-close-travel');
+    if (elBtnCloseTravel) elBtnCloseTravel.addEventListener('click', () => toggleTravelModal(false));
+    const elBtnSpecialBait = document.getElementById('btn-special-bait');
+    if (elBtnSpecialBait) elBtnSpecialBait.addEventListener('click', () => toggleSpecialBait());
+    const elBtnAreaLake = document.getElementById('btn-area-lake');
+    if (elBtnAreaLake) {
+      elBtnAreaLake.addEventListener('click', () => {
+        switchArea('home_lake', { force: true, silent: true });
+        if (typeof openTitleScreen === 'function' && game.titleOpen) openTitleScreen();
+      });
+    }
+    const elBtnAreaFjord = document.getElementById('btn-area-fjord');
+    if (elBtnAreaFjord) {
+      elBtnAreaFjord.addEventListener('click', () => {
+        switchArea('frost_fjord', { force: true, silent: true });
+        if (typeof openTitleScreen === 'function' && game.titleOpen) openTitleScreen();
+      });
+    }
 
     const drawer = document.getElementById('ps1-drawer');
     const drawerArrow = document.getElementById('drawer-arrow');

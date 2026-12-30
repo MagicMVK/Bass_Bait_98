@@ -19,6 +19,11 @@
 
     window.onload = () => {
       loadGame();
+      if (typeof switchArea === 'function' && game.currentArea && game.currentArea !== 'home_lake') {
+        switchArea(game.currentArea, { force: true, silent: true, save: false, skipReset: true });
+      }
+      if (typeof updateAreaUI === 'function') updateAreaUI();
+      if (typeof updateSpecialBaitUI === 'function') updateSpecialBaitUI();
       updateEnvUI();
       applyEnvironmentImmediate();
       applyEquippedSkins();

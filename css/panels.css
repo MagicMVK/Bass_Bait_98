@@ -283,6 +283,12 @@
       letter-spacing: 0.4px;
     }
 
+    .encyc-tabs {
+      margin-top: -2px;
+      margin-bottom: 8px;
+      flex: 0 0 auto;
+    }
+
     .encyc-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
@@ -833,6 +839,31 @@
       border: 2px solid #486ec4;
       padding: 7px 8px;
       margin-bottom: 14px;
+    }
+
+    .title-area-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .title-area-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7.5px;
+      padding: 8px 4px;
+      background: #182a59;
+      border: 2px solid #5982d9;
+      color: #b7d2ff;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      white-space: nowrap;
+    }
+
+    .title-area-btn.active {
+      background: linear-gradient(180deg, #1e7c9e 0%, #104366 100%);
+      border-color: #ffe059;
+      color: #ffe059;
     }
 
     .title-menu {

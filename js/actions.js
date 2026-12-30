@@ -19,11 +19,144 @@
 
     function determinePondZone(x, z) {
       const a = Math.atan2(x, -z) * 180 / Math.PI, d = Math.hypot(x, z);
+      if (activeAreaId === 'frost_fjord') {
+        if (a < -70) return 'KELP COVE';
+        if (a < -25) return 'ICE SHELF';
+        if (a > 70) return 'FROST NARROWS';
+        if (a > 25) return 'BASALT REEF';
+        return d > 42 ? 'FJORD TRENCH' : d > 29 ? 'BASALT REEF' : 'GLACIER RUNOFF';
+      }
       if (a < -70) return 'STUMP SWAMP';
       if (a < -25) return 'LILY SHALLOWS';
       if (a > 70) return 'OLD BRIDGE';
       if (a > 25) return 'DEEP ROCKS';
       return d > 42 ? 'THE ABYSS' : d > 30 ? 'DEEP ROCKS' : 'SUNKEN TIMBER';
+    }
+
+    function toggleSpecialBait(forceState = null) {
+      if (game.phase !== 'AIM') {
+        showCallout('LINE IN WATER', 'REEL IN [X] TO CHANGE BAIT', 1100);
+        return;
+      }
+      if ((game.specialBaitStock || 0) <= 0) {
+        game.specialBaitEquipped = false;
+        showCallout('NO BUTTERED KRILL', 'BUY IN SHOP [S] (FJORD SPECIAL)', 1300);
+        updateSpecialBaitUI();
+        return;
+      }
+      game.specialBaitEquipped = forceState !== null ? Boolean(forceState) : !game.specialBaitEquipped;
+      updateSpecialBaitUI();
+      if (game.mode === 'FREE') saveGame();
+      AudioEngine.reelClick();
+      showCallout(
+        game.specialBaitEquipped ? 'BUTTERED KRILL ON!' : 'BUTTERED KRILL OFF',
+        game.specialBaitEquipped ? 'SCENTED FOR POPCORN LUMPFISH' : 'CONSERVING SPECIAL BAIT',
+        1200
+      );
+    }
+
+    function switchArea(areaId, opts = {}) {
+      if (!AREA_DEFS || !AREA_DEFS[areaId]) return false;
+      if (!opts.force && (game.phase !== 'AIM' || game.mode !== 'FREE')) {
+        showCallout('FINISH CAST / EVENT FIRST', 'SWITCH AREAS WHILE AIMING', 1250);
+        AudioEngine.reelClick();
+        return false;
+      }
+      activeAreaId = areaId;
+      game.currentArea = areaId;
+      const isFjord = areaId === 'frost_fjord';
+
+      if (typeof homeWorldGroup !== 'undefined') homeWorldGroup.visible = !isFjord;
+      if (typeof fjordWorldGroup !== 'undefined') fjordWorldGroup.visible = isFjord;
+      if (typeof rebuildLakebedGeometry === 'function') rebuildLakebedGeometry(areaId);
+      if (typeof matWater !== 'undefined') {
+        matWater.map = isFjord ? fjordWaterTex : lakeWaterTex;
+        matWater.needsUpdate = true;
+      }
+      if (typeof areaAmbientFish !== 'undefined') {
+        Object.keys(areaAmbientFish).forEach((k) => {
+          areaAmbientFish[k].forEach((f) => { f.mesh.visible = (k === areaId); f.inViewport = (k === areaId); });
+        });
+        ambientFish = areaAmbientFish[areaId] || areaAmbientFish.home_lake;
+      }
+      if (typeof areaFinderRings !== 'undefined') {
+        Object.keys(areaFinderRings).forEach((k) => {
+          areaFinderRings[k].forEach((r) => { r.visible = false; });
+        });
+        finderRings = areaFinderRings[areaId] || areaFinderRings.home_lake;
+      }
+      if (typeof syncAreaBaitTiersToRuntime === 'function') syncAreaBaitTiersToRuntime();
+      if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof updateEnvUI === 'function') updateEnvUI();
+      if (typeof updateAreaUI === 'function') updateAreaUI();
+      if (typeof applyRodVisuals === 'function') applyRodVisuals();
+      if (!opts.skipReset) resetToAim();
+      if (opts.save !== false && typeof saveGame === 'function') saveGame();
+      if (!opts.silent) {
+        AudioEngine.catchFanfare();
+        showCallout(`ARRIVED: ${AREA_DEFS[areaId].name}`, AREA_DEFS[areaId].subtitle, 1650);
+      }
+      return true;
+    }
+
+    function renderTravelModal() {
+      const list = document.getElementById('travel-list');
+      if (!list) return;
+      list.innerHTML = '';
+      const log = game.fishLog || {};
+      ['home_lake', 'frost_fjord'].forEach((id) => {
+        const def = AREA_DEFS[id];
+        const isHere = activeAreaId === id;
+        const speciesList = SPECIES_TABLE.filter((s) => s.area === id);
+        const caughtCnt = speciesList.filter((s) => log[s.id]).length;
+        const raresCnt = speciesList.filter((s) => s.rare && log[s.id]).length;
+        const areaUp = (game.areaUpgrades && game.areaUpgrades[id]) || { baitTiers: [0, 0, 0, 0], smallFryer: false };
+        const upCount = Array.isArray(areaUp.baitTiers) ? areaUp.baitTiers.reduce((a, b) => a + (b || 0), 0) : 0;
+        const card = document.createElement('div');
+        card.className = 'rod-card' + (isHere ? ' equipped' : '');
+        card.innerHTML = `
+          <div>
+            <div class="rod-info-name">${def.name}${isHere ? ' (CURRENT)' : ''}</div>
+            <div class="rod-info-stats">${def.subtitle}</div>
+            <div class="rod-info-stats" style="color:#63f5ff;">MAX DEPTH: ${def.maxDepth}m &bull; DEX: ${caughtCnt}/${speciesList.length} &bull; RARES: ${raresCnt}/3</div>
+            <div class="rod-info-stats" style="color:#d98aff;">AREA UPGRADES: ${upCount}/8 BAIT TIERS &bull; FRYER: ${areaUp.smallFryer ? 'OWNED' : 'NO'}</div>
+          </div>
+          <button class="rod-buy-btn ${isHere ? 'equipped' : ''}" data-travel-area="${id}" ${isHere ? 'disabled' : ''}>${isHere ? 'HERE' : 'TRAVEL'}</button>
+        `;
+        list.appendChild(card);
+      });
+      list.querySelectorAll('button[data-travel-area]:not(:disabled)').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.travelArea;
+          if (switchArea(target)) {
+            toggleTravelModal(false);
+          }
+        });
+      });
+    }
+
+    function toggleTravelModal(forceState = null) {
+      if (game.phase !== 'AIM' && forceState !== false) {
+        showCallout('LINE IN WATER', 'REEL IN [X] TO TRAVEL', 1100);
+        return;
+      }
+      if (game.mode !== 'FREE' && forceState !== false) {
+        showCallout('LOCKED IN EVENT', 'FINISH OR QUIT EVENT TO TRAVEL', 1150);
+        return;
+      }
+      const modal = document.getElementById('travel-modal');
+      if (!modal) return;
+      const next = forceState !== null ? forceState : !game.travelOpen;
+      if (next) {
+        if (game.shopOpen) toggleShop(false);
+        if (game.encycOpen) toggleEncyclopedia(false);
+        if (game.boardOpen && typeof toggleChallengeBoard === 'function') toggleChallengeBoard(false);
+        if (game.modeSelectOpen && typeof closeModeSelect === 'function') closeModeSelect();
+      }
+      game.travelOpen = next;
+      modal.classList.toggle('show', next);
+      if (next) renderTravelModal();
+      AudioEngine.reelClick();
     }
 
     function selectBait(index) {
@@ -74,6 +207,8 @@
       game.fishJumping = false;
       game.fishThrashing = false;
       game.ancientMonster = false;
+      game.castUsedSpecialBait = false;
+      game.suctionAnchored = false;
       game.tier2Boosted = false;
       game.tier2Transform = null;
       game.tierBoostLevel = 0;
@@ -126,6 +261,7 @@
       btnLeft.textContent = '< AIM';
       document.getElementById('btn-aim-right').textContent = 'AIM >';
       updateBaitBarUI();
+      updateSpecialBaitUI();
       updateLureHangingAtRodTip(clock.getElapsedTime());
     }
 
@@ -162,7 +298,8 @@
       game.castUsedPremium = isBaitCastPremium(bait);
       game.castBaitBoostTier = getBaitCastBoostTier(bait);
       game.castUsedTier2 = game.castBaitBoostTier >= 2;
-      game.castBaitName = getActiveBaitLabel(bait);
+      game.castUsedSpecialBait = Boolean(game.mode === 'FREE' && game.specialBaitEquipped && (game.specialBaitStock || 0) > 0);
+      game.castBaitName = game.castUsedSpecialBait ? SPECIAL_BAIT.name : getActiveBaitLabel(bait);
 
       const rod = getCurrentRod();
       const rawDist = getCastDistance(rod, game.castPower);
@@ -314,6 +451,16 @@
 
     function consumeBaitIfPremium() {
       if (game.mode !== 'FREE') return;
+      if (game.castUsedSpecialBait && (game.specialBaitStock || 0) > 0) {
+        game.specialBaitStock -= 1;
+        if (game.specialBaitStock <= 0) {
+          game.specialBaitStock = 0;
+          game.specialBaitEquipped = false;
+          showCallout('OUT OF BUTTERED KRILL', 'BUY MORE IN SHOP [S] FOR POPCORN LUMPFISH', 1500);
+        }
+        updateSpecialBaitUI();
+        saveGame();
+      }
       const bait = getCurrentBait();
       if (bait.stock > 0) {
         bait.stock -= 1;
@@ -326,7 +473,7 @@
     }
 
     function isWeakFishForSmallFryer(sp, weightKg, rod, ln, isMonster, isAncient) {
-      if (!hasSmallFryer() || isMonster || isAncient || sp.rare) return false;
+      if (!hasSmallFryer() || isMonster || isAncient || sp.rare || sp.sizeClass >= 3) return false;
       if (weightKg > (rod.maxKg || 5) * 0.45 || weightKg > (ln.maxKg || 4.5) * 0.65) return false;
       if (sp.sizeClass === 0 && rod.id >= 1) return true;
       if (sp.sizeClass === 1 && rod.dragPower / Math.max(0.4, game.power) >= 1.75 && weightKg <= (rod.maxKg || 5) * 0.30) return true;
@@ -380,7 +527,8 @@
       const weightStaminaMult = 0.72 + 0.28 * Math.pow(relWeight, 0.58);
       game.staminaScale = (sp.staminaScale || 1.0) * weightStaminaMult * (game.ancientMonster ? 1.55 : game.monster ? 1.25 : 1.0);
       game.power = sp.power * weightPowerMult * (game.ancientMonster ? 1.18 : game.monster ? 1.08 : 1.0);
-      game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 4.0) || (hk.id === 1 && game.weight > 15.0));
+      game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 4.0) || (hk.id === 1 && game.weight > 15.0) || (hk.id === 2 && game.weight > 120.0));
+      game.suctionAnchored = false;
       game.rodOverload = game.weight / (rod.maxKg || 5);
       game.lineOverload = game.weight / (ln.maxKg || 4.5);
       hooked.mesh.visible = false;
@@ -463,13 +611,14 @@
       elFightDistRow.style.display = 'flex';
     }
 
-    function snapLine(msg, tip, loseLine = false) {
+    function snapLine(msg, tip, loseLine = false, extraLostM = 0) {
       game.isHoldingAction = false;
+      game.suctionAnchored = false;
       if (game.mode === 'FREE') {
         game.streak = 0;
         if (loseLine) {
           const ln = getCurrentLine();
-          const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)));
+          const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)) + Math.max(0, extraLostM || 0));
           ln.stockM = Math.max(0, ln.stockM - lostM);
           tip = `${tip} (LOST ${lostM}m, ${Math.floor(ln.stockM)}m LEFT)`;
           updateLineUI();

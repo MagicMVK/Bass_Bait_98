@@ -10,10 +10,12 @@
         const reeling = game.isHoldingAction;
 
         game.moveTimer -= dt;
+        const bossTrait = sp.bossTrait || '';
         if (!game.fishJumping) {
-          if (game.fishStamina <= 18) { game.fightMove = 'EXHAUSTED'; game.nextMove = null; }
+          if (game.fishStamina <= 18) { game.fightMove = 'EXHAUSTED'; game.nextMove = null; game.suctionAnchored = false; }
           else if (game.moveTimer <= 0 && game.fightMove !== 'CRUISE') {
             game.fightMove = 'CRUISE';
+            game.suctionAnchored = false;
             game.moveTimer = (sp.rare ? 0.65 : 0.9) + Math.random() * 1.1 + (1 - vigor);
           } else if (game.moveTimer <= 0 && !game.nextMove) {
             const roll = Math.random();
@@ -31,14 +33,20 @@
           } else if (game.moveTimer <= 0) {
             game.fightMove = game.nextMove; game.nextMove = null;
             game.fishRunDir = game.nextDir;
-            game.moveTimer = (sp.rare ? 1.55 : 1.2) + Math.random() * 1.4;
-            if (game.fightMove === 'BREACH_JUMP') {
+            const heavyDur = (bossTrait === 'LEVIATHAN' || bossTrait === 'SLEEPER_GIANT') ? 0.8 : 0;
+            game.moveTimer = (sp.rare ? 1.55 : 1.2) + heavyDur + Math.random() * 1.4;
+            if (bossTrait === 'SUCTION_ANCHOR' && game.fightMove === 'DEEP_DIVE') {
+              game.suctionAnchored = true;
+              game.moveTimer = 3.6 + Math.random() * 1.1;
+              showCallout('SUCTION ANCHOR!', 'PRY OFF ROCKS WITH [W]!', 1200);
+            } else if (game.fightMove === 'BREACH_JUMP') {
               game.fishJumping = true; game.jumpTimer = 0; game.splashPulse = 1;
               spawnSplashBurst(game.fishPos, 11); AudioEngine.splash();
             }
           }
         }
         const move = game.fightMove;
+        const isSuction = Boolean(bossTrait === 'SUCTION_ANCHOR' && game.suctionAnchored);
         game.fishThrashing = move !== 'CRUISE' && move !== 'EXHAUSTED';
         const needsSide = move === 'POWER_RUN' || move === 'HEAD_SHAKE';
         const side = needsSide ? -game.fishRunDir : 0;
@@ -65,10 +73,13 @@
         }
 
         const pull = { CRUISE: 26, POWER_RUN: 68, DEEP_DIVE: 62, HEAD_SHAKE: 52 + Math.sin(t * 13) * (14 / hk.holdBonus), BREACH_JUMP: 38, EXHAUSTED: 14 }[move];
+        const bossPullMult = bossTrait === 'LEVIATHAN' ? 1.22 : (bossTrait === 'SLEEPER_GIANT' ? 1.12 : 1.0);
+        const isFraying = Boolean(bossTrait === 'FRAY_BRUISER' && move === 'HEAD_SHAKE' && (ln.maxKg || 4.5) < 90);
+        const bossExtraLoad = (isSuction && reeling ? 22 : 0) + (isFraying ? 18 : 0);
         const lightHookSpike = (game.lightHookPenalty && (move === 'POWER_RUN' || move === 'HEAD_SHAKE')) ? 1.35 : 1.0;
         const overloadMult = over > 0 ? (1 + over * 1.15) : 1.0;
         const fishPullDamp = overpower > 0 ? Math.max(0.35, 1 - overpower * 0.34) : 1.0;
-        const rawLoad = pull * game.power * vigor * lightHookSpike * fishPullDamp * overloadMult + (reeling ? 34 : 0);
+        const rawLoad = pull * game.power * bossPullMult * vigor * lightHookSpike * fishPullDamp * overloadMult + bossExtraLoad + (reeling ? 34 : 0);
         const load = Math.max(
           reeling ? 28 : 0,
           rawLoad * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.34 + 0.66 * rod.tensionDamp)
@@ -77,12 +88,14 @@
         const sweet = game.tension >= 42 && game.tension <= 84;
 
         const runMult = sp.rare ? 1.45 : (game.monster ? 1.25 : 1.0);
-        let gain = reeling
-          ? { CRUISE: 1.85, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.60 * runMult, HEAD_SHAKE: 0.22, BREACH_JUMP: 0, EXHAUSTED: 3.60 }[move]
-          : { CRUISE: -0.18, POWER_RUN: -2.65 * runMult, DEEP_DIVE: -1.55 * runMult, HEAD_SHAKE: -0.35, BREACH_JUMP: 0, EXHAUSTED: 0 }[move];
+        let gain = isSuction
+          ? (reeling ? 0.05 : -0.15)
+          : (reeling
+            ? { CRUISE: 1.85, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.60 * runMult, HEAD_SHAKE: 0.22, BREACH_JUMP: 0, EXHAUSTED: 3.60 }[move]
+            : { CRUISE: -0.18, POWER_RUN: -2.65 * runMult, DEEP_DIVE: -1.55 * runMult, HEAD_SHAKE: -0.35, BREACH_JUMP: 0, EXHAUSTED: 0 }[move]);
 
         let overrodeMove = false;
-        if (reeling && isOverpowering && (move === 'POWER_RUN' || move === 'DEEP_DIVE' || move === 'HEAD_SHAKE')) {
+        if (!isSuction && reeling && isOverpowering && (move === 'POWER_RUN' || move === 'DEEP_DIVE' || move === 'HEAD_SHAKE')) {
           gain = (move === 'HEAD_SHAKE' ? 1.35 : 1.15) * (0.85 + Math.min(0.75, overpower * 0.32));
           overrodeMove = true;
         }
@@ -120,7 +133,11 @@
         const jumpGrace = Math.max(0.55, Math.min(1.85, 0.75 + rodAdequacy * 0.65));
         const slackLimit = 2.0 * hk.holdBonus * (game.lightHookPenalty ? 0.85 : 1.0);
 
-        game.strain = game.tension >= 93 ? game.strain + dt : Math.max(0, game.strain - dt);
+        const strainGainMult = ((bossTrait === 'LEVIATHAN' || bossTrait === 'SLEEPER_GIANT') && over > 0) ? 1.5 : 1.0;
+        game.strain = game.tension >= 93 ? game.strain + dt * strainGainMult : Math.max(0, game.strain - dt);
+        if (isFraying) {
+          game.strain += dt * (GEAR[2].owned ? 0.35 : 0.70);
+        }
         game.slack = game.tension < 17 ? game.slack + dt : Math.max(0, game.slack - dt * 2);
         game.jumpStrain = (game.fishJumping && reeling) ? game.jumpStrain + dt : Math.max(0, game.jumpStrain - dt * 1.5);
         if (game.strain > 0) game.screenShake = 0.05;
@@ -130,7 +147,10 @@
           if (game.reelClickCooldown <= 0) { AudioEngine.reelClick(); game.reelClickCooldown = game.tension > 82 ? 0.055 : 0.11; }
         }
 
-        const [text, bg] = game.strain > 0 ? ['LINE STRAINING!', '#c01818']
+        const [text, bg] = isSuction ? ['ROCK ANCHOR! PRY [W]!', '#cc7a00']
+          : isFraying ? ['FANGS FRAYING LINE!', '#b81238']
+          : (bossTrait === 'LEVIATHAN' && move === 'POWER_RUN') ? ['LEVIATHAN DRAG!!', '#8a0e0e']
+          : game.strain > 0 ? ['LINE STRAINING!', '#c01818']
           : game.slack > 0.35 ? ['SLACK LINE! REEL!', '#c01818']
           : overload > 1.35 ? (lineIsWeakest ? ['LINE OVERLOADED!', '#b01818'] : ['ROD OVERLOADED!', '#b01818'])
           : (isOverpowering && move !== 'BREACH_JUMP' && move !== 'EXHAUSTED') ? ['OVERPOWERING! REEL!', '#1c7a42']
@@ -142,10 +162,11 @@
         elFightMoveBadge.style.background = bg;
 
         const baseAngle = Math.atan2(game.lurePos.x, -game.lurePos.z);
-        const lateralSpeed =
+        const lateralBase =
           game.fightMove === 'POWER_RUN' ? 0.3 :
           game.fightMove === 'HEAD_SHAKE' ? 0.06 :
           game.fightMove === 'EXHAUSTED' ? 0.08 : 0.18;
+        const lateralSpeed = lateralBase * ((bossTrait === 'LEVIATHAN' || bossTrait === 'SLEEPER_GIANT') ? 0.55 : (isSuction ? 0.15 : 1.0));
         const nextAngle = Math.max(-2.05, Math.min(2.05, baseAngle + game.fishRunDir * lateralSpeed * dt));
 
         const targetX = Math.sin(nextAngle) * game.fishDistance;
@@ -230,12 +251,12 @@
         if (elBtnLift) {
           const onCd = game.liftCd > 0;
           const fatigued = game.liftFatigue >= 0.75;
-          const ideal = !onCd && !fatigued && (move === 'DEEP_DIVE' || move === 'EXHAUSTED' || game.slack > 0.2 || game.tension < 25);
+          const ideal = !onCd && !fatigued && (isSuction || move === 'DEEP_DIVE' || move === 'EXHAUSTED' || game.slack > 0.2 || game.tension < 25);
           elBtnLift.classList.toggle('lift-cd', onCd || fatigued);
           elBtnLift.classList.toggle('lift-ready', ideal);
           elBtnLift.textContent = onCd
             ? 'WAIT...'
-            : (fatigued ? 'TIRED [W]' : (move === 'DEEP_DIVE' ? 'PRY UP! [W]' : (ideal ? 'LIFT! [W]' : 'LIFT [W]')));
+            : (isSuction ? 'PRY ROCK! [W]' : (fatigued ? 'TIRED [W]' : (move === 'DEEP_DIVE' ? 'PRY UP! [W]' : (ideal ? 'LIFT! [W]' : 'LIFT [W]'))));
         }
 
         if (ps1State.fightCamPref === 'AUTO') {
@@ -264,7 +285,9 @@
         if (game.fishDistance >= ln.stockM) {
           snapLine('SPOOL EMPTIED!', `RAN OUT OF ${ln.short} — LINE BROKE!`, true);
         } else if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
-          if (lineIsWeakest && lineOverload > 1.0) {
+          if (isFraying) {
+            snapLine('LINE FRAYED!', `${sp.name} CHEWED THROUGH ${ln.short}!`, true, 15);
+          } else if (lineIsWeakest && lineOverload > 1.0) {
             snapLine('LINE TOO WEAK!', `${formatWeightKg(game.weight)} SNAPPED ${ln.short} (${ln.maxKg}kg MAX)`, true);
           } else if (rodOverload > 1.0) {
             snapLine('ROD OVERLOADED!', `${formatWeightKg(game.weight)} TOO HEAVY FOR ${rod.short} (${rod.maxKg}kg MAX)`, true);

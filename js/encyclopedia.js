@@ -16,14 +16,20 @@
       return 'S';
     }
 
+    let activeEncycArea = 'home_lake';
+
     function renderEncyclopedia() {
       if (!elEncycGrid) return;
       const log = (game.fishLog && typeof game.fishLog === 'object') ? game.fishLog : {};
+      const list = activeEncycArea === 'ALL'
+        ? SPECIES_TABLE
+        : SPECIES_TABLE.filter((sp) => sp.area === activeEncycArea);
+
       let caughtSpecies = 0;
       let caughtRares = 0;
       let caughtAncients = 0;
 
-      SPECIES_TABLE.forEach((sp) => {
+      list.forEach((sp) => {
         const rec = log[sp.id];
         if (rec) {
           caughtSpecies += 1;
@@ -32,12 +38,20 @@
         }
       });
 
-      const totalRares = SPECIES_TABLE.filter((sp) => sp.rare).length;
-      elEncycProgress.textContent = `${caughtSpecies} / ${SPECIES_TABLE.length} CAUGHT`;
-      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • CATCHES: ${game.caughtCount}`;
+      const totalRares = list.filter((sp) => sp.rare).length;
+      elEncycProgress.textContent = `${caughtSpecies} / ${list.length} CAUGHT`;
+      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • TOTAL CATCHES: ${game.caughtCount}`;
+
+      const tabsEl = document.getElementById('encyc-tabs');
+      if (tabsEl) {
+        tabsEl.querySelectorAll('.board-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.area === activeEncycArea);
+        });
+      }
+
       elEncycGrid.innerHTML = '';
 
-      SPECIES_TABLE.forEach((sp) => {
+      list.forEach((sp) => {
         const rec = log[sp.id];
         const caught = Boolean(rec);
         const texSrc = (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[sp.id]) ? FISH_TEX_DATA[sp.id].src : '';
@@ -52,6 +66,7 @@
           const b = BAIT_TYPES[bid];
           return b ? (b.stock > 0 || sp.picky ? b.premName : b.freeName) : '';
         }).filter(Boolean);
+        const specialNote = sp.requiresSpecialBait ? ' • ★ BUTTERED KRILL + SUCTION-BRAID' : '';
 
         const card = document.createElement('div');
         card.className = 'encyc-card' + (caught ? ' caught' : ' uncaught') + (sp.rare ? ' rare' : '');
@@ -75,13 +90,13 @@
               <span>LEN: <b>${Number(rec.bestLength).toFixed(1)}cm</b></span>
               <span>CNT: <b>${rec.count}</b></span>
             </div>
-            <div class="encyc-clue">FAV: ${favNames.join(' / ')} &bull; HOOK: ${hookLbl} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
+            <div class="encyc-clue">FAV: ${favNames.join(' / ')} &bull; HOOK: ${hookLbl} &bull; WR: ${formatWeightKg(sp.wrKg)}${specialNote}</div>
             ${envInfo ? `<div class="encyc-clue">PEAK: ${envInfo.peakTip}${statusTxt}</div>` : ''}
             <div class="encyc-tech">TECH: ${beh.techTip}</div>
             <button class="encyc-3d-btn" data-view-3d="${sp.id}">3D VIEW</button>
           `;
         } else {
-          const baitClue = sp.picky ? 'PREM BAIT' : 'ANY BAIT';
+          const baitClue = sp.requiresSpecialBait ? 'SPECIAL BAIT + LINE' : (sp.picky ? 'PREM BAIT' : 'ANY BAIT');
           const hookClue = sp.minHook > 0 ? `HOOK: ${hookLbl}` : `${hookLbl} HOOK`;
           card.innerHTML = `
             ${sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : ''}
@@ -116,12 +131,27 @@
         if (game.boardOpen && typeof toggleChallengeBoard === 'function') {
           toggleChallengeBoard(false);
         }
+        if (game.travelOpen && typeof toggleTravelModal === 'function') {
+          toggleTravelModal(false);
+        }
         if (game.modeSelectOpen && typeof closeModeSelect === 'function') {
           closeModeSelect();
         }
+        activeEncycArea = activeAreaId || 'home_lake';
       }
       game.encycOpen = next;
       elEncycModal.classList.toggle('show', game.encycOpen);
       if (game.encycOpen) renderEncyclopedia();
       AudioEngine.reelClick();
+    }
+
+    const encycTabsEl = document.getElementById('encyc-tabs');
+    if (encycTabsEl) {
+      encycTabsEl.querySelectorAll('.board-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeEncycArea = btn.dataset.area || 'home_lake';
+          renderEncyclopedia();
+          AudioEngine.reelClick();
+        });
+      });
     }

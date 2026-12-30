@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=4.4" />
-  <link rel="stylesheet" href="css/panels.css?v=4.4" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=4.4" />
+  <link rel="stylesheet" href="css/base-hud.css?v=4.5" />
+  <link rel="stylesheet" href="css/panels.css?v=4.5" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=4.5" />
 </head>
 <body>
   <div id="game-wrap">
@@ -49,6 +49,7 @@
       <button class="bait-btn" data-bait="2"><span id="bait-lbl-2">3. TIN SPOON</span><span class="bait-tag" id="bait-cnt-2">&infin;</span></button>
       <button class="bait-btn" data-bait="3"><span id="bait-lbl-3">4. RUSTY JIG</span><span class="bait-tag" id="bait-cnt-3">&infin;</span></button>
     </nav>
+    <button class="special-bait-btn" id="btn-special-bait" style="display:none;"><span id="special-bait-lbl">&#9734; KRILL: OFF</span><span class="bait-tag" id="special-bait-cnt">x0</span></button>
   </div>
 
   <!-- Tournament / Time Attack Live HUD Banner -->
@@ -91,6 +92,7 @@
         <button class="env-wait-btn" id="btn-pass-time">WAIT +4H [T]</button>
         <button class="env-mode-btn" id="btn-open-modes">MODES [M]</button>
       </div>
+      <button class="env-travel-btn" id="btn-travel">MAP: LAKE [V]</button>
     </section>
 
     <aside class="ps1-drawer" id="ps1-drawer">
@@ -176,7 +178,7 @@
   </div>
 
   <!-- Controls Hint -->
-  <div class="hint-strip">[A/D] Aim/Speed/Pull &bull; [SPACE] Cast/Reel &bull; [W] Jerk/Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [T] Wait &bull; [E] Log &bull; [C] Board &bull; [S] Shop &bull; [M] Modes</div>
+  <div class="hint-strip">[A/D] Aim/Speed/Pull &bull; [SPACE] Cast/Reel &bull; [W] Jerk/Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [V] Travel &bull; [T] Wait &bull; [E] Log &bull; [C] Board &bull; [S] Shop &bull; [M] Modes</div>
 
   <!-- Bottom Arcade Controls -->
   <div class="controls-bar" id="controls-bar">
@@ -216,6 +218,16 @@
     <button class="shop-close-btn" id="btn-close-shop">BACK TO LAKE [S / ESC]</button>
   </div>
 
+  <!-- Travel / Map Modal -->
+  <div class="shop-modal" id="travel-modal">
+    <div class="shop-header">
+      <div class="shop-title">TRAVEL MAP</div>
+    </div>
+    <div class="mode-note">Bait Tier upgrades &amp; Small Fryer are per-area! Rods, Hooks, Lines, Skins &amp; Cash travel with you.</div>
+    <div class="shop-list" id="travel-list"></div>
+    <button class="shop-close-btn" id="btn-close-travel">CLOSE MAP [V / ESC]</button>
+  </div>
+
   <!-- Fish Encyclopedia Modal -->
   <div class="encyc-modal" id="encyc-modal">
     <div class="shop-header">
@@ -223,6 +235,11 @@
       <div class="encyc-progress" id="encyc-progress">0 / 15 CAUGHT</div>
     </div>
     <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; ABYSSALS: 0 &bull; CATCHES: 0</div>
+    <div class="board-tabs encyc-tabs" id="encyc-tabs">
+      <button class="board-tab active" data-area="home_lake">HOME LAKE</button>
+      <button class="board-tab" data-area="frost_fjord">FROST FJORD</button>
+      <button class="board-tab" data-area="ALL">ALL</button>
+    </div>
     <div class="encyc-grid" id="encyc-grid"></div>
     <button class="shop-close-btn" id="btn-close-log">BACK TO LAKE [E / ESC]</button>
   </div>
@@ -232,7 +249,7 @@
     <div class="shop-header">
       <div class="shop-title">BOUNTY BOARD</div>
       <div class="shop-currencies">
-        <span class="encyc-progress" id="board-progress">0 / 53 DONE</span>
+        <span class="encyc-progress" id="board-progress">0 / 70 DONE</span>
         <span class="shop-ich" id="board-ichtyum">0 ICH</span>
       </div>
     </div>
@@ -259,8 +276,12 @@
       <div class="title-stats">
         <span id="title-cash" style="color:#5eff82;">$50</span>
         <span id="title-ichtyum" style="color:#d98aff;">0 ICH</span>
-        <span id="title-dex" style="color:#63f5ff;">0 / 15 SPECIES</span>
+        <span id="title-dex" style="color:#63f5ff;">0 / 30 SPECIES</span>
         <span id="title-streak" style="color:#ffe059;">BEST x0</span>
+      </div>
+      <div class="title-area-row">
+        <button class="title-area-btn active" id="btn-area-lake">HOME LAKE (0/15)</button>
+        <button class="title-area-btn" id="btn-area-fjord">FROST FJORD (0/15)</button>
       </div>
       <div class="title-menu">
         <button class="title-btn title-btn-primary" id="btn-title-free">FREE FISH</button>
@@ -324,31 +345,32 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=4.4"></script>
-  <script src="js/textures.js?v=4.4"></script>
-  <script src="js/materials.js?v=4.4"></script>
-  <script src="js/scene.js?v=4.4"></script>
-  <script src="js/terrain.js?v=4.4"></script>
-  <script src="js/scenery.js?v=4.4"></script>
-  <script src="js/angler.js?v=4.4"></script>
-  <script src="js/tackle.js?v=4.4"></script>
-  <script src="js/effects.js?v=4.4"></script>
-  <script src="js/fish-textures.js?v=4.4"></script>
-  <script src="js/fish.js?v=4.4"></script>
-  <script src="js/state.js?v=4.4"></script>
-  <script src="js/save.js?v=4.4"></script>
-  <script src="js/shop.js?v=4.4"></script>
-  <script src="js/encyclopedia.js?v=4.4"></script>
-  <script src="js/challenges.js?v=4.4"></script>
-  <script src="js/modes.js?v=4.4"></script>
-  <script src="js/trophy.js?v=4.4"></script>
-  <script src="js/actions.js?v=4.4"></script>
-  <script src="js/input.js?v=4.4"></script>
-  <script src="js/loop-world.js?v=4.4"></script>
-  <script src="js/loop-phases.js?v=4.4"></script>
-  <script src="js/loop-fight.js?v=4.4"></script>
-  <script src="js/loop-fish.js?v=4.4"></script>
-  <script src="js/loop-camera.js?v=4.4"></script>
-  <script src="js/main.js?v=4.4"></script>
+  <script src="js/audio.js?v=4.5"></script>
+  <script src="js/textures.js?v=4.5"></script>
+  <script src="js/materials.js?v=4.5"></script>
+  <script src="js/scene.js?v=4.5"></script>
+  <script src="js/terrain.js?v=4.5"></script>
+  <script src="js/scenery.js?v=4.5"></script>
+  <script src="js/angler.js?v=4.5"></script>
+  <script src="js/tackle.js?v=4.5"></script>
+  <script src="js/effects.js?v=4.5"></script>
+  <script src="js/fish-textures.js?v=4.5"></script>
+  <script src="js/fjord-textures.js?v=4.5"></script>
+  <script src="js/fish.js?v=4.5"></script>
+  <script src="js/state.js?v=4.5"></script>
+  <script src="js/save.js?v=4.5"></script>
+  <script src="js/shop.js?v=4.5"></script>
+  <script src="js/encyclopedia.js?v=4.5"></script>
+  <script src="js/challenges.js?v=4.5"></script>
+  <script src="js/modes.js?v=4.5"></script>
+  <script src="js/trophy.js?v=4.5"></script>
+  <script src="js/actions.js?v=4.5"></script>
+  <script src="js/input.js?v=4.5"></script>
+  <script src="js/loop-world.js?v=4.5"></script>
+  <script src="js/loop-phases.js?v=4.5"></script>
+  <script src="js/loop-fight.js?v=4.5"></script>
+  <script src="js/loop-fish.js?v=4.5"></script>
+  <script src="js/loop-camera.js?v=4.5"></script>
+  <script src="js/main.js?v=4.5"></script>
 </body>
 </html>

@@ -44,9 +44,11 @@
         anglerGroup.rotation.y = -aimDirAngle;
         if (game.fightCamSubmerged) {
           isCamUnderwater = true;
+          const fishLenWorld = (LOOKS[game.activeSpecies.id] ? LOOKS[game.activeSpecies.id][4] : 1.8) * fighterFishGroup.scale.x;
+          const fightCamDist = Math.max(3.6, 2.2 + fishLenWorld * 0.48);
           const sideAngle = Math.atan2(game.fishPos.x, -game.fishPos.z) + 0.65;
-          const camX = game.fishPos.x + Math.sin(sideAngle) * 3.6;
-          const camZ = game.fishPos.z - Math.cos(sideAngle) * 3.6;
+          const camX = game.fishPos.x + Math.sin(sideAngle) * fightCamDist;
+          const camZ = game.fishPos.z - Math.cos(sideAngle) * fightCamDist;
           const camBedY = getLakebedY(camX, camZ);
           camPosTarget.set(
             camX,

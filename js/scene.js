@@ -105,6 +105,66 @@
         ctx.fillRect(10, 18, 3, 3);
       })
     };
+    const FJORD_SKY_TEXTURES = {
+      DAWN: makePixelTexture(16, 64, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0.0, '#202e54');
+        g.addColorStop(0.42, '#5c6e9e');
+        g.addColorStop(0.75, '#b8a8c9');
+        g.addColorStop(1.0, '#e6edf7');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fff5ea';
+        ctx.fillRect(5, 42, 4, 3);
+      }),
+      DAY: makePixelTexture(16, 64, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0.0, '#1e4a7a');
+        g.addColorStop(0.48, '#5a8eb8');
+        g.addColorStop(0.82, '#a8cce3');
+        g.addColorStop(1.0, '#e2f0f8');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f2fbff';
+        ctx.fillRect(6, 24, 3, 3);
+      }),
+      DUSK: makePixelTexture(16, 64, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0.0, '#101833');
+        g.addColorStop(0.40, '#294866');
+        g.addColorStop(0.72, '#596e94');
+        g.addColorStop(1.0, '#a8bfd4');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#d9f2ff';
+        ctx.fillRect(4, 38, 4, 3);
+      }),
+      NIGHT: makePixelTexture(32, 64, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0.0, '#040914');
+        g.addColorStop(0.50, '#081b2e');
+        g.addColorStop(1.0, '#102a3d');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Shimmering PS1 Aurora Borealis curtains
+        for (let x = 0; x < w; x++) {
+          const wave = Math.sin(x * 0.42) * 3.5 + Math.cos(x * 0.25) * 2.5;
+          const y0 = Math.round(14 + wave);
+          const col = (x % 3 === 0) ? 'rgba(66, 255, 168, 0.55)' : (x % 3 === 1 ? 'rgba(84, 224, 255, 0.42)' : 'rgba(164, 108, 255, 0.34)');
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y0, 1, 14);
+          ctx.fillStyle = 'rgba(180, 255, 228, 0.30)';
+          ctx.fillRect(x, y0 + 8, 1, 5);
+        }
+        ctx.fillStyle = '#eef6ff';
+        [[3, 6], [11, 10], [19, 5], [27, 11], [7, 28], [15, 32], [23, 27], [29, 20]].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 1, 1));
+      })
+    };
+    function getAreaSkyTexture(period) {
+      return activeAreaId === 'frost_fjord'
+        ? (FJORD_SKY_TEXTURES[period] || FJORD_SKY_TEXTURES.DUSK)
+        : (ENV_SKY_TEXTURES[period] || ENV_SKY_TEXTURES.DUSK);
+    }
     const skyTex = ENV_SKY_TEXTURES.DUSK;
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, color: 0xffffff, side: THREE.BackSide, fog: false });
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(210, 14, 10), skyMat);
