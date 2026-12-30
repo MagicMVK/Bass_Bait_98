@@ -57,26 +57,36 @@
       if (game.phase !== 'FIGHT' || game.liftT > -0.45) return;
       game.liftT = 0.40;
       const rod = getCurrentRod();
-      const pullResist = (game.activeSpecies.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1;
+      const sp = game.activeSpecies;
+      const rodDrag = rod.dragPower || 0.85;
+      const effFishPower = game.power * (game.ancientMonster ? 1.30 : game.monster ? 1.15 : 1.0) * (sp.rare ? 1.25 : 1.0);
+      const overpower = Math.max(0, rodDrag / Math.max(0.4, effFishPower) - 1.15);
+      const opPullMult = 1 + Math.min(1.5, overpower * 0.6);
+      const pullResist = (game.fightMove === 'EXHAUSTED')
+        ? 1
+        : ((sp.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1);
       const denom = Math.max(0.35, game.power * game.power * (game.staminaScale || 1));
 
       if (game.fightMove === 'DEEP_DIVE') {
         game.liftPull = 1.45;
-        game.fishDistance = Math.max(0, game.fishDistance - 1.25 * rod.reelMult * pullResist);
+        game.fishDistance = Math.max(0, game.fishDistance - 1.25 * rod.reelMult * pullResist * opPullMult);
         game.fishStamina = Math.max(0, game.fishStamina - (7.5 * rod.staminaMult) / denom);
         game.tension = Math.min(86, game.tension + 10);
         game.moveTimer *= 0.5;
         AudioEngine.castWhoosh();
         showCallout('PRIED UP!', 'BROKE THE DIVE!', 900);
-      } else if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED' || game.tension < 25) {
+      } else if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED' || game.tension < 25 || (overpower >= 0.85 && (game.fightMove === 'POWER_RUN' || game.fightMove === 'HEAD_SHAKE'))) {
         const wasSlack = game.tension < 25;
+        const basePull = game.fightMove === 'EXHAUSTED' ? 3.0 : 1.75;
         game.liftPull = 1.1;
-        game.fishDistance = Math.max(0, game.fishDistance - 1.75 * rod.reelMult * pullResist);
+        game.fishDistance = Math.max(0, game.fishDistance - basePull * rod.reelMult * pullResist * opPullMult);
         game.fishStamina = Math.max(0, game.fishStamina - (6.5 * rod.staminaMult) / denom);
         game.tension = Math.max(46, Math.min(86, game.tension + 15));
         game.slack = 0;
         AudioEngine.castWhoosh();
-        showCallout(wasSlack ? 'SLACK RECOVERED!' : 'ROD PUMP!', wasSlack ? 'LINE BACK ON PRESSURE' : 'PULLED CLOSER!', 800);
+        const title = wasSlack ? 'SLACK RECOVERED!' : (game.fightMove === 'EXHAUSTED' ? 'HEAVY PUMP!' : (overpower >= 0.85 ? 'OVERPOWER PUMP!' : 'ROD PUMP!'));
+        const sub = wasSlack ? 'LINE BACK ON PRESSURE' : 'PULLED CLOSER!';
+        showCallout(title, sub, 800);
       } else {
         game.tension = Math.min(100, game.tension + 24);
         AudioEngine.reelClick();

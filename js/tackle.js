@@ -1,11 +1,11 @@
     // --- 6 Rods, 3 Hook Sizes, 4 Consumable Baits (with Free Fallbacks) & 3 Gear Items ---
     const ROD_TYPES = [
-      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Light Line' },
-      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,  owned: false, castMult: 1.28, reelMult: 1.22, tensionDamp: 0.86, staminaMult: 1.25, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | +22% Reel | -14% Tension' },
-      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,  owned: false, castMult: 1.56, reelMult: 1.45, tensionDamp: 0.74, staminaMult: 1.52, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | +45% Reel | -26% Tension' },
-      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250, owned: false, castMult: 1.88, reelMult: 1.72, tensionDamp: 0.60, staminaMult: 1.88, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | +72% Reel | Trophy Drag' },
-      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800, owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.52, staminaMult: 2.25, color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Reaches the Abyss' },
-      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500, owned: false, castMult: 2.40, reelMult: 2.40, tensionDamp: 0.42, staminaMult: 2.85, color: 0xffc21e, lengthScale: 1.36, desc: 'Built for monsters & Old Moss' }
+      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.05, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Light Drag' },
+      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,  owned: false, castMult: 1.28, reelMult: 1.30, tensionDamp: 0.85, staminaMult: 1.28, dragPower: 1.20, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Overpowers Panfish' },
+      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,  owned: false, castMult: 1.56, reelMult: 1.60, tensionDamp: 0.72, staminaMult: 1.60, dragPower: 1.60, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | Overpowers Light Fish' },
+      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250, owned: false, castMult: 1.88, reelMult: 1.95, tensionDamp: 0.58, staminaMult: 2.00, dragPower: 2.10, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | Heavy Drag / Overpowers Mid' },
+      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800, owned: false, castMult: 2.15, reelMult: 2.30, tensionDamp: 0.48, staminaMult: 2.45, dragPower: 2.70, color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Abyss Drag / Crushes Small' },
+      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500, owned: false, castMult: 2.40, reelMult: 2.75, tensionDamp: 0.38, staminaMult: 3.10, dragPower: 3.50, color: 0xffc21e, lengthScale: 1.36, desc: 'Max Drag | Hauls Small, Built for Old Moss' }
     ];
 
     const HOOK_TYPES = [
