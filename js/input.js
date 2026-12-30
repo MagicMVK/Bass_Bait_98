@@ -32,6 +32,7 @@
       if (!['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase)) return;
       game.isHoldingAction = false;
       game.streak = 0;
+      saveGame();
       AudioEngine.snap();
       showCallout('BAILED OUT', 'LINE REELED IN', 900);
       resetToAim();
@@ -210,4 +211,26 @@
       AudioEngine.setBgmEnabled(next);
       e.target.textContent = next ? 'BGM: ON (CHILL)' : 'BGM: OFF';
       e.target.classList.toggle('active-sound', next);
+    });
+
+    const btnResetSave = document.getElementById('btn-reset-save');
+    let resetConfirmTimer = null;
+    btnResetSave.addEventListener('click', () => {
+      if (btnResetSave.classList.contains('confirming')) {
+        if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = null;
+        btnResetSave.textContent = 'RESET SAVE';
+        btnResetSave.classList.remove('confirming');
+        resetSave();
+      } else {
+        btnResetSave.textContent = 'CONFIRM RESET?';
+        btnResetSave.classList.add('confirming');
+        AudioEngine.reelClick();
+        if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(() => {
+          resetConfirmTimer = null;
+          btnResetSave.textContent = 'RESET SAVE';
+          btnResetSave.classList.remove('confirming');
+        }, 4000);
+      }
     });

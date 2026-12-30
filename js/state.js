@@ -61,7 +61,9 @@
       screenShake: 0,
       strikeZoom: 0,
 
-      caughtCount: 0
+      caughtCount: 0,
+      fishLog: {},
+      unlocks: {}
     };
 
     const elHudCash = document.getElementById('hud-cash');
@@ -140,6 +142,7 @@
       const next = owned[(curIdx + 1) % owned.length];
       game.equippedHook = next.id;
       updateHookUI();
+      if (typeof saveGame === 'function') saveGame();
       AudioEngine.reelClick();
       showCallout(`HOOK: ${next.name}`, next.desc, 1100);
     }
