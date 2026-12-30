@@ -4,6 +4,11 @@
     const lureCamDir = new THREE.Vector2(0, -1);
     let lureCamDirInit = false;
     let lureCamSide = 1;
+    const camFrustum = new THREE.Frustum();
+    const projScreenMatrix = new THREE.Matrix4();
+    const tmpCullSphere = new THREE.Sphere();
+    const catchQuatTmp = new THREE.Quaternion();
+    const catchYAxisTmp = new THREE.Vector3(0, 1, 0);
 
     function updateCameraAndRender(dt, t) {
       // 6. Wide-Angle Camera Positioning (Orbits around anglerGroup.position) & Strike Zoom
@@ -274,7 +279,8 @@
         const m = fighterFishGroup, len = LOOKS[game.activeSpecies.id][4] * 1.25;
         m.scale.setScalar(Math.min(3.6, 4.6 * camera.aspect) * (game.ancientMonster ? 1.22 : game.monster ? 1.15 : 1) / len);
         m.position.set(0, 1.25, -6).applyQuaternion(camera.quaternion).add(camera.position);
-        m.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + Math.sin(t * 0.9) * 0.5));
+        catchQuatTmp.setFromAxisAngle(catchYAxisTmp, Math.PI / 2 + Math.sin(t * 0.9) * 0.5);
+        m.quaternion.copy(camera.quaternion).multiply(catchQuatTmp);
         m.userData.tailPivot.rotation.y = Math.sin(t * 6) * 0.3;
       }
       const under = camera.position.y < 0 ? 1 : 0;
@@ -282,6 +288,29 @@
       gteUniforms.uUnder.value = under;
       silt.visible = !!under;
       silt.position.set(camera.position.x + Math.sin(t * 0.3), Math.min(-3.1, camera.position.y) + Math.sin(t * 0.5) * 0.3, camera.position.z);
+
+      // Frustum + fog-distance culling for ambientFish (skips WebGL draw & onBeforeRender vertex flex off-screen)
+      camera.updateMatrixWorld();
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      camFrustum.setFromProjectionMatrix(projScreenMatrix);
+      const maxVisDistSq = isCamUnderwater ? (34 * 34) : (95 * 95);
+      const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+      for (let i = 0; i < ambientFish.length; i++) {
+        const f = ambientFish[i];
+        if (game.phase === 'FIGHT' && f === game.hooker) {
+          f.mesh.visible = false;
+          f.inViewport = false;
+          continue;
+        }
+        const fp = f.mesh.position;
+        const dx = fp.x - cx, dy = fp.y - cy, dz = fp.z - cz;
+        const inDist = (dx * dx + dy * dy + dz * dz) <= maxVisDistSq;
+        const inView = inDist && camFrustum.intersectsSphere(tmpCullSphere.set(fp, f.cullRadius || 2.0));
+        f.mesh.visible = inView;
+        f.inViewport = inView;
+      }
+
       document.getElementById('btn-bail').style.display = ['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase) ? '' : 'none';
       document.getElementById('btn-lift').style.display = (game.phase === 'FIGHT' || game.phase === 'WAITING') ? '' : 'none';
       document.getElementById('btn-aim-right').style.display = (game.phase === 'WAITING' || game.phase === 'BITE') ? 'none' : '';

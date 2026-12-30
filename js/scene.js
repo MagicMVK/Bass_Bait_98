@@ -144,7 +144,7 @@
     scene.add(rainSystem);
 
     // --- Translucent Shimmering Lake Surface (y = 0) ---
-    const waterGeo = new THREE.PlaneGeometry(320, 320, 52, 52);
+    const waterGeo = new THREE.PlaneGeometry(320, 320, 32, 32);
     waterGeo.rotateX(-Math.PI / 2);
     waterGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
     const waterBaseY = new Float32Array(waterGeo.attributes.position.count);

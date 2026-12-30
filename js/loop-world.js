@@ -30,9 +30,14 @@
     const envCloudColTmp = new THREE.Color();
     const envSkyTintTmp = new THREE.Color();
     const envSunPosTmp = new THREE.Vector3();
+    const envFlashColTmp = new THREE.Color(0xdde8ff);
+    const envWhiteColTmp = new THREE.Color(0xffffff);
+    const rainRipplePosTmp = new THREE.Vector3();
+    const rainRippleVelTmp = new THREE.Vector3();
     let lastAppliedPeriod = 'DUSK';
     let lastClockBucket = -1;
     let rainRippleTimer = 0;
+    let waterWaveAccum = 0.034;
 
     function applyEnvironment(dt, instant = false) {
       const period = getCurrentTimePeriod();
@@ -81,8 +86,8 @@
       envCloudColTmp.setHex(pal.cloudCol).multiplyScalar(Math.max(0.45, fogDim));
       envSkyTintTmp.setHex(skyTint);
       if (flash > 0) {
-        envSFogTmp.lerp(new THREE.Color(0xdde8ff), flash * 0.65);
-        envSkyTintTmp.lerp(new THREE.Color(0xffffff), flash);
+        envSFogTmp.lerp(envFlashColTmp, flash * 0.65);
+        envSkyTintTmp.lerp(envWhiteColTmp, flash);
       }
       envSunPosTmp.set(pal.sunPos[0], pal.sunPos[1], pal.sunPos[2]);
 
@@ -107,7 +112,7 @@
 
     function updateWorld(dt, t) {
       // 0. Organic Time-of-Day & Weather Progression
-      if (!game.shopOpen && !game.encycOpen) {
+      if (!game.shopOpen && !game.encycOpen && !game.boardOpen && !game.trophyOpen) {
         game.timeOfDayHours = (((game.timeOfDayHours + dt / 45) % 24) + 24) % 24;
         const bucket = Math.floor(game.timeOfDayHours * 12);
         if (bucket !== lastClockBucket) {
@@ -127,31 +132,38 @@
       }
       applyEnvironment(dt, false);
 
-      // 1. Animate Shimmering Lake Waves (scaled by weather) & Bobbing Bass Boat
+      // 1. Animate Shimmering Lake Waves (throttled to ~30 Hz for smooth mobile perf) & Bobbing Bass Boat
       const weather = getCurrentWeather();
       const wMult = weather.waveMult || 1.0;
-      const wPos = waterGeo.attributes.position;
-      for (let i = 0; i < wPos.count; i++) {
-        const vx = wPos.getX(i);
-        const vz = wPos.getZ(i);
-        const wave = (Math.sin(vx * 0.35 + t * 1.9 * Math.min(1.4, wMult)) * 0.08 + Math.cos(vz * 0.4 + t * 1.6 * Math.min(1.4, wMult)) * 0.08) * wMult;
-        wPos.setY(i, waterBaseY[i] + wave);
+      waterWaveAccum += dt;
+      if (waterWaveAccum >= 0.033) {
+        waterWaveAccum = 0;
+        const wPos = waterGeo.attributes.position;
+        const f1 = Math.min(1.4, wMult);
+        for (let i = 0; i < wPos.count; i++) {
+          const vx = wPos.getX(i);
+          const vz = wPos.getZ(i);
+          const wave = (Math.sin(vx * 0.35 + t * 1.9 * f1) * 0.08 + Math.cos(vz * 0.4 + t * 1.6 * f1) * 0.08) * wMult;
+          wPos.setY(i, waterBaseY[i] + wave);
+        }
+        wPos.needsUpdate = true;
       }
-      wPos.needsUpdate = true;
       lakeWaterTex.offset.x = (t * 0.025 * wMult) % 1;
       lakeWaterTex.offset.y = (t * 0.015 * wMult) % 1;
 
-      boatGroup.position.y = 0.14 + Math.sin(t * 1.8) * 0.06 * wMult;
-      boatGroup.rotation.z = Math.sin(t * 1.4) * 0.04 * wMult;
-      boatGroup.rotation.x = Math.cos(t * 1.2) * 0.025 * wMult;
+      if (camera.position.y >= -0.5) {
+        boatGroup.position.y = 0.14 + Math.sin(t * 1.8) * 0.06 * wMult;
+        boatGroup.rotation.z = Math.sin(t * 1.4) * 0.04 * wMult;
+        boatGroup.rotation.x = Math.cos(t * 1.2) * 0.025 * wMult;
 
-      for (let i = 0; i < swayingGrasses.length; i++) {
-        const sg = swayingGrasses[i];
-        sg.group.rotation.z = Math.sin(t * 1.6 * Math.min(1.5, wMult) + sg.phase) * sg.amp * Math.min(1.7, wMult);
+        for (let i = 0; i < swayingGrasses.length; i++) {
+          const sg = swayingGrasses[i];
+          sg.group.rotation.z = Math.sin(t * 1.6 * Math.min(1.5, wMult) + sg.phase) * sg.amp * Math.min(1.7, wMult);
+        }
       }
 
-      // Animate 3D PS1 Rain Streaks (in-place buffer update)
-      if (weather.id === 'RAIN' || weather.id === 'STORM') {
+      // Animate 3D PS1 Rain Streaks (only when visible above water)
+      if ((weather.id === 'RAIN' || weather.id === 'STORM') && rainSystem.visible) {
         const isStorm = weather.id === 'STORM';
         const rAttr = rainGeo.attributes.position;
         const arr = rAttr.array;
@@ -181,8 +193,8 @@
         if (rainRippleTimer <= 0 && camera.position.y > 0) {
           rainRippleTimer = isStorm ? 0.08 : 0.16;
           spawnParticle(
-            new THREE.Vector3(cx + (Math.random() - 0.5) * 14, 0.04, cz - 4 + (Math.random() - 0.5) * 14),
-            new THREE.Vector3(0, 0.8 + Math.random() * 0.4, 0),
+            rainRipplePosTmp.set(cx + (Math.random() - 0.5) * 14, 0.04, cz - 4 + (Math.random() - 0.5) * 14),
+            rainRippleVelTmp.set(0, 0.8 + Math.random() * 0.4, 0),
             0.22,
             true
           );

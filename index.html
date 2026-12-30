@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>BASS BAIT '98 — PS1 3D Arcade Fishing</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23102048'/%3E%3Cellipse cx='15' cy='16' rx='9' ry='6' fill='%235eff82'/%3E%3Cpolygon points='22,16 29,11 29,21' fill='%23ffe059'/%3E%3Ccircle cx='10' cy='14.5' r='1.6' fill='%23000'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=4.1" />
-  <link rel="stylesheet" href="css/panels.css?v=4.1" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=4.1" />
+  <link rel="stylesheet" href="css/base-hud.css?v=4.2" />
+  <link rel="stylesheet" href="css/panels.css?v=4.2" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=4.2" />
 </head>
 <body>
   <div id="game-wrap">
@@ -59,6 +60,10 @@
     </div>
     <div class="ev-hud-name" id="ev-hud-name">POND PANFISH CUP</div>
     <div class="ev-hud-score" id="ev-hud-score">0 PTS (BRZ 450)</div>
+    <div class="ev-hud-sub" id="ev-hud-sub">LIVEWELL: 0 SPECIES (BEST/SP)</div>
+    <div class="ev-hud-combo-track" id="ev-hud-combo-wrap" style="display:none;">
+      <div class="ev-hud-combo-fill" id="ev-hud-combo-fill"></div>
+    </div>
     <div class="ev-hud-prize" id="ev-hud-prize">&#9733; PRIZE: BASS</div>
     <div class="ev-hud-bonuses" id="ev-hud-bonuses"></div>
   </section>
@@ -262,6 +267,7 @@
         <button class="title-btn" id="btn-title-tourney">TOURNAMENTS</button>
         <button class="title-btn" id="btn-title-tt">TIME ATTACK</button>
         <button class="title-btn title-btn-board" id="btn-title-board">BOUNTY BOARD</button>
+        <button class="title-btn title-btn-trophy" id="btn-title-trophy">TROPHY ROOM</button>
       </div>
     </div>
   </div>
@@ -293,30 +299,56 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=4.1"></script>
-  <script src="js/textures.js?v=4.1"></script>
-  <script src="js/materials.js?v=4.1"></script>
-  <script src="js/scene.js?v=4.1"></script>
-  <script src="js/terrain.js?v=4.1"></script>
-  <script src="js/scenery.js?v=4.1"></script>
-  <script src="js/angler.js?v=4.1"></script>
-  <script src="js/tackle.js?v=4.1"></script>
-  <script src="js/effects.js?v=4.1"></script>
-  <script src="js/fish-textures.js?v=4.1"></script>
-  <script src="js/fish.js?v=4.1"></script>
-  <script src="js/state.js?v=4.1"></script>
-  <script src="js/save.js?v=4.1"></script>
-  <script src="js/shop.js?v=4.1"></script>
-  <script src="js/encyclopedia.js?v=4.1"></script>
-  <script src="js/challenges.js?v=4.1"></script>
-  <script src="js/modes.js?v=4.1"></script>
-  <script src="js/actions.js?v=4.1"></script>
-  <script src="js/input.js?v=4.1"></script>
-  <script src="js/loop-world.js?v=4.1"></script>
-  <script src="js/loop-phases.js?v=4.1"></script>
-  <script src="js/loop-fight.js?v=4.1"></script>
-  <script src="js/loop-fish.js?v=4.1"></script>
-  <script src="js/loop-camera.js?v=4.1"></script>
-  <script src="js/main.js?v=4.1"></script>
+  <!-- Interactive 3D Trophy Room Overlay -->
+  <div class="trophy-overlay" id="trophy-overlay" aria-label="Trophy Room 3D Model Viewer">
+    <div class="trophy-top">
+      <div class="trophy-title-row">
+        <span class="trophy-kicker">TROPHY ROOM</span>
+        <div class="trophy-badges" id="trophy-badges"></div>
+      </div>
+      <div class="trophy-name" id="trophy-name">LARGEMOUTH BASS</div>
+      <div class="trophy-stats" id="trophy-stats"></div>
+      <div class="trophy-hint" id="trophy-hint">DRAG TO ORBIT &bull; WHEEL OR -/+ TO ZOOM</div>
+    </div>
+
+    <div class="trophy-bottom">
+      <div class="trophy-pills" id="trophy-pills"></div>
+      <div class="trophy-ctrl-row">
+        <button class="trophy-btn" id="btn-trophy-prev">&lt; PREV</button>
+        <button class="trophy-btn" id="btn-trophy-spin">SPIN: ON</button>
+        <button class="trophy-btn trophy-btn-sm" id="btn-trophy-zoom-out">&minus;</button>
+        <button class="trophy-btn trophy-btn-sm" id="btn-trophy-zoom-in">+</button>
+        <button class="trophy-btn" id="btn-trophy-next">NEXT &gt;</button>
+        <button class="shop-close-btn trophy-close-btn" id="btn-trophy-close">BACK [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=4.2"></script>
+  <script src="js/textures.js?v=4.2"></script>
+  <script src="js/materials.js?v=4.2"></script>
+  <script src="js/scene.js?v=4.2"></script>
+  <script src="js/terrain.js?v=4.2"></script>
+  <script src="js/scenery.js?v=4.2"></script>
+  <script src="js/angler.js?v=4.2"></script>
+  <script src="js/tackle.js?v=4.2"></script>
+  <script src="js/effects.js?v=4.2"></script>
+  <script src="js/fish-textures.js?v=4.2"></script>
+  <script src="js/fish.js?v=4.2"></script>
+  <script src="js/state.js?v=4.2"></script>
+  <script src="js/save.js?v=4.2"></script>
+  <script src="js/shop.js?v=4.2"></script>
+  <script src="js/encyclopedia.js?v=4.2"></script>
+  <script src="js/challenges.js?v=4.2"></script>
+  <script src="js/modes.js?v=4.2"></script>
+  <script src="js/trophy.js?v=4.2"></script>
+  <script src="js/actions.js?v=4.2"></script>
+  <script src="js/input.js?v=4.2"></script>
+  <script src="js/loop-world.js?v=4.2"></script>
+  <script src="js/loop-phases.js?v=4.2"></script>
+  <script src="js/loop-fight.js?v=4.2"></script>
+  <script src="js/loop-fish.js?v=4.2"></script>
+  <script src="js/loop-camera.js?v=4.2"></script>
+  <script src="js/main.js?v=4.2"></script>
 </body>
 </html>

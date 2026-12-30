@@ -717,6 +717,7 @@
     }
 
     const photoTexCache = {};
+    const finPhotoTexCache = {};
     function loadPhotoFishTex(id, src) {
       if (photoTexCache[id]) return photoTexCache[id];
       const img = new Image();
@@ -733,6 +734,138 @@
       return tex;
     }
 
+    // Build a dedicated fin-only RGBA CanvasTexture that erases 100% of body-interior pixels
+    // and bare belly/back flesh slivers for u >= uSplit, leaving ONLY true projecting fins + tail.
+    function loadPhotoFinTex(id, data) {
+      if (finPhotoTexCache[id]) return finPhotoTexCache[id];
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return loadPhotoFishTex(id, data.src);
+      }
+      const c = document.createElement('canvas');
+      if (!c || typeof c.getContext !== 'function') {
+        return loadPhotoFishTex(id, data.src);
+      }
+      c.width = 256;
+      c.height = 128;
+      const tex = new THREE.Texture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+
+      const env = data.bodyEnv;
+      const uSplit = data.uSplit;
+      const uDorsalEnd = data.uDorsalEnd !== undefined ? data.uDorsalEnd : 0.70;
+      const uVentralEnd = data.uVentralEnd !== undefined ? data.uVentralEnd : 0.72;
+
+      function interpEnvUV(u) {
+        const cu = Math.max(env[0][0], Math.min(env[env.length - 1][0], u));
+        for (let i = 0; i < env.length - 1; i++) {
+          const a = env[i], b = env[i + 1];
+          if (cu >= a[0] && cu <= b[0]) {
+            const t = (cu - a[0]) / ((b[0] - a[0]) || 1);
+            return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+          }
+        }
+        const last = env[env.length - 1];
+        return [last[1], last[2]];
+      }
+
+      const maskImage = (img) => {
+        const w = img.naturalWidth || 256;
+        const h = img.naturalHeight || 128;
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const im = ctx.getImageData(0, 0, w, h);
+        const d = im.data;
+
+        const vTopArr = new Float32Array(w);
+        const vBotArr = new Float32Array(w);
+        const belowSpan = new Float32Array(w);
+        const aboveSpan = new Float32Array(w);
+
+        for (let x = 0; x < w; x++) {
+          const u = x / (w - 1);
+          const [vt, vb] = interpEnvUV(u);
+          vTopArr[x] = vt;
+          vBotArr[x] = vb;
+          if (u < uSplit) continue;
+          let maxBelow = 0;
+          let maxAbove = 0;
+          for (let y = 0; y < h; y++) {
+            const a = d[(y * w + x) * 4 + 3];
+            if (a > 120) {
+              const v = 1.0 - y / (h - 1);
+              if (v < vb) {
+                const db = vb - v;
+                if (db > maxBelow) maxBelow = db;
+              } else if (v > vt) {
+                const da = v - vt;
+                if (da > maxAbove) maxAbove = da;
+              }
+            }
+          }
+          belowSpan[x] = maxBelow;
+          aboveSpan[x] = maxAbove;
+        }
+
+        const hasVentralFin = new Uint8Array(w);
+        const hasDorsalFin = new Uint8Array(w);
+        for (let x = 0; x < w; x++) {
+          const u = x / (w - 1);
+          if (u < uSplit) continue;
+          const x0 = Math.max(0, x - 2);
+          const x1 = Math.min(w - 1, x + 2);
+          if (u <= uVentralEnd) {
+            for (let k = x0; k <= x1; k++) {
+              if (belowSpan[k] >= 0.068) { hasVentralFin[x] = 1; break; }
+            }
+          }
+          if (u <= uDorsalEnd) {
+            for (let k = x0; k <= x1; k++) {
+              if (aboveSpan[k] >= 0.045) { hasDorsalFin[x] = 1; break; }
+            }
+          }
+        }
+
+        for (let x = 0; x < w; x++) {
+          const u = x / (w - 1);
+          if (u < uSplit) continue;
+          const vt = vTopArr[x];
+          const vb = vBotArr[x];
+          const keepV = hasVentralFin[x] === 1;
+          const keepD = hasDorsalFin[x] === 1;
+          for (let y = 0; y < h; y++) {
+            const idx4 = (y * w + x) * 4 + 3;
+            if (d[idx4] === 0) continue;
+            const v = 1.0 - y / (h - 1);
+            if (v >= vb - 0.008 && v <= vt + 0.008) {
+              d[idx4] = 0;
+            } else if (v < vb - 0.008 && !keepV) {
+              d[idx4] = 0;
+            } else if (v > vt + 0.008 && !keepD) {
+              d[idx4] = 0;
+            }
+          }
+        }
+        ctx.putImageData(im, 0, 0);
+        tex.needsUpdate = true;
+      };
+
+      const img = new Image();
+      img.onload = () => maskImage(img);
+      img.src = data.src;
+      if (img.complete && img.naturalWidth > 0) maskImage(img);
+
+      finPhotoTexCache[id] = tex;
+      return tex;
+    }
+
     function buildTexturedFishMesh(species, scaleOverride = null) {
       const id = species.id;
       const data = FISH_TEX_DATA[id];
@@ -744,9 +877,10 @@
       const uVentralEnd = data.uVentralEnd !== undefined ? data.uVentralEnd : 0.72;
       const isFlatBelly = !!data.flatBelly;
       const tex = loadPhotoFishTex(id, data.src);
+      const maskedFinTex = loadPhotoFinTex(id, data);
       const g = new THREE.Group();
 
-      // Helper: interpolate body envelope bounds (matching the 3D body mesh) at any u
+      // Helper: interpolate body envelope bounds (matching the full-depth 3D body mesh) at any u
       const env = data.bodyEnv;
       function sampleEnvBounds(u) {
         const clampedU = Math.max(env[0][0], Math.min(env[env.length - 1][0], u));
@@ -764,7 +898,7 @@
         const yMid = ((vt + vb) * 0.5 - 0.5) * H_tex;
         const yRad = Math.max(0.008, (vt - vb) * 0.5) * H_tex;
         const yTop = yMid + yRad;
-        const yBot = yMid - yRad * (isFlatBelly ? 0.93 : 1.0);
+        const yBot = yMid - yRad * 1.03;
         return {
           yTop,
           yBot,
@@ -773,7 +907,7 @@
         };
       }
 
-      // 1. Sculpted 3D body mesh lofted along fitted fleshy-body envelope + closed snout cap
+      // 1. Sculpted 3D body mesh lofted along full-depth fleshy-body envelope + closed snout cap
       const N = 14;
       const pos = [], uv = [], idx = [];
       env.forEach(([u, vTop, vBot, halfW]) => {
@@ -790,12 +924,8 @@
             xScale = 1.0 - 0.18 * c;
           } else {
             const dc = -c;
-            if (isFlatBelly) {
-              y = yMid + Math.max(-yRad * 0.93, c * yRad);
-              xScale = 1.0 + 0.14 * dc;
-            } else {
-              xScale = 1.0 - 0.08 * dc;
-            }
+            y = yMid + c * yRad * 1.03;
+            xScale = isFlatBelly ? (1.0 + 0.16 * dc) : (1.0 - 0.06 * dc);
           }
           const x = s * halfW * W * 0.5 * xScale;
           pos.push(x, y, z);
@@ -841,11 +971,11 @@
       bodyMesh.frustumCulled = false;
       g.add(bodyMesh);
 
-      // 2. Two exterior alpha-cutout fin strips (dorsal & ventral) — ZERO plane through the body core
+      // 2. Two exterior fin-only strips using the pixel-masked fin texture (NO belly/body slivers!)
       const finMat = createPS1Lambert({
-        map: tex,
+        map: maskedFinTex,
         transparent: true,
-        alphaTest: 0.48,
+        alphaTest: 0.45,
         depthWrite: true,
         polygonOffset: true,
         polygonOffsetFactor: 1.5,
@@ -854,7 +984,7 @@
         emissive: 0xffffff,
         emissiveIntensity: 0.25
       });
-      finMat.emissiveMap = tex;
+      finMat.emissiveMap = maskedFinTex;
 
       const uEnd = 0.99;
       const fPos = [], fUv = [], fNorm = [], fIdx = [];
@@ -873,7 +1003,7 @@
           const z = (u - 0.5) * L;
           const bounds = sampleEnvBounds(u);
           if (isDorsal) {
-            const yRoot = Math.max(-0.5 * H_tex, bounds.yTop - 0.018 * H_tex);
+            const yRoot = Math.max(-0.5 * H_tex, bounds.yTop - 0.008 * H_tex);
             const vRoot = Math.min(0.99, Math.max(0.01, yRoot / H_tex + 0.5));
             fPos.push(0, yRoot, z);
             fUv.push(u, vRoot);
@@ -882,7 +1012,7 @@
             fUv.push(u, 1.0);
             fNorm.push(0.841, 0.541, 0);
           } else {
-            const yRoot = Math.min(0.5 * H_tex, bounds.yBot + 0.018 * H_tex);
+            const yRoot = Math.min(0.5 * H_tex, bounds.yBot + 0.008 * H_tex);
             const vRoot = Math.min(0.99, Math.max(0.01, yRoot / H_tex + 0.5));
             fPos.push(0, -0.5 * H_tex, z);
             fUv.push(u, 0.0);
@@ -949,7 +1079,7 @@
       tailPivot.add(tailMesh);
       g.add(tailPivot);
 
-      // 4. Synchronized spine flex animation across body, fin plane & tailPivot
+      // 4. Synchronized spine flex animation across body, fin strips & tailPivot
       const bodyRest = bodyGeo.attributes.position.array.slice();
       const finRest = finPlaneGeo.attributes.position.array.slice();
       bodyMesh.onBeforeRender = () => {
@@ -1301,7 +1431,9 @@
         fleeZ: 0,
         stalkSide: (i % 2 ? 1 : -1),
         reactionBoost: 0,
-        pitch: 0
+        pitch: 0,
+        cullRadius: LOOKS[sp.id][4] * sc * 0.72,
+        inViewport: true
       };
     });
 

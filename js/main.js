@@ -3,6 +3,11 @@
       const dt = Math.min(0.05, clock.getDelta());
       const t = clock.getElapsedTime();
 
+      if (game.trophyOpen && typeof updateTrophyRoom === 'function') {
+        updateTrophyRoom(dt, t);
+        return;
+      }
+
       updateWorld(dt, t);
       updateAim(dt, t);
       updatePhase(dt, t);
