@@ -116,7 +116,7 @@
           } else if (game.postFlashPause > 0 && game.stillTime > 0.22) {
             game.presentationState = 'PAUSE — STRIKE ZONE!';
           } else if (game.stillTime >= 1.3) {
-            game.presentationState = 'DEADSTICK SOAK';
+            game.presentationState = (bait.id === 1 || (bait.id === 2 && game.lurePos.y > -0.25)) ? 'FLOATING STILL' : 'DEADSTICK SOAK';
           } else {
             game.presentationState = 'DRIFTING';
           }

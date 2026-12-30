@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=3.9" />
-  <link rel="stylesheet" href="css/panels.css?v=3.9" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=3.9" />
+  <link rel="stylesheet" href="css/base-hud.css?v=4.0" />
+  <link rel="stylesheet" href="css/panels.css?v=4.0" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=4.0" />
 </head>
 <body>
   <div id="game-wrap">
@@ -60,41 +60,51 @@
     <div class="interest-hint" id="interest-hint">WORK LURE GENTLY</div>
   </div>
 
-  <!-- Top-Right Collapsible PS1 Graphics & Camera Drawer -->
-  <aside class="ps1-drawer" id="ps1-drawer">
-    <button class="drawer-header" id="btn-drawer-toggle">
-      <span>PS1 GFX / CAM</span>
-      <span id="drawer-arrow">[-]</span>
-    </button>
-    <div class="drawer-body">
-      <label class="toggle-row">
-        <span>360p Pixel Buffer</span>
-        <input type="checkbox" id="chk-lowres" checked />
-      </label>
-      <label class="toggle-row">
-        <span>GTE Vertex Jitter</span>
-        <input type="checkbox" id="chk-jitter" checked />
-      </label>
-      <label class="toggle-row">
-        <span>CRT Scanlines</span>
-        <input type="checkbox" id="chk-crt" checked />
-      </label>
-      <div class="drawer-btns">
-        <button id="btn-cam">3RD-PERSON</button>
-        <button id="btn-fight-cam">FIGHT: AUTO</button>
+  <!-- Top-Right Column: Time/Weather Badge + Collapsible PS1 Graphics & Camera Drawer -->
+  <div class="hud-right-col">
+    <section class="env-badge" id="env-badge">
+      <div class="env-row">
+        <span id="hud-time" style="color:#ffe059;">DUSK 17:30</span>
+        <span id="hud-weather" style="color:#ffe059;">CLEAR</span>
       </div>
-      <div class="drawer-btns">
-        <button id="btn-lure-cam">LURE CAM: AUTO</button>
-        <button id="btn-sfx" class="active-sound">SFX: ON</button>
+      <button class="env-wait-btn" id="btn-pass-time">WAIT +4H [T]</button>
+    </section>
+
+    <aside class="ps1-drawer" id="ps1-drawer">
+      <button class="drawer-header" id="btn-drawer-toggle">
+        <span>PS1 GFX / CAM</span>
+        <span id="drawer-arrow">[-]</span>
+      </button>
+      <div class="drawer-body">
+        <label class="toggle-row">
+          <span>360p Pixel Buffer</span>
+          <input type="checkbox" id="chk-lowres" checked />
+        </label>
+        <label class="toggle-row">
+          <span>GTE Vertex Jitter</span>
+          <input type="checkbox" id="chk-jitter" checked />
+        </label>
+        <label class="toggle-row">
+          <span>CRT Scanlines</span>
+          <input type="checkbox" id="chk-crt" checked />
+        </label>
+        <div class="drawer-btns">
+          <button id="btn-cam">3RD-PERSON</button>
+          <button id="btn-fight-cam">FIGHT: AUTO</button>
+        </div>
+        <div class="drawer-btns">
+          <button id="btn-lure-cam">LURE CAM: AUTO</button>
+          <button id="btn-sfx" class="active-sound">SFX: ON</button>
+        </div>
+        <div class="drawer-btns" style="grid-template-columns: 1fr;">
+          <button id="btn-bgm" class="active-sound">BGM: ON (CHILL)</button>
+        </div>
+        <div class="drawer-btns" style="grid-template-columns: 1fr;">
+          <button id="btn-reset-save" class="danger-btn">RESET SAVE</button>
+        </div>
       </div>
-      <div class="drawer-btns" style="grid-template-columns: 1fr;">
-        <button id="btn-bgm" class="active-sound">BGM: ON (CHILL)</button>
-      </div>
-      <div class="drawer-btns" style="grid-template-columns: 1fr;">
-        <button id="btn-reset-save" class="danger-btn">RESET SAVE</button>
-      </div>
-    </div>
-  </aside>
+    </aside>
+  </div>
 
   <!-- Right-Side Lure Depth & Bottom Profile Gauge -->
   <div class="depth-gauge" id="depth-gauge">
@@ -143,7 +153,7 @@
   </div>
 
   <!-- Controls Hint -->
-  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Speed / Pull &bull; [SPACE] Cast / Hold Reel &bull; [W] Jerk / Pop / Hop / Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [E] Log &bull; [S] Shop</div>
+  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Speed / Pull &bull; [SPACE] Cast / Hold Reel &bull; [W] Jerk / Pop / Hop / Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [T] Wait &bull; [E] Log &bull; [S] Shop</div>
 
   <!-- Bottom Arcade Controls -->
   <div class="controls-bar" id="controls-bar">
@@ -190,28 +200,28 @@
     <button class="shop-close-btn" id="btn-close-log">BACK TO LAKE [E / ESC]</button>
   </div>
 
-  <script src="js/audio.js?v=3.9"></script>
-  <script src="js/textures.js?v=3.9"></script>
-  <script src="js/materials.js?v=3.9"></script>
-  <script src="js/scene.js?v=3.9"></script>
-  <script src="js/terrain.js?v=3.9"></script>
-  <script src="js/scenery.js?v=3.9"></script>
-  <script src="js/angler.js?v=3.9"></script>
-  <script src="js/tackle.js?v=3.9"></script>
-  <script src="js/effects.js?v=3.9"></script>
-  <script src="js/fish-textures.js?v=3.9"></script>
-  <script src="js/fish.js?v=3.9"></script>
-  <script src="js/state.js?v=3.9"></script>
-  <script src="js/save.js?v=3.9"></script>
-  <script src="js/shop.js?v=3.9"></script>
-  <script src="js/encyclopedia.js?v=3.9"></script>
-  <script src="js/actions.js?v=3.9"></script>
-  <script src="js/input.js?v=3.9"></script>
-  <script src="js/loop-world.js?v=3.9"></script>
-  <script src="js/loop-phases.js?v=3.9"></script>
-  <script src="js/loop-fight.js?v=3.9"></script>
-  <script src="js/loop-fish.js?v=3.9"></script>
-  <script src="js/loop-camera.js?v=3.9"></script>
-  <script src="js/main.js?v=3.9"></script>
+  <script src="js/audio.js?v=4.0"></script>
+  <script src="js/textures.js?v=4.0"></script>
+  <script src="js/materials.js?v=4.0"></script>
+  <script src="js/scene.js?v=4.0"></script>
+  <script src="js/terrain.js?v=4.0"></script>
+  <script src="js/scenery.js?v=4.0"></script>
+  <script src="js/angler.js?v=4.0"></script>
+  <script src="js/tackle.js?v=4.0"></script>
+  <script src="js/effects.js?v=4.0"></script>
+  <script src="js/fish-textures.js?v=4.0"></script>
+  <script src="js/fish.js?v=4.0"></script>
+  <script src="js/state.js?v=4.0"></script>
+  <script src="js/save.js?v=4.0"></script>
+  <script src="js/shop.js?v=4.0"></script>
+  <script src="js/encyclopedia.js?v=4.0"></script>
+  <script src="js/actions.js?v=4.0"></script>
+  <script src="js/input.js?v=4.0"></script>
+  <script src="js/loop-world.js?v=4.0"></script>
+  <script src="js/loop-phases.js?v=4.0"></script>
+  <script src="js/loop-fight.js?v=4.0"></script>
+  <script src="js/loop-fish.js?v=4.0"></script>
+  <script src="js/loop-camera.js?v=4.0"></script>
+  <script src="js/main.js?v=4.0"></script>
 </body>
 </html>

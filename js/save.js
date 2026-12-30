@@ -66,6 +66,8 @@
         gearOwned: GEAR.map((g) => !!g.owned),
         baitStock: BAIT_TYPES.map((b) => Math.max(0, Math.floor(b.stock))),
         lineStock: (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => Math.max(0, Math.floor(l.stockM))) : [],
+        timeOfDayHours: typeof game.timeOfDayHours === 'number' && Number.isFinite(game.timeOfDayHours) ? Math.round((((game.timeOfDayHours % 24) + 24) % 24) * 100) / 100 : 17.5,
+        weatherId: typeof game.weatherId === 'string' ? game.weatherId : 'CLEAR',
         unlocks: { ...game.unlocks },
         fishLog: game.fishLog
       };
@@ -205,6 +207,17 @@
         }
         game.fishLog = cleanLog;
 
+        if (typeof data.timeOfDayHours === 'number' && Number.isFinite(data.timeOfDayHours) && data.timeOfDayHours >= 0 && data.timeOfDayHours < 24) {
+          game.timeOfDayHours = data.timeOfDayHours;
+        }
+        const validWeathers = (typeof WEATHER_TYPES !== 'undefined' && Array.isArray(WEATHER_TYPES))
+          ? WEATHER_TYPES.map((w) => w.id)
+          : ['CLEAR', 'OVERCAST', 'RAIN', 'STORM'];
+        if (typeof data.weatherId === 'string' && validWeathers.includes(data.weatherId)) {
+          game.weatherId = data.weatherId;
+        }
+        if (typeof updateEnvUI === 'function') updateEnvUI();
+
         elHudCount.textContent = String(game.caughtCount);
         syncSelectedBaitUI();
         return true;
@@ -228,6 +241,8 @@
       game.equippedHook = 0;
       game.equippedLine = 0;
       game.selectedBait = 0;
+      game.timeOfDayHours = 17.5;
+      game.weatherId = 'CLEAR';
       game.fishLog = {};
       game.unlocks = {};
 
@@ -240,6 +255,8 @@
       }
 
       elHudCount.textContent = '0';
+      if (typeof updateEnvUI === 'function') updateEnvUI();
+      if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
       syncSelectedBaitUI();
       applyRodVisuals();
       if (game.shopOpen && typeof renderShop === 'function') {

@@ -72,7 +72,15 @@
       unlocks: {},
       encycOpen: false,
       liftPull: 0,
+      liftCd: 0,
+      liftFatigue: 0,
       lineSlackVisual: 0,
+
+      timeOfDayHours: 17.5,
+      weatherId: 'CLEAR',
+      weatherTimer: 160,
+      lightningFlash: 0,
+      lightningTimer: 11,
 
       retrieveSpeed: 1,
       lureFlash: 0,
@@ -97,6 +105,8 @@
     const elHudDist = document.getElementById('hud-dist');
     const elHudState = document.getElementById('hud-state');
     const elHudZone = document.getElementById('hud-zone');
+    const elHudTime = document.getElementById('hud-time');
+    const elHudWeather = document.getElementById('hud-weather');
     const elBtnHook = document.getElementById('btn-cycle-hook');
     const elBtnLift = document.getElementById('btn-lift');
     const elInterestDock = document.getElementById('interest-dock');
@@ -136,6 +146,59 @@
     function getCurrentBait() { return BAIT_TYPES[game.selectedBait]; }
     function getActiveBaitLabel(bait) { return bait.stock > 0 ? bait.premName : bait.freeName; }
     function getRetrieveSpeed() { return RETRIEVE_SPEEDS[game.retrieveSpeed] || RETRIEVE_SPEEDS[1]; }
+    function getCurrentTimePeriod() { return getTimePeriodId(game.timeOfDayHours); }
+    function getCurrentWeather() { return WEATHER_TYPES.find((w) => w.id === game.weatherId) || WEATHER_TYPES[0]; }
+    function formatGameClock(hours) {
+      const hNorm = ((Number(hours) || 0) % 24 + 24) % 24;
+      const totalMins = Math.floor(hNorm * 60);
+      const hh = String(Math.floor(totalMins / 60) % 24).padStart(2, '0');
+      const mm = String(totalMins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+    let lastClearRepeat = 0;
+    function rollNextWeather(prevId) {
+      const totalW = WEATHER_TYPES.reduce((s, w) => s + w.weight, 0);
+      let pick = Math.random() * totalW;
+      let chosen = WEATHER_TYPES[0].id;
+      for (const w of WEATHER_TYPES) {
+        pick -= w.weight;
+        if (pick <= 0) { chosen = w.id; break; }
+      }
+      if (chosen === prevId && chosen === 'CLEAR' && lastClearRepeat >= 1) {
+        const nonClear = WEATHER_TYPES.filter((w) => w.id !== 'CLEAR');
+        chosen = nonClear[Math.floor(Math.random() * nonClear.length)].id;
+      }
+      lastClearRepeat = chosen === 'CLEAR' ? lastClearRepeat + 1 : 0;
+      return chosen;
+    }
+    function updateEnvUI() {
+      const period = getCurrentTimePeriod();
+      const weather = getCurrentWeather();
+      if (elHudTime) {
+        elHudTime.textContent = `${period} ${formatGameClock(game.timeOfDayHours)}`;
+        elHudTime.style.color = { DAWN: '#ffb88c', DAY: '#7ce8ff', DUSK: '#ffe059', NIGHT: '#a89cff' }[period] || '#ffe059';
+      }
+      if (elHudWeather) {
+        elHudWeather.textContent = weather.label;
+        elHudWeather.style.color = { CLEAR: '#ffe059', OVERCAST: '#b7c8e0', RAIN: '#63d8ff', STORM: '#ff6b57' }[weather.id] || '#ffe059';
+      }
+    }
+    function advanceTimeAndWeather(hoursDelta = 4) {
+      if (game.phase !== 'AIM') {
+        showCallout('FINISH CAST FIRST', 'PASS TIME WHILE AIMING', 1100);
+        return;
+      }
+      game.timeOfDayHours = (((game.timeOfDayHours + hoursDelta) % 24) + 24) % 24;
+      if (Math.random() < 0.65 || (game.weatherId === 'CLEAR' && lastClearRepeat >= 1)) {
+        game.weatherId = rollNextWeather(game.weatherId);
+      }
+      game.weatherTimer = 140 + Math.random() * 100;
+      updateEnvUI();
+      if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof saveGame === 'function') saveGame();
+      AudioEngine.reelClick();
+      showCallout(`${getCurrentTimePeriod()} • ${getCurrentWeather().label}`, `${formatGameClock(game.timeOfDayHours)} — CONDITIONS SHIFTED`, 1400);
+    }
     function getLureActionLabel(baitId) {
       if (baitId === 1) return 'POP! [W]';
       if (baitId === 2) return 'JERK! [W]';

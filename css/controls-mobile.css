@@ -276,10 +276,22 @@
 
     /* Portrait & Narrow Phone Layout */
     @media (max-width: 640px) {
-      .ps1-drawer {
-        width: 176px;
+      .hud-right-col {
+        width: 172px;
         top: 8px;
         right: 8px;
+        gap: 4px;
+      }
+      .env-badge {
+        padding: 4px 6px;
+        gap: 3px;
+      }
+      .env-row {
+        font-size: 14px;
+      }
+      .env-wait-btn {
+        font-size: 6px;
+        padding: 4px 2px;
       }
       .hud-left-col {
         top: 8px;

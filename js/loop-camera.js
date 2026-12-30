@@ -36,18 +36,67 @@
         anglerGroup.visible = true;
         anglerGroup.rotation.y = -aimDirAngle;
         isCamUnderwater = true;
-        const lureAngle = Math.atan2(game.lurePos.x, -game.lurePos.z);
-        const sideOffset = 2.6;
-        const camX = game.lurePos.x + Math.sin(lureAngle + 0.55) * sideOffset;
-        const camZ = game.lurePos.z + Math.cos(lureAngle + 0.55) * sideOffset;
-        const camBedY = getLakebedY(camX, camZ);
-        const desiredCamY = game.lurePos.y > -0.45 ? -1.15 : game.lurePos.y + 0.25;
-        camPosTarget.set(
-          camX,
-          Math.max(camBedY + 0.65, Math.min(-0.55, desiredCamY)),
-          camZ
-        );
-        camLookTarget.set(game.lurePos.x, Math.min(-0.08, game.lurePos.y), game.lurePos.z);
+
+        let focusFish = (game.hooker && game.hooker.mesh && game.hooker.mesh.visible) ? game.hooker : null;
+        if (!focusFish) {
+          let bestD = Infinity;
+          for (const f of ambientFish) {
+            if (f.curious && f.mesh && f.mesh.visible) {
+              const d = Math.hypot(f.mesh.position.x - game.lurePos.x, f.mesh.position.z - game.lurePos.z);
+              if (d < bestD) { bestD = d; focusFish = f; }
+            }
+          }
+        }
+
+        const L = game.lurePos;
+        let framed = false;
+        if (focusFish) {
+          const F = focusFish.mesh.position;
+          const dx = F.x - L.x;
+          const dz = F.z - L.z;
+          const distXZ = Math.hypot(dx, dz);
+          if (distXZ > 0.35) {
+            const ux = dx / distXZ;
+            const uz = dz / distXZ;
+            const side = focusFish.stalkSide || 1;
+            const px = -uz * side;
+            const pz = ux * side;
+            const camX = L.x - ux * 2.25 + px * 1.55;
+            const camZ = L.z - uz * 2.25 + pz * 1.55;
+            const camBedY = getLakebedY(camX, camZ);
+            const midY = (L.y + F.y) * 0.5;
+            const desiredCamY = L.y > -0.40 ? Math.min(-0.85, midY - 0.15) : midY + 0.15;
+            camPosTarget.set(
+              camX,
+              Math.max(camBedY + 0.65, Math.min(-0.55, desiredCamY)),
+              camZ
+            );
+            const span = Math.min(distXZ, 4.5);
+            const lookFishX = L.x + ux * span;
+            const lookFishZ = L.z + uz * span;
+            const wFish = distXZ < 3.5 ? 0.48 : 0.58;
+            camLookTarget.set(
+              L.x + (lookFishX - L.x) * wFish,
+              Math.min(-0.04, L.y + (F.y - L.y) * 0.45),
+              L.z + (lookFishZ - L.z) * wFish
+            );
+            framed = true;
+          }
+        }
+        if (!framed) {
+          const lureAngle = Math.atan2(L.x, -L.z);
+          const sideOffset = 2.6;
+          const camX = L.x + Math.sin(lureAngle + 0.55) * sideOffset;
+          const camZ = L.z + Math.cos(lureAngle + 0.55) * sideOffset;
+          const camBedY = getLakebedY(camX, camZ);
+          const desiredCamY = L.y > -0.45 ? -1.15 : L.y + 0.25;
+          camPosTarget.set(
+            camX,
+            Math.max(camBedY + 0.65, Math.min(-0.55, desiredCamY)),
+            camZ
+          );
+          camLookTarget.set(L.x, Math.min(-0.08, L.y), L.z);
+        }
       } else if (ps1State.camMode === 'FIRST') {
         anglerGroup.visible = false;
         anglerGroup.rotation.y = -aimDirAngle;
@@ -89,8 +138,10 @@
         camera.updateProjectionMatrix();
       }
 
-      camera.position.lerp(camPosTarget, Math.min(1, 5.2 * dt));
-      camLookCurrent.lerp(camLookTarget, Math.min(1, 6.5 * dt));
+      const posLerp = (isCamUnderwater && game.phase === 'WAITING') ? 4.2 : 5.2;
+      const lookLerp = (isCamUnderwater && game.phase === 'WAITING') ? 5.5 : 6.5;
+      camera.position.lerp(camPosTarget, Math.min(1, posLerp * dt));
+      camLookCurrent.lerp(camLookTarget, Math.min(1, lookLerp * dt));
 
       if (game.screenShake > 0) {
         game.screenShake = Math.max(0, game.screenShake - dt);
@@ -105,6 +156,9 @@
       scene.fog.near = isCamUnderwater ? 3 : 26;
       scene.fog.far = isCamUnderwater ? 32 : 185;
       skyDome.visible = !isCamUnderwater;
+      if (typeof rainSystem !== 'undefined') {
+        rainSystem.visible = !isCamUnderwater && (game.weatherId === 'RAIN' || game.weatherId === 'STORM');
+      }
 
       poseAngler(dt, t);
       finderRings.forEach((r) => { r.visible = !!GEAR[0].owned && game.phase !== 'CATCH'; });

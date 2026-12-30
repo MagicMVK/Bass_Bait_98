@@ -71,14 +71,14 @@
         const rawLoad = pull * game.power * vigor * lightHookSpike * fishPullDamp * overloadMult + (reeling ? 34 : 0);
         const load = Math.max(
           reeling ? 28 : 0,
-          rawLoad * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.45 + 0.55 * rod.tensionDamp)
+          rawLoad * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.34 + 0.66 * rod.tensionDamp)
         );
         game.tension += (load - game.tension) * Math.min(1, (load > game.tension ? 3.2 : 4.6) * dt);
         const sweet = game.tension >= 42 && game.tension <= 84;
 
         const runMult = sp.rare ? 1.45 : (game.monster ? 1.25 : 1.0);
         let gain = reeling
-          ? { CRUISE: 1.35, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.60 * runMult, HEAD_SHAKE: 0.22, BREACH_JUMP: 0, EXHAUSTED: 3.40 }[move]
+          ? { CRUISE: 1.85, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.60 * runMult, HEAD_SHAKE: 0.22, BREACH_JUMP: 0, EXHAUSTED: 3.60 }[move]
           : { CRUISE: -0.18, POWER_RUN: -2.65 * runMult, DEEP_DIVE: -1.55 * runMult, HEAD_SHAKE: -0.35, BREACH_JUMP: 0, EXHAUSTED: 0 }[move];
 
         let overrodeMove = false;
@@ -112,7 +112,7 @@
         const overpowerTireBoost = 1 + Math.min(1.2, overpower * 0.50);
         const tire = game.tension < 28
           ? -4.5
-          : ((game.tension / 100) * (isCounterPulling ? 12.0 : 5.4) * rod.staminaMult * hookDrainMult * overpowerTireBoost * overloadTirePen) / (game.power * game.power * (game.staminaScale || 1.0));
+          : ((game.tension / 100) * (isCounterPulling ? 16.5 : 8.2) * rod.staminaMult * hookDrainMult * overpowerTireBoost * overloadTirePen) / (game.power * game.power * (game.staminaScale || 1.0));
         game.fishStamina = Math.max(0, Math.min(100, game.fishStamina - tire * dt));
 
         // Forgiving jump & slack tolerance scaled by rod adequacy & hook holdBonus
@@ -224,13 +224,18 @@
         lureGroup.position.copy(game.lurePos);
 
         game.liftT -= dt;
+        game.liftCd = Math.max(0, (game.liftCd || 0) - dt);
+        game.liftFatigue = Math.max(0, (game.liftFatigue || 0) - 0.22 * dt);
         rodPivot.rotation.x = -0.35 - (game.tension / 100) * 0.42 + Math.max(0, game.liftT) * 2;
         if (elBtnLift) {
-          const onCd = game.liftT > -0.45;
-          const ideal = !onCd && (move === 'DEEP_DIVE' || move === 'EXHAUSTED' || game.slack > 0.2 || game.tension < 25);
-          elBtnLift.classList.toggle('lift-cd', onCd);
+          const onCd = game.liftCd > 0;
+          const fatigued = game.liftFatigue >= 0.75;
+          const ideal = !onCd && !fatigued && (move === 'DEEP_DIVE' || move === 'EXHAUSTED' || game.slack > 0.2 || game.tension < 25);
+          elBtnLift.classList.toggle('lift-cd', onCd || fatigued);
           elBtnLift.classList.toggle('lift-ready', ideal);
-          elBtnLift.textContent = move === 'DEEP_DIVE' && !onCd ? 'PRY UP! [W]' : (ideal ? 'LIFT! [W]' : 'LIFT [W]');
+          elBtnLift.textContent = onCd
+            ? 'WAIT...'
+            : (fatigued ? 'TIRED [W]' : (move === 'DEEP_DIVE' ? 'PRY UP! [W]' : (ideal ? 'LIFT! [W]' : 'LIFT [W]')));
         }
 
         if (ps1State.fightCamPref === 'AUTO') {

@@ -120,6 +120,31 @@
         lureJerk() { startBgmIfNeeded(); tone(340, 'triangle', 0.08, 0.08, 660); },
         spook() { tone(260, 'sine', 0.15, 0.09, 85); },
         snap() { tone(240, 'sawtooth', 0.3, 0.18, 55); },
+        thunder() {
+          if (!enabled) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const dur = 1.25;
+          const sampleCount = Math.floor(c.sampleRate * dur);
+          const buf = c.createBuffer(1, sampleCount, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            const env = Math.pow(1 - i / sampleCount, 1.8);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = c.createBufferSource();
+          src.buffer = buf;
+          const filter = c.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(220, c.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(70, c.currentTime + dur);
+          const gain = c.createGain();
+          gain.gain.value = 0.18;
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          src.start();
+        },
         catchFanfare() {
           const notes = [523.25, 659.25, 783.99, 1046.5];
           notes.forEach((n, i) => setTimeout(() => tone(n, 'square', 0.18, 0.13), i * 110));

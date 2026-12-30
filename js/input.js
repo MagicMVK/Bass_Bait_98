@@ -54,7 +54,7 @@
     }
 
     function liftRod() {
-      if (game.phase !== 'FIGHT' || game.liftT > -0.45) return;
+      if (game.phase !== 'FIGHT' || (game.liftCd || 0) > 0) return;
       game.liftT = 0.40;
       const rod = getCurrentRod();
       const ln = getCurrentLine();
@@ -74,29 +74,43 @@
         : ((sp.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1);
       const denom = Math.max(0.35, game.power * game.power * (game.staminaScale || 1));
 
+      const fat = game.liftFatigue || 0;
+      const liftEff = Math.max(0.20, 1.0 - fat * 0.42);
+      const spamTensionPen = fat > 0.35 ? Math.round(fat * 14) : 0;
+      const maxLiftTension = (over > 0 || fat > 0.55) ? 99 : 86;
+      game.liftFatigue = Math.min(2.5, fat + 1.0);
+
       if (game.fightMove === 'DEEP_DIVE') {
+        game.liftCd = 1.9;
         game.liftPull = 1.45;
-        game.fishDistance = Math.max(0, game.fishDistance - (1.25 * rod.reelMult * pullResist * opPullMult) / overloadLiftDiv);
-        game.fishStamina = Math.max(0, game.fishStamina - (7.5 * rod.staminaMult) / denom);
-        game.tension = Math.min(over > 0 ? 100 : 86, game.tension + 10 + overloadTensionExtra);
+        game.fishDistance = Math.max(0, game.fishDistance - (1.15 * rod.reelMult * pullResist * opPullMult * liftEff) / overloadLiftDiv);
+        game.fishStamina = Math.max(0, game.fishStamina - (5.5 * rod.staminaMult * liftEff) / denom);
+        game.tension = Math.min(maxLiftTension, game.tension + 11 + overloadTensionExtra + spamTensionPen);
         game.moveTimer *= 0.5;
         AudioEngine.castWhoosh();
         const overSub = lineOverload >= rodOverload ? `TOO HEAVY FOR ${ln.short}!` : 'FISH TOO HEAVY FOR ROD!';
-        showCallout(over > 0 ? 'STRAINED LIFT!' : 'PRIED UP!', over > 0 ? overSub : 'BROKE THE DIVE!', 900);
+        showCallout(
+          fat >= 0.85 ? 'LIFT FATIGUED!' : (over > 0 ? 'STRAINED LIFT!' : 'PRIED UP!'),
+          fat >= 0.85 ? 'SPACE OUT [W] LIFTS — HIGH STRAIN!' : (over > 0 ? overSub : 'BROKE THE DIVE!'),
+          950
+        );
       } else if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED' || game.tension < 25 || (overload <= 1.0 && overpower >= 0.85 && (game.fightMove === 'POWER_RUN' || game.fightMove === 'HEAD_SHAKE'))) {
         const wasSlack = game.tension < 25;
-        const basePull = game.fightMove === 'EXHAUSTED' ? 2.2 : 1.75;
+        game.liftCd = wasSlack ? 1.8 : 2.3;
+        const basePull = (game.fightMove === 'EXHAUSTED' ? 1.55 : 1.15) * liftEff;
+        const stamBase = game.fightMove === 'EXHAUSTED' ? 3.5 : 4.2;
         game.liftPull = 1.1;
         game.fishDistance = Math.max(0, game.fishDistance - (basePull * rod.reelMult * pullResist * opPullMult) / overloadLiftDiv);
-        game.fishStamina = Math.max(0, game.fishStamina - (6.5 * rod.staminaMult) / denom);
-        game.tension = Math.max(46, Math.min(over > 0 ? 100 : 86, game.tension + 15 + overloadTensionExtra));
+        game.fishStamina = Math.max(0, game.fishStamina - (stamBase * rod.staminaMult * liftEff) / denom);
+        game.tension = Math.max(46, Math.min(maxLiftTension, game.tension + 16 + overloadTensionExtra + spamTensionPen));
         game.slack = 0;
         AudioEngine.castWhoosh();
-        const title = wasSlack ? 'SLACK RECOVERED!' : (over > 0 ? 'HEAVY STRAIN!' : (game.fightMove === 'EXHAUSTED' ? 'HEAVY PUMP!' : (overpower >= 0.85 ? 'OVERPOWER PUMP!' : 'ROD PUMP!')));
-        const sub = wasSlack ? 'LINE BACK ON PRESSURE' : (over > 0 ? (lineOverload >= rodOverload ? 'USE STRONGER LINE [L]!' : 'UPGRADE ROD FOR HEAVY FISH!') : 'PULLED CLOSER!');
-        showCallout(title, sub, 800);
+        const title = fat >= 0.85 ? 'LIFT FATIGUED!' : (wasSlack ? 'SLACK RECOVERED!' : (over > 0 ? 'HEAVY STRAIN!' : (game.fightMove === 'EXHAUSTED' ? 'HEAVY PUMP!' : (overpower >= 0.85 ? 'OVERPOWER PUMP!' : 'ROD PUMP!'))));
+        const sub = fat >= 0.85 ? 'SPACE OUT [W] LIFTS — HIGH STRAIN!' : (wasSlack ? 'LINE BACK ON PRESSURE' : (over > 0 ? (lineOverload >= rodOverload ? 'USE STRONGER LINE [L]!' : 'UPGRADE ROD FOR HEAVY FISH!') : 'PULLED CLOSER!'));
+        showCallout(title, sub, fat >= 0.85 ? 950 : 800);
       } else {
-        game.tension = Math.min(100, game.tension + 24);
+        game.liftCd = 2.4;
+        game.tension = Math.min(100, game.tension + 24 + spamTensionPen);
         AudioEngine.reelClick();
         showCallout('BAD LIFT!', 'LIFT ON CRUISE, DIVE OR SLACK', 950);
       }
@@ -134,6 +148,9 @@
       }
       if (e.code === 'KeyL' && !e.repeat && (game.phase === 'AIM' || game.phase === 'WAITING')) {
         cycleLineType();
+      }
+      if (e.code === 'KeyT' && !e.repeat && game.phase === 'AIM') {
+        advanceTimeAndWeather(4);
       }
       if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code) && (game.phase === 'AIM' || game.phase === 'WAITING')) {
         selectBait(Number(e.code.replace('Digit', '')) - 1);
@@ -219,6 +236,10 @@
     document.getElementById('btn-close-shop').addEventListener('click', () => toggleShop(false));
     document.getElementById('btn-open-log').addEventListener('click', () => toggleEncyclopedia(true));
     document.getElementById('btn-close-log').addEventListener('click', () => toggleEncyclopedia(false));
+    const elBtnPassTime = document.getElementById('btn-pass-time');
+    if (elBtnPassTime) {
+      elBtnPassTime.addEventListener('click', () => advanceTimeAndWeather(4));
+    }
     document.querySelectorAll('.bait-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (game.phase === 'AIM' || game.phase === 'WAITING') {
