@@ -66,6 +66,7 @@
       game.fishInterest = 0;
       game.fishJumping = false;
       game.fishThrashing = false;
+      game.ancientMonster = false;
       game.fightMove = 'CRUISE';
       game.fishRunDir = 0;
       game.rodLean = 0;
@@ -97,7 +98,7 @@
         elBtnLift.textContent = 'LIFT [W]';
       }
       elHudState.textContent = 'AIMING';
-      elHudDist.textContent = '0.0 ft';
+      elHudDist.textContent = '0.0 m';
       elBtnAction.textContent = 'CAST / REEL';
       const btnLeft = document.getElementById('btn-aim-left');
       btnLeft.classList.remove('spd-slow', 'spd-med', 'spd-fast');
@@ -321,25 +322,24 @@
       const hooked = game.hooker;
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
-      const giantChance = (game.castUsedPremium ? 0.14 : 0.04) + (hk.id === 2 ? 0.06 : hk.id === 1 ? 0.02 : 0);
-      const hookWeightBoost = hk.id === 2 ? 1.18 : (hk.id === 1 ? 1.08 : 1.0);
-      const premWeightBoost = game.castUsedPremium ? 1.12 : 1.0;
-      const giant = Math.random() < giantChance;
-      game.weight = giant
-        ? sp.maxLb * (1.15 + Math.random() * 0.45)
-        : Math.min(sp.maxLb, (sp.minLb + Math.random() ** 1.7 * (sp.maxLb - sp.minLb)) * hookWeightBoost * premWeightBoost);
-      game.monster = game.weight > sp.maxLb * 0.92;
-      const weightFactor = 1 + Math.min(0.85, game.weight / 35);
-      game.staminaScale = (sp.staminaScale || 1.0) * (game.monster ? 1.35 : 1.0);
-      game.power = sp.power * (game.monster ? 1.12 : 1.0) * (0.85 + 0.15 * weightFactor);
-      game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 8) || (hk.id === 1 && game.weight > 24));
+      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0);
+      game.weight = roll.weightKg;
+      game.lengthCm = roll.lengthCm;
+      game.monster = roll.isMonster;
+      game.ancientMonster = roll.isAncient;
+
+      const weightFactor = 0.92 + 0.22 * Math.min(1.2, game.weight / sp.wrKg);
+      game.staminaScale = (sp.staminaScale || 1.0) * (game.ancientMonster ? 1.60 : game.monster ? 1.30 : 1.0);
+      game.power = sp.power * (game.ancientMonster ? 1.18 : game.monster ? 1.10 : 1.0) * weightFactor;
+      game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 4.0) || (hk.id === 1 && game.weight > 15.0));
       hooked.mesh.visible = false;
 
       fighterMeshes.forEach((m) => { m.visible = false; });
       const spIdx = SPECIES_TABLE.indexOf(game.activeSpecies);
       fighterFishGroup = fighterMeshes[spIdx];
       fighterFishGroup.visible = true;
-      const fishScale = sp.scale * (0.8 + 0.35 * game.weight / sp.maxLb) * (game.monster ? 1.2 : 1);
+      const relSize = Math.max(0.55, Math.min(1.35, Math.cbrt(game.weight / sp.avgKg)));
+      const fishScale = sp.scale * (0.72 + 0.34 * relSize) * (game.ancientMonster ? 1.24 : game.monster ? 1.14 : 1.0);
       fighterFishGroup.scale.setScalar(fishScale);
 
       game.maxFishDistance = Math.max(10.5, Math.hypot(game.lurePos.x, game.lurePos.z));
@@ -369,7 +369,7 @@
       game.fightCamTimer = 3.8;
 
       showCallout(
-        game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
+        game.ancientMonster ? 'ANCIENT MONSTER!!' : game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
         game.lightHookPenalty ? `${sp.name} — LIGHT HOOK! BE GENTLE!` : `${sp.name} (${zone})`,
         1750
       );
@@ -408,34 +408,40 @@
       AudioEngine.catchFanfare();
 
       game.streak += 1;
-      const streakMult = 1 + Math.min(0.5, (game.streak - 1) * 0.1);
 
       const sp = game.activeSpecies;
-      const weightLb = game.weight;
       fighterFishGroup.visible = true;
-      const wholeLb = Math.floor(weightLb);
-      const oz = Math.round((weightLb - wholeLb) * 16);
-      const lengthIn = (10.5 + weightLb * 1.45).toFixed(1);
-      const reward = Math.round(
-        (sp.cashBase + Math.min(weightLb, 40) * 13) *
-        (game.monster ? 2.4 : 1) *
-        (GEAR[1].owned ? 1.25 : 1) *
-        streakMult
-      );
+      const reward = calculateFishPrice(sp, game.weight, {
+        isMonster: game.monster,
+        isAncient: game.ancientMonster,
+        streak: game.streak,
+        hasCharm: GEAR[1].owned
+      });
 
       game.caughtCount += 1;
       game.cash += reward;
-      const logResult = recordCatchInLog(sp, weightLb, Number(lengthIn), game.monster, game.currentZone);
+      const logResult = recordCatchInLog(sp, game.weight, game.lengthCm, game.monster, game.currentZone, game.ancientMonster);
       saveGame();
       elHudCount.textContent = String(game.caughtCount);
       elHudCash.textContent = `$${game.cash}`;
       elHudState.textContent = 'LANDED!';
 
       const baitName = game.castUsedPremium ? getCurrentBait().premName : getCurrentBait().freeName;
-      document.querySelector('#catch-card .catch-banner').textContent = logResult.isNewSpecies ? 'NEW SPECIES!!' : (logResult.isNewBestWeight ? 'NEW RECORD!!' : 'FISH LANDED!!');
-      document.getElementById('catch-species').textContent = (game.monster ? 'MONSTER ' : '') + sp.name;
-      document.getElementById('catch-weight').textContent = `${wholeLb}lb ${oz}oz`;
-      document.getElementById('catch-length').textContent = `${lengthIn} in`;
+      const bannerText = game.ancientMonster
+        ? 'ANCIENT MONSTER!!'
+        : logResult.isNewSpecies
+          ? 'NEW SPECIES!!'
+          : logResult.isNewBestWeight
+            ? 'NEW BIGGEST PB!!'
+            : logResult.isNewSmallestWeight
+              ? 'NEW SMALLEST PB!!'
+              : game.monster
+                ? 'MONSTER LANDED!!'
+                : 'FISH LANDED!!';
+      document.querySelector('#catch-card .catch-banner').textContent = bannerText;
+      document.getElementById('catch-species').textContent = (game.ancientMonster ? 'ANCIENT MONSTER ' : game.monster ? 'MONSTER ' : '') + sp.name;
+      document.getElementById('catch-weight').textContent = formatWeightKg(game.weight);
+      document.getElementById('catch-length').textContent = `${game.lengthCm.toFixed(1)} cm`;
       document.getElementById('catch-zone').textContent = game.currentZone;
       document.getElementById('catch-tackle').textContent = `${baitName.split(' ')[0]} / ${getCurrentHook().code}`;
       document.getElementById('catch-streak').textContent = `x${game.streak}${game.streak >= 3 ? ' HOT!' : ''}`;

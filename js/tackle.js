@@ -1,23 +1,23 @@
     // --- 6 Rods, 3 Hook Sizes, 4 Consumable Baits (with Free Fallbacks) & 3 Gear Items ---
     const ROD_TYPES = [
-      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 95ft | Light Line' },
-      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 120,  owned: false, castMult: 1.28, reelMult: 1.22, tensionDamp: 0.86, staminaMult: 1.25, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 125ft | +22% Reel | -14% Tension' },
-      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 320,  owned: false, castMult: 1.56, reelMult: 1.45, tensionDamp: 0.74, staminaMult: 1.52, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 155ft | +45% Reel | -26% Tension' },
-      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 680,  owned: false, castMult: 1.88, reelMult: 1.72, tensionDamp: 0.60, staminaMult: 1.88, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 185ft | +72% Reel | Trophy Drag' },
-      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 1400, owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.52, staminaMult: 2.25, color: 0x22c4a8, lengthScale: 1.30, desc: 'Long cast | Reaches the Abyss' },
-      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 3200, owned: false, castMult: 2.40, reelMult: 2.40, tensionDamp: 0.42, staminaMult: 2.85, color: 0xffc21e, lengthScale: 1.36, desc: 'Built for monsters & Old Moss' }
+      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Light Line' },
+      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,  owned: false, castMult: 1.28, reelMult: 1.22, tensionDamp: 0.86, staminaMult: 1.25, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | +22% Reel | -14% Tension' },
+      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 520,  owned: false, castMult: 1.56, reelMult: 1.45, tensionDamp: 0.74, staminaMult: 1.52, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 47m | +45% Reel | -26% Tension' },
+      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 1250, owned: false, castMult: 1.88, reelMult: 1.72, tensionDamp: 0.60, staminaMult: 1.88, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 57m | +72% Reel | Trophy Drag' },
+      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 2800, owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.52, staminaMult: 2.25, color: 0x22c4a8, lengthScale: 1.30, desc: 'Cast 65m | Reaches the Abyss' },
+      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 6500, owned: false, castMult: 2.40, reelMult: 2.40, tensionDamp: 0.42, staminaMult: 2.85, color: 0xffc21e, lengthScale: 1.36, desc: 'Built for monsters & Old Moss' }
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Fast bites on panfish & light fish; penalties on >8lb' },
-      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 55,  owned: false, holdBonus: 1.15, desc: '+8% avg wt, +2% monster, stronger hold on bass/trout/rares' },
-      { id: 2, code: 'L', name: 'L (LARGE)',  price: 240, owned: false, holdBonus: 1.40, desc: 'Skips panfish; +18% wt, +6% monster, holds giants & Old Moss' }
+      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Fast bites on panfish & light fish; penalties on >4kg' },
+      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 85,  owned: false, holdBonus: 1.15, desc: 'Heavier catches & stronger hold; penalties on >15kg' },
+      { id: 2, code: 'L', name: 'L (LARGE)',  price: 380, owned: false, holdBonus: 1.40, desc: 'Skips panfish; heavier curve, holds giants & Old Moss' }
     ];
 
     const GEAR = [
-      { name: 'FISH FINDER',  price: 200, owned: false, desc: 'Marks rare fish spots on the water' },
-      { name: 'LUCKY CHARM',  price: 450, owned: false, desc: '+25% prize money on every catch' },
-      { name: 'BRAIDED LINE', price: 600, owned: false, desc: 'Survives peak strain twice as long' }
+      { name: 'FISH FINDER',  price: 320,  owned: false, desc: 'Marks rare fish spots on the water' },
+      { name: 'LUCKY CHARM',  price: 750,  owned: false, desc: '+25% prize money on every catch' },
+      { name: 'BRAIDED LINE', price: 1100, owned: false, desc: 'Survives peak strain twice as long' }
     ];
 
     const RETRIEVE_SPEEDS = [
@@ -28,25 +28,25 @@
 
     const BAIT_TYPES = [
       {
-        id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 30, packQty: 10, stock: 3,
+        id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 45, packQty: 10, stock: 3,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
         rhythmHint: 'SOAK STILL OR [W] LIGHT TAP'
       },
       {
-        id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 55, packQty: 6, stock: 2,
+        id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 75, packQty: 6, stock: 2,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
         rhythmHint: '[W] POP + PAUSE ON SURFACE'
       },
       {
-        id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 70, packQty: 6, stock: 0,
+        id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 110, packQty: 6, stock: 0,
         favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE'],
         targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
         rhythmHint: 'HOLD REEL TO DIVE / [W] JERK'
       },
       {
-        id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 90, packQty: 6, stock: 0,
+        id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 160, packQty: 6, stock: 0,
         favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE'],
         targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
         rhythmHint: 'LET SINK, [W] HOP OR SOAK'

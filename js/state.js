@@ -32,8 +32,11 @@
       fishInterest: 0,
 
       activeSpecies: SPECIES_TABLE[3],
-      weight: 4.0,
+      weight: 1.8,
+      lengthCm: 48.0,
       monster: false,
+      ancientMonster: false,
+      ancientSetupChance: 0,
       power: 1.0,
       staminaScale: 1.0,
       lightHookPenalty: false,
