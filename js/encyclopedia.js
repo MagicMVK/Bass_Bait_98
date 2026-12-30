@@ -1,0 +1,104 @@
+    // =========================================================================
+    // 6c. FISH ENCYCLOPEDIA (LOG WITH REAL PS1 ART & SILHOUETTES)
+    // =========================================================================
+    const elEncycModal = document.getElementById('encyc-modal');
+    const elEncycGrid = document.getElementById('encyc-grid');
+    const elEncycProgress = document.getElementById('encyc-progress');
+    const elEncycSubbar = document.getElementById('encyc-subbar');
+
+    function formatWeightLb(lb) {
+      let whole = Math.floor(lb);
+      let oz = Math.round((lb - whole) * 16);
+      if (oz >= 16) {
+        whole += 1;
+        oz = 0;
+      }
+      return `${whole}lb ${oz}oz`;
+    }
+
+    function getRecommendedHookLabel(sp) {
+      if (sp.minHook === 2) return 'L';
+      if (sp.minHook === 1 || sp.sizeClass === 2) return 'M/L';
+      if (sp.sizeClass === 1) return 'S/M';
+      return 'S';
+    }
+
+    function renderEncyclopedia() {
+      if (!elEncycGrid) return;
+      const log = (game.fishLog && typeof game.fishLog === 'object') ? game.fishLog : {};
+      let caughtSpecies = 0;
+      let caughtRares = 0;
+
+      SPECIES_TABLE.forEach((sp) => {
+        if (log[sp.id]) {
+          caughtSpecies += 1;
+          if (sp.rare) caughtRares += 1;
+        }
+      });
+
+      const totalRares = SPECIES_TABLE.filter((sp) => sp.rare).length;
+      elEncycProgress.textContent = `${caughtSpecies} / ${SPECIES_TABLE.length} CAUGHT`;
+      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • TOTAL CATCHES: ${game.caughtCount}`;
+      elEncycGrid.innerHTML = '';
+
+      SPECIES_TABLE.forEach((sp) => {
+        const rec = log[sp.id];
+        const caught = Boolean(rec);
+        const texSrc = (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[sp.id]) ? FISH_TEX_DATA[sp.id].src : '';
+        const hookLbl = getRecommendedHookLabel(sp);
+        const favNames = sp.favBaits.map((bid) => {
+          const b = BAIT_TYPES[bid];
+          return b ? (b.stock > 0 || sp.picky ? b.premName : b.freeName) : '';
+        }).filter(Boolean);
+
+        const card = document.createElement('div');
+        card.className = 'encyc-card' + (caught ? ' caught' : ' uncaught') + (sp.rare ? ' rare' : '');
+
+        if (caught) {
+          const monsterBadge = rec.monsterCount > 0
+            ? `<div class="encyc-badge monster">MONSTER x${rec.monsterCount}</div>`
+            : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '');
+          card.innerHTML = `
+            ${monsterBadge}
+            <div class="encyc-art-wrap">
+              ${texSrc ? `<img class="encyc-img" src="${texSrc}" alt="${sp.name}" />` : ''}
+            </div>
+            <div class="encyc-name">${sp.rare ? '&#9733; ' : ''}${sp.name}</div>
+            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
+            <div class="encyc-stats">
+              <span>PB: <b>${formatWeightLb(rec.bestWeight)}</b></span>
+              <span>LEN: <b>${Number(rec.bestLength).toFixed(1)}in</b></span>
+              <span>CAUGHT: <b>${rec.count}</b></span>
+              <span>HOOK: <b>${hookLbl}</b></span>
+            </div>
+            <div class="encyc-clue">FAV: ${favNames.join(' / ')}</div>
+          `;
+        } else {
+          const baitClue = sp.picky ? 'PREM BAIT' : 'ANY BAIT';
+          const hookClue = sp.minHook > 0 ? `HOOK: ${hookLbl}` : `${hookLbl} HOOK`;
+          card.innerHTML = `
+            ${sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : ''}
+            <div class="encyc-art-wrap">
+              ${texSrc ? `<img class="encyc-img" src="${texSrc}" alt="Uncaught species silhouette" />` : ''}
+            </div>
+            <div class="encyc-name">${sp.rare ? '&#9733; ???' : '???'}</div>
+            <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
+            <div class="encyc-clue">${baitClue} &bull; ${hookClue}</div>
+          `;
+        }
+        elEncycGrid.appendChild(card);
+      });
+    }
+
+    function toggleEncyclopedia(forceState = null) {
+      if (game.phase === 'FIGHT' || game.phase === 'CASTING') return;
+      const next = forceState !== null ? forceState : !game.encycOpen;
+      if (next && game.shopOpen) {
+        game.shopOpen = false;
+        elShopModal.classList.remove('show');
+      }
+      game.encycOpen = next;
+      elEncycModal.classList.toggle('show', game.encycOpen);
+      if (game.encycOpen) renderEncyclopedia();
+      AudioEngine.reelClick();
+    }

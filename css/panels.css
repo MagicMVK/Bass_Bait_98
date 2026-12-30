@@ -240,10 +240,176 @@
       cursor: pointer;
     }
 
+    /* Fish Encyclopedia Modal */
+    .encyc-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 36;
+      width: min(560px, 94vw);
+      max-height: 90vh;
+      overflow: auto;
+      background: rgba(12, 20, 48, 0.97);
+      border: 3px solid #ffe059;
+      box-shadow: 8px 8px 0 #000;
+      padding: 14px;
+      display: none;
+    }
+
+    .encyc-modal.show {
+      display: block;
+    }
+
+    .encyc-progress {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: #63f5ff;
+    }
+
+    .encyc-subbar {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #b7d2ff;
+      margin: -4px 0 10px 0;
+      letter-spacing: 0.4px;
+    }
+
+    .encyc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .encyc-card {
+      position: relative;
+      background: rgba(18, 30, 66, 0.92);
+      border: 2px solid #4c72c7;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .encyc-card.caught {
+      border-color: #5eff82;
+      background: rgba(18, 52, 58, 0.88);
+    }
+
+    .encyc-card.rare {
+      border-color: #d97aff;
+    }
+
+    .encyc-card.rare.caught {
+      border-color: #ffe059;
+      background: rgba(54, 34, 68, 0.9);
+    }
+
+    .encyc-art-wrap {
+      width: 100%;
+      height: 66px;
+      background: radial-gradient(circle at 50% 45%, #16596e 0%, #0b2638 100%);
+      border: 1px solid #3c7ea1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      overflow: hidden;
+    }
+
+    .encyc-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .encyc-card.uncaught .encyc-img {
+      filter: brightness(0) opacity(0.72);
+    }
+
+    .encyc-name {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7.5px;
+      color: #ffe059;
+      line-height: 1.25;
+    }
+
+    .encyc-card.uncaught .encyc-name {
+      color: #9bb4e8;
+    }
+
+    .encyc-meta {
+      font-size: 13px;
+      color: #63f5ff;
+      line-height: 1;
+    }
+
+    .encyc-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px 4px;
+      font-size: 13.5px;
+      color: #dce8ff;
+      line-height: 1.05;
+    }
+
+    .encyc-stats b {
+      color: #ffe059;
+      font-weight: normal;
+    }
+
+    .encyc-clue {
+      font-size: 12.5px;
+      color: #b7d2ff;
+      border-top: 1px solid rgba(99, 245, 255, 0.25);
+      padding-top: 3px;
+      line-height: 1.05;
+    }
+
+    .encyc-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      padding: 2px 4px;
+      border: 1px solid #000;
+      z-index: 2;
+    }
+
+    .encyc-badge.rare-tag {
+      background: #9f2bd4;
+      color: #fff;
+    }
+
+    .encyc-badge.monster {
+      background: #d9461c;
+      color: #ffe059;
+    }
+
+    @media (max-width: 640px) {
+      .encyc-modal {
+        padding: 10px;
+      }
+      .encyc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .encyc-art-wrap {
+        height: 54px;
+      }
+      .encyc-name {
+        font-size: 6.5px;
+      }
+    }
+
     /* Center Arcade Callout Banner */
     .center-callout {
       position: fixed;
-      top: 20%;
+      top: 13%;
       left: 50%;
       transform: translateX(-50%);
       z-index: 25;

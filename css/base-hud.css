@@ -116,8 +116,8 @@
 
     .hud-quick-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
+      grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      gap: 4px;
       margin-top: 6px;
     }
 
@@ -129,10 +129,26 @@
       color: #fff;
       font-family: 'Press Start 2P', monospace;
       font-size: 7px;
-      padding: 6px 3px;
+      padding: 6px 2px;
       cursor: pointer;
       pointer-events: auto;
       text-shadow: 1px 1px 0 #000;
+      white-space: nowrap;
+    }
+
+    .hud-log-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #d99326 0%, #8f4f0e 100%);
+      border: 2px solid #ffe059;
+      box-shadow: 2px 2px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 6px 2px;
+      cursor: pointer;
+      pointer-events: auto;
+      text-shadow: 1px 1px 0 #000;
+      white-space: nowrap;
     }
 
     .hud-shop-btn {
@@ -143,13 +159,15 @@
       color: #fff;
       font-family: 'Press Start 2P', monospace;
       font-size: 7px;
-      padding: 6px 3px;
+      padding: 6px 2px;
       cursor: pointer;
       pointer-events: auto;
       text-shadow: 1px 1px 0 #000;
+      white-space: nowrap;
     }
 
     .hud-hook-btn:active,
+    .hud-log-btn:active,
     .hud-shop-btn:active {
       transform: translate(1px, 1px);
     }

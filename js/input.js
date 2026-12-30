@@ -4,7 +4,7 @@
     const keys = { left: false, right: false };
 
     function handleActionDown() {
-      if (game.shopOpen) return;
+      if (game.shopOpen || game.encycOpen) return;
       AudioEngine.unlock();
       if (game.phase === 'AIM') {
         startCastCharge();
@@ -39,15 +39,33 @@
     }
 
     function liftRod() {
-      if (game.phase !== 'FIGHT' || game.liftT > -0.35) return;
-      game.liftT = 0.4;
-      if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED') {
-        const pullResist = (game.activeSpecies.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1;
-        game.fishDistance = Math.max(0, game.fishDistance - 0.9 * getCurrentRod().reelMult * pullResist);
-        game.fishStamina = Math.max(0, game.fishStamina - (4 * getCurrentRod().staminaMult / (game.power * game.power)) / (game.staminaScale || 1));
-        game.tension += 14;
+      if (game.phase !== 'FIGHT' || game.liftT > -0.45) return;
+      game.liftT = 0.40;
+      const rod = getCurrentRod();
+      const pullResist = (game.activeSpecies.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1;
+      const denom = Math.max(0.35, game.power * game.power * (game.staminaScale || 1));
+
+      if (game.fightMove === 'DEEP_DIVE') {
+        game.liftPull = 1.45;
+        game.fishDistance = Math.max(0, game.fishDistance - 1.25 * rod.reelMult * pullResist);
+        game.fishStamina = Math.max(0, game.fishStamina - (7.5 * rod.staminaMult) / denom);
+        game.tension = Math.min(86, game.tension + 10);
+        game.moveTimer *= 0.5;
+        AudioEngine.castWhoosh();
+        showCallout('PRIED UP!', 'BROKE THE DIVE!', 900);
+      } else if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED' || game.tension < 25) {
+        const wasSlack = game.tension < 25;
+        game.liftPull = 1.1;
+        game.fishDistance = Math.max(0, game.fishDistance - 1.75 * rod.reelMult * pullResist);
+        game.fishStamina = Math.max(0, game.fishStamina - (6.5 * rod.staminaMult) / denom);
+        game.tension = Math.max(46, Math.min(86, game.tension + 15));
+        game.slack = 0;
+        AudioEngine.castWhoosh();
+        showCallout(wasSlack ? 'SLACK RECOVERED!' : 'ROD PUMP!', wasSlack ? 'LINE BACK ON PRESSURE' : 'PULLED CLOSER!', 800);
       } else {
-        game.tension += 30;
+        game.tension = Math.min(100, game.tension + 24);
+        AudioEngine.reelClick();
+        showCallout('BAD LIFT!', 'LIFT ON CRUISE, DIVE OR SLACK', 950);
       }
     }
 
@@ -58,11 +76,15 @@
         toggleShop();
         return;
       }
-      if (e.code === 'Escape' && game.shopOpen) {
-        toggleShop(false);
+      if (e.code === 'KeyE' && !e.repeat) {
+        toggleEncyclopedia();
         return;
       }
-      if (game.shopOpen) return;
+      if (e.code === 'Escape') {
+        if (game.shopOpen) { toggleShop(false); return; }
+        if (game.encycOpen) { toggleEncyclopedia(false); return; }
+      }
+      if (game.shopOpen || game.encycOpen) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         handleActionDown();
@@ -90,7 +112,10 @@
     });
 
     document.getElementById('btn-bail').addEventListener('click', bailOut);
-    document.getElementById('btn-lift').addEventListener('click', liftRod);
+    document.getElementById('btn-lift').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      liftRod();
+    });
     elBtnHook.addEventListener('click', () => {
       if (game.phase === 'AIM' || game.phase === 'WAITING') cycleHookSize();
     });
@@ -141,6 +166,8 @@
     document.getElementById('btn-continue').addEventListener('click', resetToAim);
     document.getElementById('btn-open-shop').addEventListener('click', () => toggleShop(true));
     document.getElementById('btn-close-shop').addEventListener('click', () => toggleShop(false));
+    document.getElementById('btn-open-log').addEventListener('click', () => toggleEncyclopedia(true));
+    document.getElementById('btn-close-log').addEventListener('click', () => toggleEncyclopedia(false));
     document.querySelectorAll('.bait-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (game.phase === 'AIM' || game.phase === 'WAITING') {

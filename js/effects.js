@@ -1,7 +1,10 @@
-    // --- 3D Fishing Line & Splash Ripple Ring ---
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+    // --- 3D Dynamic 16-Segment Fishing Line & Splash Ripple Ring ---
+    const LINE_SEGMENTS = 16;
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: LINE_SEGMENTS + 1 }, () => new THREE.Vector3()));
     lineGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
-    const fishingLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 }));
+    const fishingLineMat = new THREE.LineBasicMaterial({ color: 0xf5faff, transparent: true, opacity: 0.92 });
+    const fishingLine = new THREE.Line(lineGeo, fishingLineMat);
+    fishingLine.frustumCulled = false;
     scene.add(fishingLine);
 
     const splashRing = new THREE.Mesh(

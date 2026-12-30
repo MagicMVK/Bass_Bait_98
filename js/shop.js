@@ -156,7 +156,13 @@
 
     function toggleShop(forceState = null) {
       if (game.phase === 'FIGHT' || game.phase === 'CASTING') return;
-      game.shopOpen = forceState !== null ? forceState : !game.shopOpen;
+      const next = forceState !== null ? forceState : !game.shopOpen;
+      if (next && game.encycOpen) {
+        game.encycOpen = false;
+        const em = document.getElementById('encyc-modal');
+        if (em) em.classList.remove('show');
+      }
+      game.shopOpen = next;
       elShopModal.classList.toggle('show', game.shopOpen);
       if (game.shopOpen) renderShop();
       AudioEngine.reelClick();

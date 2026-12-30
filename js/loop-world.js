@@ -63,7 +63,7 @@
     function updateAim(dt, t) {
       // 2. Aiming Rotation, Cast Target Reticle & Predicted Pond Zone
       if (game.phase === 'AIM' || game.phase === 'CHARGING') {
-        if (!game.shopOpen) {
+        if (!game.shopOpen && !game.encycOpen) {
           if (keys.left) game.aimAngle = Math.max(-2.0, game.aimAngle - 1.15 * dt);
           if (keys.right) game.aimAngle = Math.min(2.0, game.aimAngle + 1.15 * dt);
         }

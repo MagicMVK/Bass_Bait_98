@@ -85,8 +85,16 @@
     const rodRest = rodShaft.geometry.attributes.position.array.slice();
     let rodBend = 0;
     function poseAngler(dt, t) {
-      const want = game.phase === 'FIGHT' ? 0.15 + game.tension / 100 * 0.85 : game.phase === 'BITE' ? 0.3 : 0;
-      rodBend += (want - rodBend) * Math.min(1, 9 * dt);
+      let want = 0;
+      if (game.phase === 'FIGHT') {
+        want = game.tension < 18 ? 0.03 : 0.14 + (game.tension / 100) * 0.88;
+        if (game.tension >= 85) {
+          want += Math.sin(t * 48) * 0.04 * ((game.tension - 85) / 15);
+        }
+      } else if (game.phase === 'BITE') {
+        want = 0.30;
+      }
+      rodBend += (want - rodBend) * Math.min(1, 9.5 * dt);
       const a = rodShaft.geometry.attributes.position;
       for (let i = 0; i < a.count; i++) {
         const k = (rodRest[i * 3 + 1] + 1.375) / 2.75;

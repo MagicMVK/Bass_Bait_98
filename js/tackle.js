@@ -9,9 +9,9 @@
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Panfish & light fish (always free)' },
-      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 55,  owned: false, holdBonus: 1.12, desc: 'Balanced for bass, trout, walleye & mid rares' },
-      { id: 2, code: 'L', name: 'L (LARGE)',  price: 240, owned: false, holdBonus: 1.35, desc: 'Filters tiny panfish; strong hold on giants & Old Moss' }
+      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Fast bites on panfish & light fish; penalties on >8lb' },
+      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 55,  owned: false, holdBonus: 1.15, desc: '+8% avg wt, +2% monster, stronger hold on bass/trout/rares' },
+      { id: 2, code: 'L', name: 'L (LARGE)',  price: 240, owned: false, holdBonus: 1.40, desc: 'Skips panfish; +18% wt, +6% monster, holds giants & Old Moss' }
     ];
 
     const GEAR = [

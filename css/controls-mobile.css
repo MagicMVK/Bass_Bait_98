@@ -51,6 +51,27 @@
       background: rgba(255, 59, 48, 0.25);
     }
 
+    .meter-slack-zone {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 17%;
+      border-right: 2px dashed #63f5ff;
+      background: rgba(99, 245, 255, 0.22);
+    }
+
+    #btn-lift.lift-ready {
+      background: linear-gradient(180deg, #32b8d9 0%, #176c8c 100%);
+      border-color: #ffe059;
+      color: #fffbe0;
+      box-shadow: 0 0 10px rgba(99, 245, 255, 0.75), 4px 4px 0 #000;
+    }
+
+    #btn-lift.lift-cd {
+      opacity: 0.5;
+    }
+
     .stamina-row {
       margin-top: 6px;
       display: none;
@@ -235,14 +256,14 @@
     /* Portrait & Narrow Phone Layout */
     @media (max-width: 640px) {
       .ps1-drawer {
-        width: 184px;
+        width: 176px;
         top: 8px;
         right: 8px;
       }
       .hud-left-col {
         top: 8px;
         left: 8px;
-        width: 176px;
+        width: 184px;
         gap: 4px;
       }
       .hud-top-left {
@@ -265,9 +286,10 @@
         gap: 3px;
       }
       .hud-hook-btn,
+      .hud-log-btn,
       .hud-shop-btn {
-        font-size: 6px;
-        padding: 5px 2px;
+        font-size: 5.5px;
+        padding: 5px 1px;
       }
       .bait-bar {
         gap: 3px;
@@ -308,7 +330,7 @@
       .hud-left-col {
         top: 6px;
         left: 6px;
-        width: 198px;
+        width: 212px;
         gap: 4px;
       }
       .hud-top-left {
@@ -332,9 +354,10 @@
         gap: 3px;
       }
       .hud-hook-btn,
+      .hud-log-btn,
       .hud-shop-btn {
-        padding: 4px 2px;
-        font-size: 6px;
+        padding: 4px 1px;
+        font-size: 5.5px;
       }
       .bait-bar {
         display: grid;
