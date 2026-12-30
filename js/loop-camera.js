@@ -121,6 +121,7 @@
       silt.visible = !!under;
       silt.position.set(camera.position.x + Math.sin(t * 0.3), Math.min(-3.1, camera.position.y) + Math.sin(t * 0.5) * 0.3, camera.position.z);
       document.getElementById('btn-bail').style.display = ['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase) ? '' : 'none';
-      document.getElementById('btn-lift').style.display = game.phase === 'FIGHT' ? '' : 'none';
+      document.getElementById('btn-lift').style.display = (game.phase === 'FIGHT' || game.phase === 'WAITING') ? '' : 'none';
+      document.getElementById('btn-aim-right').style.display = (game.phase === 'WAITING' || game.phase === 'BITE') ? 'none' : '';
       renderer.render(scene, camera);
     }

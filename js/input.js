@@ -10,7 +10,7 @@
         startCastCharge();
       } else if (game.phase === 'WAITING') {
         game.isHoldingAction = true;
-        twitchLure();
+        game.actionDownTime = clock.getElapsedTime();
       } else if (game.phase === 'BITE') {
         game.isHoldingAction = true;
         setHookAndStartFight();
@@ -22,10 +22,25 @@
     }
 
     function handleActionUp() {
+      const wasWaiting = game.phase === 'WAITING';
+      const downT = game.actionDownTime || 0;
       game.isHoldingAction = false;
+      game.actionDownTime = 0;
       if (game.phase === 'CHARGING') {
         releaseCast();
+      } else if (wasWaiting && downT > 0 && (clock.getElapsedTime() - downT) < 0.19) {
+        jerkLure(true);
       }
+    }
+
+    function cycleRetrieveSpeed(dir = 1) {
+      if (dir === 0) {
+        game.retrieveSpeed = (game.retrieveSpeed + 1) % RETRIEVE_SPEEDS.length;
+      } else {
+        game.retrieveSpeed = Math.max(0, Math.min(RETRIEVE_SPEEDS.length - 1, game.retrieveSpeed + dir));
+      }
+      updateSpeedButtonUI();
+      AudioEngine.reelClick();
     }
 
     function bailOut() {
@@ -70,6 +85,10 @@
     }
 
     window.addEventListener('keydown', (e) => {
+      if (game.phase === 'WAITING' && !e.repeat && !game.shopOpen && !game.encycOpen) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { cycleRetrieveSpeed(-1); return; }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') { cycleRetrieveSpeed(1); return; }
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
       if (e.code === 'KeyS' && !e.repeat) {
@@ -99,7 +118,10 @@
         selectBait(Number(e.code.replace('Digit', '')) - 1);
       }
       if (!e.repeat && e.code === 'KeyX') bailOut();
-      if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) liftRod();
+      if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) {
+        if (game.phase === 'WAITING') jerkLure(false);
+        else if (game.phase === 'FIGHT') liftRod();
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -114,7 +136,8 @@
     document.getElementById('btn-bail').addEventListener('click', bailOut);
     document.getElementById('btn-lift').addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      liftRod();
+      if (game.phase === 'WAITING') jerkLure(false);
+      else if (game.phase === 'FIGHT') liftRod();
     });
     elBtnHook.addEventListener('click', () => {
       if (game.phase === 'AIM' || game.phase === 'WAITING') cycleHookSize();
@@ -140,7 +163,14 @@
       el.addEventListener('lostpointercapture', release);
     }
 
-    bindHoldButton(document.getElementById('btn-aim-left'), () => { keys.left = true; }, () => { keys.left = false; });
+    bindHoldButton(
+      document.getElementById('btn-aim-left'),
+      () => {
+        if (game.phase === 'WAITING') cycleRetrieveSpeed(0);
+        else keys.left = true;
+      },
+      () => { keys.left = false; }
+    );
     bindHoldButton(document.getElementById('btn-aim-right'), () => { keys.right = true; }, () => { keys.right = false; });
     bindHoldButton(elBtnAction, handleActionDown, handleActionUp);
 

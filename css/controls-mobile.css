@@ -72,6 +72,27 @@
       opacity: 0.5;
     }
 
+    #btn-lift.lure-action {
+      background: linear-gradient(180deg, #279c92 0%, #11575c 100%);
+      border-color: #ffe059;
+      color: #fffbe0;
+    }
+
+    #btn-aim-left.spd-slow {
+      border-color: #63f5ff;
+      color: #63f5ff;
+    }
+
+    #btn-aim-left.spd-med {
+      border-color: #5eff82;
+      color: #5eff82;
+    }
+
+    #btn-aim-left.spd-fast {
+      border-color: #ffb347;
+      color: #ffb347;
+    }
+
     .stamina-row {
       margin-top: 6px;
       display: none;
@@ -302,9 +323,10 @@
         font-size: 11px;
       }
       .interest-dock {
-        top: 46px;
-        width: min(210px, 56vw);
-        padding: 4px 6px;
+        top: auto;
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        width: min(340px, 90vw);
+        padding: 5px 8px;
       }
       .depth-gauge {
         right: 6px;

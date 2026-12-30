@@ -32,35 +32,70 @@
           game.biteTimer = isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0);
 
           game.splashPulse = 1.0;
+          game.lureFlash = 0.35;
+          game.lureNoise = 0.8;
+          game.stillTime = 0;
+          game.postFlashPause = 0;
+          game.lureDartOffset = 0;
+          game.scentBubbleTimer = 0.8;
+          game.fishMood = '';
+          game.fishMoodColor = '#b7d2ff';
           spawnSplashBurst(game.lurePos, 9);
           AudioEngine.splash();
           elHudState.textContent = 'LURING';
-          elBtnAction.textContent = 'WORK LURE / REEL';
+          elBtnAction.textContent = 'HOLD: REEL';
+          updateSpeedButtonUI();
           showCallout('SPLASH!', `${game.currentZone} — ${bait.rhythmHint}`, 1450);
         }
       } else if (game.phase === 'WAITING') {
         rodPivot.rotation.x += (0 - rodPivot.rotation.x) * 0.12;
         const bait = getCurrentBait();
+        const spd = getRetrieveSpeed();
         const localBedY = getLakebedY(game.lurePos.x, game.lurePos.z);
         const floorLimit = localBedY + 0.25;
 
+        game.lureJerkCd = Math.max(0, game.lureJerkCd - dt);
+        game.lureFlash = Math.max(0, game.lureFlash - 0.85 * dt);
+        game.lureNoise = Math.max(0, game.lureNoise - 1.35 * dt);
+        game.lureDartOffset += (0 - game.lureDartOffset) * Math.min(1, 7.5 * dt);
+        game.postFlashPause = Math.max(0, game.postFlashPause - dt);
+
         if (game.isHoldingAction) {
+          game.stillTime = 0;
+          game.postFlashPause = 0;
           const dist = Math.hypot(game.lurePos.x, game.lurePos.z);
           if (dist > 3.0) {
-            const pullSpeed = bait.id === 2 ? 3.2 : 2.1;
+            const pullSpeed = bait.id === 2 ? spd.crankPull : spd.pull;
             game.lurePos.x -= (game.lurePos.x / dist) * pullSpeed * dt;
             game.lurePos.z -= (game.lurePos.z / dist) * pullSpeed * dt;
             clampAwayFromScenery(game.lurePos);
           }
+          game.lureFlash = Math.min(1, game.lureFlash + spd.flashRate * (bait.id === 2 || bait.id === 1 ? 1.35 : 0.7) * dt);
+          game.lureNoise = Math.min(10, game.lureNoise + spd.noiseRate * (bait.id === 1 ? 1.6 : 1.0) * dt);
+
           if (bait.id === 2) {
-            const crankGoal = Math.max(floorLimit, bait.targetDepth);
+            const crankGoal = Math.max(floorLimit, bait.targetDepth * (0.65 + 0.32 * game.retrieveSpeed));
             game.lurePos.y += (crankGoal - game.lurePos.y) * 2.5 * dt;
-            game.lureWobblePhase += 16 * dt;
-            game.fishInterest = Math.min(100, game.fishInterest + 14 * dt);
-          } else if (bait.id === 1 && Math.random() < 4 * dt) {
-            game.splashPulse = 0.7;
+            game.lureWobblePhase += (10 + 7 * game.retrieveSpeed) * dt;
+            if (game.retrieveSpeed >= 1 && Math.random() < 2.2 * dt) {
+              spawnFlashGlint(game.lurePos, 2);
+            }
+          } else if (bait.id === 1) {
+            const wakeChance = game.retrieveSpeed === 2 ? 7.5 : (game.retrieveSpeed === 1 ? 4.0 : 1.5);
+            if (Math.random() < wakeChance * dt) game.splashPulse = Math.max(game.splashPulse, 0.55 + 0.15 * game.retrieveSpeed);
+            game.lureWobblePhase += (6 + 5 * game.retrieveSpeed) * dt;
+          } else if (bait.id === 3) {
+            const liftGoal = game.retrieveSpeed === 0 ? floorLimit + 0.18 : (game.retrieveSpeed === 1 ? floorLimit + 1.15 : floorLimit + 2.3);
+            game.lurePos.y += (Math.min(-0.3, liftGoal) - game.lurePos.y) * 2.4 * dt;
+            game.lureWobblePhase += (5 + 4 * game.retrieveSpeed) * dt;
+          } else {
+            const surfY = 0.03 + Math.sin(t * 4.2) * 0.03;
+            game.lurePos.y += (surfY - game.lurePos.y) * 5.0 * dt;
+            if (game.retrieveSpeed === 2 && Math.random() < 3.5 * dt) game.splashPulse = Math.max(game.splashPulse, 0.4);
           }
+          game.presentationState = spd.id === 2 ? 'FAST RETRIEVE' : (spd.id === 0 ? 'SLOW CRAWL' : 'MED RETRIEVE');
         } else {
+          game.stillTime += dt;
           if (bait.id === 3) {
             game.lurePos.y = Math.max(floorLimit, game.lurePos.y - bait.sinkRate * dt);
           } else if (bait.id === 2) {
@@ -69,15 +104,47 @@
             const surfY = 0.03 + Math.sin(t * 3.4) * 0.03;
             game.lurePos.y += (surfY - game.lurePos.y) * 5.0 * dt;
           }
+          if (game.stillTime > 1.2 && ((bait.id === 3 && game.lurePos.y - localBedY < 1.2) || bait.id === 0)) {
+            game.scentBubbleTimer -= dt;
+            if (game.scentBubbleTimer <= 0) {
+              spawnScentBubbles(game.lurePos);
+              game.scentBubbleTimer = 0.95;
+            }
+          }
+          if (game.lureFlash > 0.55) {
+            game.presentationState = bait.id === 1 ? 'TOPWATER POP!' : (bait.id === 2 ? 'FLASHY JERK!' : (bait.id === 3 ? 'JIG HOP!' : 'GENTLE TAP'));
+          } else if (game.postFlashPause > 0 && game.stillTime > 0.22) {
+            game.presentationState = 'PAUSE — STRIKE ZONE!';
+          } else if (game.stillTime >= 1.3) {
+            game.presentationState = 'DEADSTICK SOAK';
+          } else {
+            game.presentationState = 'DRIFTING';
+          }
         }
         game.lurePos.y = Math.max(floorLimit, game.lurePos.y);
 
-        lureGroup.position.copy(game.lurePos);
-        lureGroup.rotation.set(
-          0,
-          -game.aimAngle + Math.sin(game.lureWobblePhase) * 0.35,
-          Math.sin(t * 4.0) * 0.1
+        const lureDist = Math.hypot(game.lurePos.x, game.lurePos.z) || 1;
+        const perpX = -game.lurePos.z / lureDist;
+        const perpZ = game.lurePos.x / lureDist;
+        lureGroup.position.set(
+          game.lurePos.x + perpX * game.lureDartDir * game.lureDartOffset,
+          game.lurePos.y,
+          game.lurePos.z + perpZ * game.lureDartDir * game.lureDartOffset
         );
+        const flashWobble = 0.35 + game.lureFlash * 0.45;
+        lureGroup.rotation.set(
+          Math.sin(t * 14) * game.lureFlash * 0.16,
+          -game.aimAngle + Math.sin(game.lureWobblePhase) * flashWobble + game.lureDartDir * game.lureDartOffset * 0.9,
+          Math.sin(t * 4.0) * 0.1 + Math.cos(t * 16) * game.lureFlash * 0.22
+        );
+
+        if (elBtnLift) {
+          elBtnLift.textContent = getLureActionLabel(bait.id);
+          elBtnLift.classList.add('lure-action');
+          elBtnLift.classList.toggle('lift-cd', game.lureJerkCd > 0);
+          elBtnLift.classList.remove('lift-ready');
+        }
+        updateSpeedButtonUI();
 
         game.biteTimer -= dt;
       } else if (game.phase === 'BITE') {

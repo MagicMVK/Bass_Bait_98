@@ -22,7 +22,8 @@
               game.nextMove = 'BREACH_JUMP';
             } else {
               const rem = (roll - jumpC) / Math.max(0.01, 1 - jumpC);
-              game.nextMove = rem < 0.48 ? 'POWER_RUN' : rem < 0.78 ? 'DEEP_DIVE' : 'HEAD_SHAKE';
+              const fb = getSpeciesBehavior(sp).fightBias || [0.48, 0.30, 0.22];
+              game.nextMove = rem < fb[0] ? 'POWER_RUN' : rem < (fb[0] + fb[1]) ? 'DEEP_DIVE' : 'HEAD_SHAKE';
             }
             game.nextDir = Math.random() < 0.5 ? -1 : 1;
             game.moveTimer = sp.rare ? 0.48 : 0.55;

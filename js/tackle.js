@@ -20,30 +20,36 @@
       { name: 'BRAIDED LINE', price: 600, owned: false, desc: 'Survives peak strain twice as long' }
     ];
 
+    const RETRIEVE_SPEEDS = [
+      { id: 0, label: 'SLOW', pull: 1.05, crankPull: 1.50, flashRate: 0.08, noiseRate: 0.10, cls: 'spd-slow' },
+      { id: 1, label: 'MED',  pull: 2.10, crankPull: 3.05, flashRate: 0.28, noiseRate: 0.25, cls: 'spd-med'  },
+      { id: 2, label: 'FAST', pull: 3.55, crankPull: 4.55, flashRate: 0.65, noiseRate: 0.65, cls: 'spd-fast' }
+    ];
+
     const BAIT_TYPES = [
       {
         id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 30, packQty: 10, stock: 3,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
-        rhythmHint: 'LET FLOAT & GENTLE TAP'
+        rhythmHint: 'SOAK STILL OR [W] LIGHT TAP'
       },
       {
         id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 55, packQty: 6, stock: 2,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
-        rhythmHint: 'POP-PAUSE-POP ON SURFACE'
+        rhythmHint: '[W] POP + PAUSE ON SURFACE'
       },
       {
         id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 70, packQty: 6, stock: 0,
         favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE'],
         targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
-        rhythmHint: 'STEADY REEL TO DIVE'
+        rhythmHint: 'HOLD REEL TO DIVE / [W] JERK'
       },
       {
         id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 90, packQty: 6, stock: 0,
         favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE'],
         targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
-        rhythmHint: 'LET SINK, THEN HOP OFF BED'
+        rhythmHint: 'LET SINK, [W] HOP OR SOAK'
       }
     ];
 

@@ -43,3 +43,27 @@
         );
       }
     }
+
+    function spawnFlashGlint(pos, count = 4) {
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+        const spd = 0.7 + Math.random() * 0.7;
+        spawnParticle(
+          new THREE.Vector3(pos.x, pos.y, pos.z),
+          new THREE.Vector3(Math.cos(ang) * spd, (Math.random() - 0.5) * 0.8, Math.sin(ang) * spd),
+          0.22 + Math.random() * 0.1,
+          true
+        );
+      }
+    }
+
+    function spawnScentBubbles(pos) {
+      for (let i = 0; i < 2; i++) {
+        spawnParticle(
+          new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.25, pos.y + 0.05, pos.z + (Math.random() - 0.5) * 0.25),
+          new THREE.Vector3((Math.random() - 0.5) * 0.18, 0.55 + Math.random() * 0.35, (Math.random() - 0.5) * 0.18),
+          0.9,
+          false
+        );
+      }
+    }

@@ -66,7 +66,21 @@
       unlocks: {},
       encycOpen: false,
       liftPull: 0,
-      lineSlackVisual: 0
+      lineSlackVisual: 0,
+
+      retrieveSpeed: 1,
+      lureFlash: 0,
+      lureNoise: 0,
+      lureDartOffset: 0,
+      lureDartDir: 1,
+      stillTime: 0,
+      postFlashPause: 0,
+      scentBubbleTimer: 0,
+      lureJerkCd: 0,
+      actionDownTime: 0,
+      presentationState: 'DEADSTICK',
+      fishMood: '',
+      fishMoodColor: '#b7d2ff'
     };
 
     const elHudCash = document.getElementById('hud-cash');
@@ -113,6 +127,23 @@
     function getCurrentHook() { return HOOK_TYPES[game.equippedHook]; }
     function getCurrentBait() { return BAIT_TYPES[game.selectedBait]; }
     function getActiveBaitLabel(bait) { return bait.stock > 0 ? bait.premName : bait.freeName; }
+    function getRetrieveSpeed() { return RETRIEVE_SPEEDS[game.retrieveSpeed] || RETRIEVE_SPEEDS[1]; }
+    function getLureActionLabel(baitId) {
+      if (baitId === 1) return 'POP! [W]';
+      if (baitId === 2) return 'JERK! [W]';
+      if (baitId === 3) return 'HOP! [W]';
+      return 'TAP [W]';
+    }
+    function updateSpeedButtonUI() {
+      const btnLeft = document.getElementById('btn-aim-left');
+      if (!btnLeft) return;
+      btnLeft.classList.remove('spd-slow', 'spd-med', 'spd-fast');
+      if (game.phase === 'WAITING') {
+        const spd = getRetrieveSpeed();
+        btnLeft.textContent = `SPD: ${spd.label}`;
+        btnLeft.classList.add(spd.cls);
+      }
+    }
 
     function updateBaitBarUI() {
       BAIT_TYPES.forEach((b, i) => {

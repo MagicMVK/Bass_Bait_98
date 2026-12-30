@@ -45,6 +45,7 @@
         const rec = log[sp.id];
         const caught = Boolean(rec);
         const texSrc = (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[sp.id]) ? FISH_TEX_DATA[sp.id].src : '';
+        const beh = getSpeciesBehavior(sp);
         const hookLbl = getRecommendedHookLabel(sp);
         const favNames = sp.favBaits.map((bid) => {
           const b = BAIT_TYPES[bid];
@@ -72,6 +73,7 @@
               <span>HOOK: <b>${hookLbl}</b></span>
             </div>
             <div class="encyc-clue">FAV: ${favNames.join(' / ')}</div>
+            <div class="encyc-tech">TECH: ${beh.techTip}</div>
           `;
         } else {
           const baitClue = sp.picky ? 'PREM BAIT' : 'ANY BAIT';
@@ -84,6 +86,7 @@
             <div class="encyc-name">${sp.rare ? '&#9733; ???' : '???'}</div>
             <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
             <div class="encyc-clue">${baitClue} &bull; ${hookClue}</div>
+            <div class="encyc-tech">${beh.uncaughtClue}</div>
           `;
         }
         elEncycGrid.appendChild(card);

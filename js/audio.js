@@ -117,6 +117,8 @@
           setTimeout(() => tone(880, 'square', 0.16, 0.14), 70);
         },
         reelClick() { startBgmIfNeeded(); tone(920, 'square', 0.025, 0.05, 580); },
+        lureJerk() { startBgmIfNeeded(); tone(340, 'triangle', 0.08, 0.08, 660); },
+        spook() { tone(260, 'sine', 0.15, 0.09, 85); },
         snap() { tone(240, 'sawtooth', 0.3, 0.18, 55); },
         catchFanfare() {
           const notes = [523.25, 659.25, 783.99, 1046.5];

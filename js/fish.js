@@ -19,6 +19,28 @@
       { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, staminaScale: 4.00, minLb: 80,  maxLb: 140,  power: 2.30, scale: 2.30, cashBase: 2400 }
     ];
 
+    const SPECIES_BEHAVIOR = {
+      bluegill: { style: 'PECKER',           prefAction: 'GENTLE',       prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: false, spookThresh: 3.2,  sightRange: 7.5,  patrol: 'SCHOOL',        aggression: 0.72, biteBonus: 0.15, fightBias: [0.42, 0.28, 0.30], techTip: 'GENTLE FLOAT TAPS / DEADSTICK',  uncaughtClue: 'CURIOUS — LIGHT TAPS' },
+      crappie:  { style: 'SUSPEND',          prefAction: 'SLOW_STEADY',  prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: true,  spookThresh: 2.6,  sightRange: 7.2,  patrol: 'SUSPEND',       aggression: 0.68, biteBonus: 0.15, fightBias: [0.40, 0.32, 0.28], techTip: 'SLOW STEADY REEL OR GENTLE DROP', uncaughtClue: 'SUSPENDS — SLOW FINESSE' },
+      perch:    { style: 'DART_PECK',        prefAction: 'TWITCH_STOP',  prefSpeed: 1, depthBand: 'MID',      strikeOnPause: false, spookThresh: 3.6,  sightRange: 8.2,  patrol: 'SCHOOL',        aggression: 0.82, biteBonus: 0.10, fightBias: [0.46, 0.30, 0.24], techTip: 'LIGHT TWITCHES & JIG HOPS',       uncaughtClue: 'ACTIVE — LIGHT TWITCHES' },
+      bass:     { style: 'AMBUSH_FLASH',     prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'MID',      strikeOnPause: true,  spookThresh: 5.5,  sightRange: 10.5, patrol: 'COVER_HOLD',    aggression: 1.05, biteBonus: 0.05, fightBias: [0.42, 0.24, 0.34], techTip: 'FLASHY JERK / POP + SHORT PAUSE', uncaughtClue: 'AMBUSH — FLASHY JERK + PAUSE' },
+      pickerel: { style: 'SLASH_PREDATOR',   prefAction: 'FAST_FLASH',   prefSpeed: 2, depthBand: 'MID',      strikeOnPause: false, spookThresh: 6.5,  sightRange: 11.5, patrol: 'STALK_HOLD',    aggression: 1.22, biteBonus: 0.0,  fightBias: [0.54, 0.14, 0.32], techTip: 'FAST JITTERY RETRIEVE & JERKS',   uncaughtClue: 'PREDATOR — FAST FLASHY MOTION' },
+      trout:    { style: 'CRUISER_FLASH',    prefAction: 'STEADY_FLASH', prefSpeed: 1, depthBand: 'MID',      strikeOnPause: false, spookThresh: 2.8,  sightRange: 10.0, patrol: 'CRUISE',        aggression: 0.90, biteBonus: 0.0,  fightBias: [0.50, 0.20, 0.30], techTip: 'MED STEADY REEL + LIGHT FLASH',   uncaughtClue: 'CRUISER — STEADY FLASH' },
+      walleye:  { style: 'BOTTOM_STALK',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.5,  sightRange: 8.5,  patrol: 'BED_PATROL',    aggression: 0.74, biteBonus: 0.10, fightBias: [0.34, 0.46, 0.20], techTip: 'SLOW DEEP REEL / JIG HOP-DROP',   uncaughtClue: 'DEEP BED — SLOW JIG HOPS' },
+      carp:     { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 1.65, sightRange: 7.8,  patrol: 'FORAGE',        aggression: 0.48, biteBonus: 0.25, fightBias: [0.46, 0.40, 0.14], techTip: 'DEADSTICK STILL — DO NOT JERK!',  uncaughtClue: 'SHY GRAZER — KEEP STILL' },
+      gar:      { style: 'SURFACE_STALKER',  prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'SURFACE',  strikeOnPause: true,  spookThresh: 3.4,  sightRange: 10.5, patrol: 'SURFACE_DRIFT', aggression: 0.88, biteBonus: 0.20, fightBias: [0.46, 0.16, 0.38], techTip: 'TWITCH NEAR TOP, PAUSE TO CLAMP', uncaughtClue: 'STALKS FLASH — PAUSE TO HIT' },
+      catfish:  { style: 'SCENT_FORAGER',    prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.2,  sightRange: 9.2,  patrol: 'FORAGE',        aggression: 0.66, biteBonus: 0.25, fightBias: [0.30, 0.56, 0.14], techTip: 'SOAK ON BOTTOM OR SLOW CRAWL',    uncaughtClue: 'SCENT FEEDER — BOTTOM SOAK' },
+      striper:  { style: 'PURSUIT_PREDATOR', prefAction: 'FAST_FLASH',   prefSpeed: 2, depthBand: 'DEEP_MID', strikeOnPause: false, spookThresh: 6.0,  sightRange: 12.5, patrol: 'OPEN_PATROL',   aggression: 1.16, biteBonus: 0.0,  fightBias: [0.58, 0.26, 0.16], techTip: 'BRISK RETRIEVE & FLASHY SWEEPS',  uncaughtClue: 'PURSUER — FAST FLASHY REEL' },
+      sturgeon: { style: 'ABYSS_GRAZER',     prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.1,  sightRange: 8.8,  patrol: 'BED_PATROL',    aggression: 0.56, biteBonus: 0.25, fightBias: [0.32, 0.56, 0.12], techTip: 'KEEP ON ABYSS BED — PATIENT SOAK', uncaughtClue: 'ABYSS FLOOR — PATIENT SOAK' },
+      goldbass: { style: 'AMBUSH_FLASH',     prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'SURFACE',  strikeOnPause: true,  spookThresh: 3.1,  sightRange: 10.2, patrol: 'COVER_HOLD',    aggression: 1.08, biteBonus: 0.10, fightBias: [0.42, 0.22, 0.36], techTip: 'RHYTHMIC POP-PAUSE ON SURFACE',   uncaughtClue: 'RARE AMBUSH — POP + PAUSE' },
+      ghostkoi: { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'SHALLOW',  strikeOnPause: true,  spookThresh: 1.25, sightRange: 8.6,  patrol: 'CRUISE',        aggression: 0.42, biteBonus: 0.25, fightBias: [0.52, 0.28, 0.20], techTip: 'ULTRA-SHY — DEADSTICK STILL!',    uncaughtClue: 'ULTRA-SHY — NO SPLASHING!' },
+      oldmoss:  { style: 'ABYSS_AMBUSH',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.0,  sightRange: 9.8,  patrol: 'COVER_HOLD',    aggression: 0.72, biteBonus: 0.20, fightBias: [0.28, 0.58, 0.14], techTip: 'DEEP JIG HOP + LONG BED PAUSE',   uncaughtClue: 'ABYSS TITAN — HOP + SOAK' }
+    };
+
+    function getSpeciesBehavior(sp) {
+      return (sp && SPECIES_BEHAVIOR[sp.id]) || SPECIES_BEHAVIOR.bass;
+    }
+
     // [back, side, belly, finCol, L, H, W, mark]
     const LOOKS = {
       bluegill: ['#1c302b', '#4d6f5f', '#d9a452', '#35483a', 1.05, 0.88, 0.21, 'bars'],
@@ -1047,7 +1069,14 @@
         speed: sp.habit === 'AMBUSH' ? 0.28 : sp.habit === 'BOTTOM' ? 0.36 : 0.54 + (i % 3) * 0.14,
         heading: i * 1.1,
         rareBait: cfg.rareBait,
-        interest: 0
+        interest: 0,
+        spookMeter: 0,
+        spookTimer: 0,
+        fleeX: 0,
+        fleeZ: 0,
+        stalkSide: (i % 2 ? 1 : -1),
+        reactionBoost: 0,
+        pitch: 0
       };
     });
 
