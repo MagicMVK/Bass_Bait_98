@@ -70,6 +70,17 @@
       game.fishRunDir = 0;
       game.rodLean = 0;
       game.liftPull = 0;
+      game.lureFlash = 0;
+      game.lureNoise = 0;
+      game.lureDartOffset = 0;
+      game.stillTime = 0;
+      game.postFlashPause = 0;
+      game.scentBubbleTimer = 0;
+      game.lureJerkCd = 0;
+      game.actionDownTime = 0;
+      game.presentationState = 'DEADSTICK';
+      game.fishMood = '';
+      game.fishMoodColor = '#b7d2ff';
       fighterMeshes.forEach((m) => { m.visible = false; });
       lureGroup.visible = true;
       castReticle.visible = true;
@@ -82,13 +93,15 @@
       elStaminaRow.style.display = 'none';
       if (elSlackZone) elSlackZone.style.display = 'none';
       if (elBtnLift) {
-        elBtnLift.classList.remove('lift-ready', 'lift-cd');
+        elBtnLift.classList.remove('lift-ready', 'lift-cd', 'lure-action');
         elBtnLift.textContent = 'LIFT [W]';
       }
       elHudState.textContent = 'AIMING';
       elHudDist.textContent = '0.0 ft';
       elBtnAction.textContent = 'CAST / REEL';
-      document.getElementById('btn-aim-left').textContent = '< AIM';
+      const btnLeft = document.getElementById('btn-aim-left');
+      btnLeft.classList.remove('spd-slow', 'spd-med', 'spd-fast');
+      btnLeft.textContent = '< AIM';
       document.getElementById('btn-aim-right').textContent = 'AIM >';
       updateBaitBarUI();
       updateLureHangingAtRodTip(clock.getElapsedTime());
@@ -138,53 +151,129 @@
       AudioEngine.castWhoosh();
     }
 
-    function twitchLure() {
-      if (game.phase !== 'WAITING') return;
+    function jerkLure(isGentle = false) {
+      if (game.phase !== 'WAITING' || game.lureJerkCd > 0) return;
       const bait = getCurrentBait();
       const localBedY = getLakebedY(game.lurePos.x, game.lurePos.z);
+      game.lureJerkCd = isGentle ? 0.22 : 0.28;
+      game.stillTime = 0;
+      rodPivot.rotation.x = isGentle ? -0.22 : -0.42;
 
       if (bait.id === 1) {
         game.splashPulse = 1.0;
+        spawnSplashBurst(game.lurePos, isGentle ? 5 : 9);
+        game.lureFlash = Math.min(1, game.lureFlash + (isGentle ? 0.55 : 0.95));
+        game.lureNoise = Math.min(10, game.lureNoise + (isGentle ? 0.85 : 1.55));
+        game.lureDartDir *= -1;
+        game.lureDartOffset = isGentle ? 0.18 : 0.34;
+        game.postFlashPause = 2.1;
         AudioEngine.splash();
-        game.biteTimer = Math.max(0.35, game.biteTimer - 0.85);
+      } else if (bait.id === 2) {
+        const dist = Math.hypot(game.lurePos.x, game.lurePos.z);
+        if (dist > 3.2) {
+          game.lurePos.x -= (game.lurePos.x / dist) * (isGentle ? 0.28 : 0.45);
+          game.lurePos.z -= (game.lurePos.z / dist) * (isGentle ? 0.28 : 0.45);
+          clampAwayFromScenery(game.lurePos);
+        }
+        game.lurePos.y = Math.max(localBedY + 0.28, game.lurePos.y - (isGentle ? 0.14 : 0.25));
+        game.lureDartDir *= -1;
+        game.lureDartOffset = isGentle ? 0.22 : 0.48;
+        game.lureFlash = Math.min(1, game.lureFlash + (isGentle ? 0.55 : 1.0));
+        game.lureNoise = Math.min(10, game.lureNoise + (isGentle ? 0.50 : 0.95));
+        game.postFlashPause = 2.1;
+        spawnFlashGlint(game.lurePos, 5);
+        AudioEngine.lureJerk();
       } else if (bait.id === 3) {
-        game.lurePos.y = Math.min(-0.3, Math.max(localBedY + 0.35, game.lurePos.y) + 0.95);
-        AudioEngine.reelClick();
-        game.biteTimer = Math.max(0.35, game.biteTimer - 0.75);
+        game.lurePos.y = Math.min(-0.35, Math.max(localBedY + 0.35, game.lurePos.y) + (isGentle ? 0.55 : 1.15));
+        game.lureDartDir *= -1;
+        game.lureDartOffset = 0.26;
+        game.lureFlash = Math.min(1, game.lureFlash + (isGentle ? 0.45 : 0.78));
+        game.lureNoise = Math.min(10, game.lureNoise + (isGentle ? 0.40 : 0.80));
+        game.postFlashPause = 2.3;
+        spawnFlashGlint(game.lurePos, 4);
+        AudioEngine.lureJerk();
       } else {
-        game.splashPulse = Math.max(game.splashPulse, 0.55);
+        game.lurePos.y = Math.max(localBedY + 0.25, game.lurePos.y - 0.08);
+        game.splashPulse = Math.max(game.splashPulse, isGentle ? 0.45 : 0.65);
+        game.lureFlash = Math.min(1, game.lureFlash + (isGentle ? 0.25 : 0.42));
+        game.lureNoise = Math.min(10, game.lureNoise + (isGentle ? 0.35 : 0.65));
+        game.postFlashPause = 1.6;
         AudioEngine.reelClick();
-        game.biteTimer = Math.max(0.4, game.biteTimer - 0.5);
       }
-      rodPivot.rotation.x = -0.35;
 
       const now = clock.getElapsedTime();
       const gapT = now - (game.lastTwitch || 0);
       game.lastTwitch = now;
-      const spH = game.hooker ? SPECIES_TABLE[game.hooker.speciesIdx] : null;
-      const isRareHooker = spH && spH.rare;
-      const favMatch = spH ? spH.favBaits.includes(game.selectedBait) : true;
-      const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0);
 
-      if (gapT > 0.45 && gapT < 1.55) {
-        game.biteTimer -= 0.75;
-        game.fishInterest = Math.min(100, game.fishInterest + (isRareHooker ? 13 : 18) * matchMult);
-        showCallout('NICE ACTION!', bait.rhythmHint, 550);
-      } else if (gapT < 0.32 && game.hooker) {
-        game.fishInterest = Math.max(0, game.fishInterest - (isRareHooker ? 28 : 12));
-        if (isRareHooker && game.fishInterest <= 0) {
-          showCallout('SPOOKED!', 'WORK LURE STEADILY FOR RARES', 1250);
-          game.hooker = null;
-          game.biteTimer = 2.2;
-          elInterestDock.classList.remove('active');
+      if (game.hooker) {
+        const spH = SPECIES_TABLE[game.hooker.speciesIdx];
+        const beh = getSpeciesBehavior(spH);
+        const favMatch = spH.favBaits.includes(game.selectedBait);
+        const matchMult = (favMatch ? 1.3 : 0.72) * (game.castUsedPremium ? 1.22 : 1.0);
+
+        if (beh.prefAction === 'FAST_FLASH') {
+          if (gapT >= 0.25) {
+            const prevI = game.fishInterest;
+            game.fishInterest = Math.min(100, game.fishInterest + 14 * matchMult);
+            game.hooker.reactionBoost = 1.2;
+            game.biteTimer = Math.max(0.25, game.biteTimer - 0.55);
+            if ((prevI < 45 && game.fishInterest >= 45) || (prevI < 75 && game.fishInterest >= 75)) {
+              showCallout('FLASH TRIGGERED!', `${spH.name} LOCKED ON!`, 500);
+            }
+          }
+        } else if (beh.prefAction === 'FLASH_PAUSE') {
+          if (gapT > 0.50) {
+            game.fishInterest = Math.min(100, game.fishInterest + 16 * matchMult);
+            game.hooker.reactionBoost = 1.4;
+            game.biteTimer = Math.max(0.25, game.biteTimer - 0.55);
+            showCallout('GOOD FLASH — PAUSE!', 'LET IT HANG FOR STRIKE', 550);
+          } else if (gapT < 0.38) {
+            game.lureNoise = Math.min(10, game.lureNoise + 0.8);
+            if (spH.rare || spH.id === 'gar') {
+              game.fishMood = 'PAUSE TO LET IT STRIKE!';
+              game.fishMoodColor = '#ffb347';
+              showCallout('PAUSE TO LET IT STRIKE!', beh.techTip, 700);
+            }
+          }
+        } else if (beh.prefAction === 'SLOW_JIG') {
+          if (bait.id === 3 && gapT > 0.85) {
+            game.fishInterest = Math.min(100, game.fishInterest + 15 * matchMult);
+            game.hooker.reactionBoost = 1.0;
+            showCallout('NICE HOP — LET DROP!', 'WATCH FOR STRIKE ON FALL', 600);
+          } else if (gapT < 0.55) {
+            game.hooker.spookMeter += isGentle ? 10 : 22;
+            game.fishMood = 'TOO FAST — LET IT DROP!';
+            game.fishMoodColor = '#ffb347';
+          }
+        } else if (beh.prefAction === 'DEADSTICK' || beh.prefAction === 'SOAK_SLOW') {
+          game.hooker.spookMeter += isGentle ? 14 : 34;
+          game.fishInterest = Math.max(0, game.fishInterest - (isGentle ? 4 : 8));
+          game.fishMood = 'TOO NOISY — HOLD STILL!';
+          game.fishMoodColor = '#ff6b57';
+        } else if (beh.prefAction === 'STEADY_FLASH' || beh.prefAction === 'TWITCH_STOP') {
+          if (gapT > 0.35) {
+            game.fishInterest = Math.min(100, game.fishInterest + (isGentle ? 12 : 14) * matchMult);
+            game.hooker.reactionBoost = 0.8;
+          }
+        } else if (beh.prefAction === 'GENTLE' || beh.prefAction === 'SLOW_STEADY') {
+          if (gapT > 0.65) {
+            game.fishInterest = Math.min(100, game.fishInterest + (isGentle ? 12 : 9) * matchMult);
+          } else if (!isGentle) {
+            game.hooker.spookMeter += 12;
+          }
         }
+      } else if (bait.id === 1 || bait.id === 2 || bait.id === 3) {
+        game.biteTimer = Math.max(0.25, game.biteTimer - 0.55);
       }
     }
 
     function triggerBite() {
       game.phase = 'BITE';
       const hk = getCurrentHook();
-      game.biteWindow = hk.id === 0 ? 2.0 : (hk.id === 1 ? 1.8 : 1.75);
+      const spH = game.hooker ? SPECIES_TABLE[game.hooker.speciesIdx] : null;
+      const beh = spH ? getSpeciesBehavior(spH) : null;
+      const baseWin = hk.id === 0 ? 2.0 : (hk.id === 1 ? 1.8 : 1.75);
+      game.biteWindow = baseWin + (beh ? beh.biteBonus : 0);
       game.splashPulse = 1.0;
       elInterestDock.classList.remove('active');
       AudioEngine.biteAlert();
@@ -221,6 +310,9 @@
       game.strikeZoom = 1.0;
       castReticle.visible = false;
       elInterestDock.classList.remove('active');
+      if (elBtnLift) elBtnLift.classList.remove('lure-action');
+      const btnLeft = document.getElementById('btn-aim-left');
+      if (btnLeft) btnLeft.classList.remove('spd-slow', 'spd-med', 'spd-fast');
 
       const zone = determinePondZone(game.lurePos.x, game.lurePos.z);
       game.currentZone = zone;

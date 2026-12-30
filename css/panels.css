@@ -369,6 +369,13 @@
       line-height: 1.05;
     }
 
+    .encyc-tech {
+      font-size: 12px;
+      color: #5eff82;
+      margin-top: 2px;
+      line-height: 1.05;
+    }
+
     .encyc-badge {
       position: absolute;
       top: 4px;

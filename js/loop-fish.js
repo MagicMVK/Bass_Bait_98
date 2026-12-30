@@ -108,15 +108,34 @@
       lPosAttr.needsUpdate = true;
     }
 
+    function getLureDepthMatch(sp, lureY, bedY) {
+      const beh = getSpeciesBehavior(sp);
+      const aboveBed = lureY - bedY;
+      const belowSurf = -lureY;
+      if (beh.depthBand === 'BOTTOM') {
+        return (aboveBed <= 2.3 || lureY <= -2.2) ? 'GOOD' : 'HIGH';
+      }
+      if (beh.depthBand === 'SURFACE') {
+        return belowSurf <= 1.8 ? 'GOOD' : 'LOW';
+      }
+      if (beh.depthBand === 'SHALLOW') {
+        return belowSurf <= 2.8 ? 'GOOD' : 'LOW';
+      }
+      return (belowSurf <= 5.5 || aboveBed >= 0.4) ? 'GOOD' : 'LOW';
+    }
+
+    const fishMoveTmp = new THREE.Vector3();
     function updateResidentFish(dt, t) {
-      // 5. Resident fish: patrol by habit, check bait/depth/hook preference & rare gating, approach & nibble
+      // 5. Resident fish: authentic per-species patrol, detection, presentation reaction, spook & approach
       const luring = game.phase === 'WAITING' || game.phase === 'BITE';
+      const lureBedY = getLakebedY(game.lurePos.x, game.lurePos.z);
+
       if (game.phase === 'WAITING' && !game.hooker && game.biteTimer <= 0) {
         const gap = (f) => Math.hypot(f.anchor.x - game.lurePos.x, f.anchor.z - game.lurePos.z);
         const hk = getCurrentHook();
 
         // Check nearby rare first for clear feedback on bait or hook size
-        const nearRare = ambientFish.find((f) => f.rareBait === game.selectedBait && gap(f) < 6.5);
+        const nearRare = ambientFish.find((f) => f.spookTimer <= 0 && f.rareBait === game.selectedBait && gap(f) < 6.5);
         let chosen = null;
 
         if (nearRare) {
@@ -135,7 +154,7 @@
 
         if (!chosen && game.biteTimer <= 0) {
           const candidates = ambientFish.filter((f) => {
-            if (f.rareBait !== undefined) return false;
+            if (f.rareBait !== undefined || f.spookTimer > 0) return false;
             const sp = SPECIES_TABLE[f.speciesIdx];
             if (hk.id === 2 && sp.sizeClass === 0) return false;
             if (sp.picky && !game.castUsedPremium) return false;
@@ -144,13 +163,30 @@
           if (candidates.length > 0) {
             const scoreFish = (f) => {
               const sp = SPECIES_TABLE[f.speciesIdx];
+              const beh = getSpeciesBehavior(sp);
+              const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY);
               let score = gap(f);
-              if (sp.favBaits.includes(game.selectedBait)) score -= 14;
-              if (sp.prefDepth === 'BOTTOM' && (game.selectedBait === 2 || game.selectedBait === 3)) score -= 6;
-              if (typeof sp.prefDepth === 'number' && sp.prefDepth > -2.0 && (game.selectedBait === 0 || game.selectedBait === 1)) score -= 5;
+              if (sp.favBaits.includes(game.selectedBait)) score -= 13;
               if (hk.id === 0) score += (sp.sizeClass === 0 ? -5 : (sp.sizeClass === 2 ? 5 : 0));
               else if (hk.id === 1 && sp.sizeClass === 1) score -= 5;
               else if (hk.id === 2 && sp.sizeClass === 2) score -= 7;
+
+              // Predator flash pull
+              if (['FLASH_PAUSE', 'FAST_FLASH', 'STEADY_FLASH'].includes(beh.prefAction) &&
+                  (game.lureFlash > 0.25 || (game.isHoldingAction && game.retrieveSpeed >= 1))) {
+                score -= 7;
+              }
+              // Bottom scent pull
+              if (['DEADSTICK', 'SOAK_SLOW', 'SLOW_JIG'].includes(beh.prefAction) &&
+                  game.stillTime > 1.2 && depthMatch === 'GOOD') {
+                score -= 8;
+              }
+              // Depth match bonus / high penalty for bottom dwellers
+              if (depthMatch === 'GOOD') score -= 5;
+              else if (beh.depthBand === 'BOTTOM' && depthMatch === 'HIGH') score += 6;
+              // Noise penalty for shy fish
+              if (game.lureNoise > beh.spookThresh) score += 10;
+
               return score;
             };
             chosen = candidates.reduce((best, cur) => scoreFish(cur) < scoreFish(best) ? cur : best);
@@ -162,82 +198,299 @@
 
         if (chosen) {
           const spC = SPECIES_TABLE[chosen.speciesIdx];
+          const behC = getSpeciesBehavior(spC);
           game.hooker = chosen;
-          game.hooker.nibbles = spC.rare ? (3 + Math.floor(Math.random() * 2)) : (2 + Math.floor(Math.random() * 2));
-          game.hooker.wait = spC.rare ? 0.75 : 0.55;
+          game.hooker.nibbles = spC.rare ? (3 + Math.floor(Math.random() * 2)) : (behC.patrol === 'SCHOOL' ? (2 + Math.floor(Math.random() * 3)) : (2 + Math.floor(Math.random() * 2)));
+          game.hooker.wait = spC.rare ? 0.78 : (behC.patrol === 'SCHOOL' ? 0.45 : 0.62);
+          game.hooker.spookMeter = 0;
+          game.hooker.reactionBoost = 0;
           game.fishInterest = spC.rare ? 18 : 24;
+          game.fishMood = behC.uncaughtClue;
+          game.fishMoodColor = '#b7d2ff';
         }
       }
 
       if (game.phase === 'WAITING' && game.hooker) {
         const spH = SPECIES_TABLE[game.hooker.speciesIdx];
+        const behH = getSpeciesBehavior(spH);
         const favBaitMatch = spH.favBaits.includes(game.selectedBait);
         elInterestDock.classList.add('active');
-        elInterestLabel.textContent = spH.rare ? 'RARE APPROACHING' : `${spH.habit} APPROACHING`;
+        elInterestLabel.textContent = `${spH.rare ? 'RARE' : spH.habit} • ${game.presentationState}`;
         elInterestPct.textContent = `${Math.round(game.fishInterest)}%`;
         elInterestFill.style.width = `${Math.round(game.fishInterest)}%`;
-        elInterestHint.textContent = favBaitMatch
-          ? (game.castUsedPremium ? `LOVES IT! ${getCurrentBait().rhythmHint}` : `GOOD BAIT! ${getCurrentBait().rhythmHint}`)
-          : 'PICKY — TRY OTHER BAIT';
+        elInterestHint.textContent = game.fishMood || (favBaitMatch ? behH.techTip : 'TRY DIFFERENT BAIT');
+        elInterestHint.style.color = game.fishMoodColor || '#b7d2ff';
       } else {
         elInterestDock.classList.remove('active');
       }
 
+      let spookedNow = false;
       ambientFish.forEach((f) => {
+        if (f.spookTimer > 0) f.spookTimer = Math.max(0, f.spookTimer - dt);
+        if (f.reactionBoost > 0) f.reactionBoost = Math.max(0, f.reactionBoost - dt);
+
         const sp = SPECIES_TABLE[f.speciesIdx];
+        const beh = getSpeciesBehavior(sp);
         const halfH = getFishHalfHeight(sp, f.mesh.scale.x);
         const patrolCeiling = -(halfH * 1.45 + 0.08);
         const huntCeiling = -(halfH + 0.06);
 
         const p = f.mesh.position, ox = p.x, oz = p.z;
         let gx, gy, gz, speed = 1.6;
-        const hunting = f === game.hooker && luring;
+        let targetPitch = 0;
+        let tailFreq = 7;
+        const hunting = f === game.hooker && luring && !spookedNow;
+
         if (hunting) {
           const favMatch = sp.favBaits.includes(game.selectedBait);
           const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0);
+          const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY);
           const nose = LOOKS[sp.id][4] * 0.5 * f.mesh.scale.x;
           const dx = p.x - game.lurePos.x, dz = p.z - game.lurePos.z;
           const d = Math.hypot(dx, dz) || 1;
-          const near = d < nose + 1.1;
-          if (near && game.phase === 'WAITING') {
-            f.wait -= dt;
-            game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 11 : 18) * matchMult * dt);
+          const near = d < nose + 2.2;
+          const isPredator = ['AMBUSH_FLASH', 'SLASH_PREDATOR', 'PURSUIT_PREDATOR', 'SURFACE_STALKER'].includes(beh.style);
+          const isBottom = ['SCENT_FORAGER', 'ABYSS_GRAZER', 'SKITTISH_GRAZER', 'BOTTOM_STALK', 'ABYSS_AMBUSH'].includes(beh.style);
+
+          if (game.phase === 'WAITING') {
+            // Spook check
+            if (game.lureNoise > beh.spookThresh && d < beh.sightRange) {
+              f.spookMeter += (game.lureNoise - beh.spookThresh) * (sp.rare ? 32 : 24) * dt;
+              game.fishInterest = Math.max(0, game.fishInterest - 14 * dt);
+              game.fishMood = 'TOO NOISY — HOLD STILL!';
+              game.fishMoodColor = '#ff6b57';
+              if (f.spookMeter >= 100) {
+                f.spookTimer = 4.5;
+                f.spookMeter = 0;
+                const fx = dx / d, fz = dz / d;
+                f.fleeX = fx;
+                f.fleeZ = fz;
+                AudioEngine.spook();
+                showCallout('SPOOKED!', `${sp.name} — ${beh.techTip}`, 1350);
+                game.hooker = null;
+                game.fishInterest = 0;
+                game.biteTimer = 2.0;
+                elInterestDock.classList.remove('active');
+                spookedNow = true;
+                return;
+              }
+            } else {
+              f.spookMeter = Math.max(0, f.spookMeter - 18 * dt);
+              let interestRate = 0;
+              let mood = game.fishMood;
+              let moodCol = game.fishMoodColor;
+
+              if (beh.depthBand === 'BOTTOM' && depthMatch === 'HIGH') {
+                interestRate = 4.5 * matchMult;
+                mood = 'TOO HIGH — LET SINK!';
+                moodCol = '#ffb347';
+              } else if (beh.prefAction === 'FLASH_PAUSE') {
+                if (game.postFlashPause > 0 && game.stillTime > 0.22) {
+                  interestRate = 30 * matchMult;
+                  mood = 'AMBUSHING ON PAUSE!';
+                  moodCol = '#ffe059';
+                  if (game.fishInterest >= 72 && d < nose + 1.8) f.wait = -0.1;
+                } else if (game.lureFlash > 0.22) {
+                  interestRate = 22 * matchMult;
+                  mood = 'FLASH TRIGGERED!';
+                  moodCol = '#5eff82';
+                } else if (game.isHoldingAction) {
+                  interestRate = 10 * matchMult;
+                  mood = 'STALKING — JERK & PAUSE!';
+                  moodCol = '#63f5ff';
+                } else if (game.stillTime > 2.4) {
+                  interestRate = -3;
+                  mood = 'WANTS FLASH / MOTION!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'FAST_FLASH') {
+                if ((game.isHoldingAction && game.retrieveSpeed >= 1) || game.lureFlash > 0.25) {
+                  const fastBoost = (game.isHoldingAction && game.retrieveSpeed === 2) ? 1.25 : 1.0;
+                  interestRate = 28 * matchMult * fastBoost;
+                  mood = game.lureFlash > 0.25 ? 'FLASH TRIGGERED!' : 'CHASING RETRIEVE!';
+                  moodCol = '#5eff82';
+                  if (game.fishInterest >= 78 && d < nose + 2.0) f.wait = -0.1;
+                } else if (game.isHoldingAction) {
+                  interestRate = 11 * matchMult;
+                  mood = 'SPEED UP OR JERK!';
+                  moodCol = '#63f5ff';
+                } else {
+                  interestRate = -4;
+                  mood = 'WANTS FAST FLASH!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'STEADY_FLASH') {
+                if ((game.isHoldingAction && game.retrieveSpeed === 1) || game.lureFlash > 0.2) {
+                  interestRate = 24 * matchMult;
+                  mood = 'TRACKING FLASH!';
+                  moodCol = '#5eff82';
+                } else if (game.isHoldingAction) {
+                  interestRate = 13 * matchMult;
+                  mood = 'TRY MED SPEED + FLASH';
+                  moodCol = '#63f5ff';
+                } else {
+                  interestRate = game.selectedBait === 0 ? 4 * matchMult : -2;
+                  mood = game.selectedBait === 0 ? 'DRIFTING IN...' : 'REEL STEADILY!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'SLOW_JIG') {
+                if ((game.postFlashPause > 0 && game.stillTime > 0.35) || (game.isHoldingAction && game.retrieveSpeed === 0)) {
+                  interestRate = 24 * matchMult;
+                  mood = 'EYING THE DROP!';
+                  moodCol = '#ffe059';
+                } else if (game.stillTime >= 1.5) {
+                  interestRate = 14 * matchMult;
+                  mood = 'SNIFFING BED...';
+                  moodCol = '#63f5ff';
+                } else if (game.isHoldingAction && game.retrieveSpeed === 2) {
+                  interestRate = -6;
+                  mood = 'TOO FAST — SLOW DOWN!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'SOAK_SLOW') {
+                if (game.stillTime >= 1.2 || (game.isHoldingAction && game.retrieveSpeed === 0)) {
+                  interestRate = 22 * matchMult;
+                  mood = 'SNIFFING BOTTOM...';
+                  moodCol = '#5eff82';
+                } else if (game.isHoldingAction && game.retrieveSpeed >= 1) {
+                  interestRate = -5;
+                  mood = 'LET IT SOAK ON BED!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'DEADSTICK') {
+                if (game.stillTime >= 1.0) {
+                  interestRate = 20 * matchMult;
+                  mood = 'CALM — LET IT TAKE!';
+                  moodCol = '#5eff82';
+                } else if (game.isHoldingAction && game.retrieveSpeed >= 1) {
+                  interestRate = -8;
+                  mood = 'HOLD STILL — SHY FISH!';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'GENTLE') {
+                if (game.stillTime >= 0.4 || game.lureFlash > 0.12 || (game.isHoldingAction && game.retrieveSpeed === 0)) {
+                  interestRate = 22 * matchMult;
+                  mood = 'PECKING CURIOUSLY';
+                  moodCol = '#5eff82';
+                }
+              } else if (beh.prefAction === 'SLOW_STEADY') {
+                if ((game.isHoldingAction && game.retrieveSpeed === 0) || game.stillTime >= 0.5) {
+                  interestRate = 22 * matchMult;
+                  mood = 'RISING TO LURE...';
+                  moodCol = '#5eff82';
+                } else if (game.isHoldingAction && game.retrieveSpeed === 2) {
+                  interestRate = -4;
+                  mood = 'SLOW DOWN FOR CRAPPIE';
+                  moodCol = '#ffb347';
+                }
+              } else if (beh.prefAction === 'TWITCH_STOP') {
+                if (game.lureFlash > 0.15 || (game.isHoldingAction && game.retrieveSpeed <= 1)) {
+                  interestRate = 24 * matchMult;
+                  mood = 'DARTING IN!';
+                  moodCol = '#5eff82';
+                } else {
+                  interestRate = 10 * matchMult;
+                  mood = 'ADD LIGHT TWITCHES';
+                  moodCol = '#63f5ff';
+                }
+              }
+
+              if (near || interestRate < 0 || f.reactionBoost > 0) {
+                const boostScale = f.reactionBoost > 0 && interestRate > 0 ? 1.25 : 1.0;
+                const distScale = near ? 1.0 : 0.45;
+                game.fishInterest = Math.max(0, Math.min(100, game.fishInterest + interestRate * boostScale * distScale * dt));
+              }
+              if (near && game.fishInterest > 20) f.wait -= dt * (beh.strikeOnPause && game.postFlashPause > 0 ? 1.6 : 1.0);
+              game.fishMood = mood;
+              game.fishMoodColor = moodCol;
+            }
           }
+
           const lunge = game.phase === 'BITE' || f.wait < 0;
-          const stand = nose + (lunge ? 0 : 0.7);
-          gx = game.lurePos.x + dx / d * stand;
-          gz = game.lurePos.z + dz / d * stand;
-          gy = Math.min(huntCeiling, Math.max(getLakebedY(gx, gz) + halfH + 0.12, game.lurePos.y - 0.05));
-          speed = sp.habit === 'AMBUSH' && lunge ? 3.8 : (near ? 2.6 : Math.max(2.4, d / 4));
-          if (game.phase === 'WAITING' && lunge && d < nose + 0.18) {
+          const stand = nose + (lunge ? 0 : (isPredator ? 1.15 : 0.72));
+          let flankX = 0, flankZ = 0;
+          if (isPredator && !lunge) {
+            flankX = (-dz / d) * f.stalkSide * 0.65;
+            flankZ = (dx / d) * f.stalkSide * 0.65;
+          }
+          gx = game.lurePos.x + (dx / d) * stand + flankX;
+          gz = game.lurePos.z + (dz / d) * stand + flankZ;
+          const gBedY = getLakebedY(gx, gz);
+          let desiredGy = game.lurePos.y - 0.05;
+          if (isBottom && !lunge && d > nose + 1.4) {
+            desiredGy = gBedY + (sp.bottomOffset || 0.7);
+            targetPitch = 0.12;
+          } else if (isBottom && !lunge && game.lurePos.y < p.y - 0.1) {
+            targetPitch = 0.12;
+          }
+          gy = Math.min(huntCeiling, Math.max(gBedY + halfH + 0.12, desiredGy));
+          speed = (isPredator && lunge) ? (4.6 + beh.aggression * 0.85) : (near ? 2.6 : Math.max(2.4, d / 3.8));
+          tailFreq = (isPredator && lunge) ? 14.5 : 10;
+
+          if (game.phase === 'WAITING' && lunge && d < nose + 0.24) {
             game.lurePos.y -= 0.18;
             game.splashPulse = 0.4;
             AudioEngine.nibble();
-            f.wait = (sp.rare ? 0.85 : 0.65) + Math.random() * 0.55;
+            const isSchool = beh.patrol === 'SCHOOL';
+            f.wait = (sp.rare ? 0.85 : (isSchool ? 0.45 : 0.62)) + Math.random() * (isSchool ? 0.30 : 0.50);
             game.fishInterest = Math.min(100, game.fishInterest + (sp.rare ? 20 : 28) * matchMult);
             elHudState.textContent = 'NIBBLE...';
-            if (--f.nibbles <= 0 || game.fishInterest >= 98) triggerBite();
+            if (--f.nibbles <= 0 || game.fishInterest >= 95) triggerBite();
           }
+        } else if (f.spookTimer > 0) {
+          gx = f.anchor.x + f.fleeX * 5.0;
+          gz = f.anchor.z + f.fleeZ * 5.0;
+          const bedY = getLakebedY(gx, gz);
+          gy = Math.min(patrolCeiling, Math.max(bedY + halfH + 0.15, p.y));
+          speed = 4.8;
+          tailFreq = 16;
         } else {
           const angle = t * f.speed + f.phase;
-          const radX = sp.habit === 'AMBUSH' ? 1.1 : 2.5;
-          const radZ = sp.habit === 'AMBUSH' ? 0.9 : 1.9;
+          let radX = 2.4, radZ = 1.8;
+          let prefY = null;
+          if (beh.patrol === 'COVER_HOLD') {
+            radX = 0.45; radZ = 0.40; speed = 0.85; tailFreq = 4.5;
+          } else if (beh.patrol === 'STALK_HOLD') {
+            radX = 0.65; radZ = 0.35; speed = 0.90; tailFreq = 4.0;
+          } else if (beh.patrol === 'SURFACE_DRIFT') {
+            radX = 2.6; radZ = 2.0; speed = 1.0; tailFreq = 5.2;
+            prefY = Math.min(patrolCeiling, -0.45);
+          } else if (beh.patrol === 'SCHOOL') {
+            radX = 2.0; radZ = 1.6; speed = 1.8; tailFreq = 8.2;
+          } else if (beh.patrol === 'SUSPEND') {
+            radX = 1.3; radZ = 1.1; speed = 1.2; tailFreq = 6.0;
+          } else if (beh.patrol === 'CRUISE' || beh.patrol === 'OPEN_PATROL') {
+            radX = 3.6; radZ = 2.7; speed = beh.patrol === 'OPEN_PATROL' ? 2.4 : 1.9; tailFreq = 8.5;
+          } else if (beh.patrol === 'FORAGE' || beh.patrol === 'BED_PATROL') {
+            radX = 2.4; radZ = 1.9; speed = 1.25; tailFreq = 5.8;
+            targetPitch = 0.10;
+          }
           gx = f.anchor.x + Math.cos(angle) * radX;
           gz = f.anchor.z + Math.sin(angle) * radZ;
           const bedY = getLakebedY(gx, gz);
-          const prefY = sp.prefDepth === 'BOTTOM' ? bedY + (sp.bottomOffset || 0.65) : bedY + f.depthOffset;
+          if (prefY === null) {
+            prefY = (sp.prefDepth === 'BOTTOM' || beh.patrol === 'FORAGE' || beh.patrol === 'BED_PATROL')
+              ? bedY + (sp.bottomOffset || 0.7)
+              : bedY + f.depthOffset;
+          }
+          if (beh.patrol === 'SUSPEND') prefY += Math.sin(t * 1.4 + f.phase) * 0.18;
           gy = Math.min(patrolCeiling, Math.max(bedY + halfH + 0.12, prefY));
         }
+
         const vx = gx - p.x, vy = gy - p.y, vz = gz - p.z;
         const len = Math.hypot(vx, vy, vz);
-        if (len > 0.001) p.addScaledVector(new THREE.Vector3(vx, vy, vz), Math.min(1, speed * dt / len));
+        if (len > 0.001) {
+          fishMoveTmp.set(vx, vy, vz);
+          p.addScaledVector(fishMoveTmp, Math.min(1, speed * dt / len));
+        }
         p.y = Math.min(p.y, hunting ? huntCeiling : patrolCeiling);
         clampAwayFromScenery(p);
 
         const hx = hunting ? game.lurePos.x - p.x : p.x - ox;
         const hz = hunting ? game.lurePos.z - p.z : p.z - oz;
         if (Math.hypot(hx, hz) > 0.0005) f.heading = Math.atan2(hx, hz);
-        f.mesh.rotation.set(0, f.heading, 0);
-        f.mesh.userData.tailPivot.rotation.y = Math.sin(t * (hunting ? 10 : 7) + f.phase) * 0.32;
+        f.pitch += (targetPitch - f.pitch) * Math.min(1, 6 * dt);
+        f.mesh.rotation.set(f.pitch, f.heading, 0);
+        f.mesh.userData.tailPivot.rotation.y = Math.sin(t * tailFreq + f.phase) * (f.spookTimer > 0 ? 0.52 : 0.32);
       });
     }
