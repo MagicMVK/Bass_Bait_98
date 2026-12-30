@@ -3,6 +3,7 @@
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
     const SAVE_VERSION = 1;
+    let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
     const DEFAULT_CASH = game.cash;
@@ -61,6 +62,7 @@
     }
 
     function saveGame() {
+      if (!saveReady) return false;
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
         return true;
@@ -163,10 +165,13 @@
         return true;
       } catch (_) {
         return false;
+      } finally {
+        saveReady = true;
       }
     }
 
     function resetSave() {
+      saveReady = true;
       try {
         localStorage.removeItem(SAVE_KEY);
       } catch (_) {}
@@ -196,4 +201,4 @@
       showCallout('SAVE RESET', 'FRESH START — $50 CASH', 1500);
     }
 
-    window.addEventListener('pagehide', () => { saveGame(); });
+    window.addEventListener('pagehide', () => { if (saveReady) saveGame(); });
