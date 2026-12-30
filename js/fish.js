@@ -1,5 +1,5 @@
     // =========================================================================
-    // 5. 15 DISTINCT LOFTED PS1 FISH MODELS & BALANCED SPECIES TABLE
+    // 5. 15 DISTINCT REALISTIC PS1 FISH MODELS & BALANCED SPECIES TABLE
     // =========================================================================
     const SPECIES_TABLE = [
       { id: 'bluegill', name: 'COPPER BLUEGILL', zone: 'LILY SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.08, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, staminaScale: 1.00, minLb: 0.6, maxLb: 2.2,  power: 0.72, scale: 0.84, cashBase: 24 },
@@ -19,133 +19,749 @@
       { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, staminaScale: 4.00, minLb: 80,  maxLb: 140,  power: 2.30, scale: 2.30, cashBase: 2400 }
     ];
 
+    // [back, side, belly, finCol, L, H, W, mark]
     const LOOKS = {
-      bluegill: ['#102a5c', '#2f8f9a', '#ff7a12', '#1d5a8c', 1.05, 0.92, 0.22, 'bars'],
-      crappie:  ['#4a4f58', '#d4dbe2', '#ffffff', '#c9ced6', 1.25, 0.74, 0.20, 'speck'],
-      bass:     ['#12300c', '#6fae2e', '#f2eec0', '#3f6a1e', 1.65, 0.56, 0.38, 'stripe'],
-      pickerel: ['#3a5208', '#d6c22c', '#fff3a0', '#d0661a', 2.45, 0.30, 0.22, 'chain'],
-      catfish:  ['#150f0c', '#5a4636', '#c9a98a', '#241a14', 1.90, 0.38, 0.58, 'plain'],
-      striper:  ['#0b3a78', '#d2e4f4', '#ffffff', '#26507e', 2.15, 0.56, 0.34, 'lines'],
-      perch:    ['#3b4a10', '#f4c81e', '#fff1a8', '#e2621a', 1.25, 0.58, 0.26, 'bars'],
-      trout:    ['#2f5a48', '#e07a90', '#f4e6e0', '#9a6a72', 1.75, 0.42, 0.26, 'speck'],
-      walleye:  ['#3a3414', '#a8913a', '#eee6c0', '#6e5c20', 1.95, 0.40, 0.30, 'speck'],
-      carp:     ['#4a2e0c', '#c88a28', '#f0d488', '#8a4a18', 1.75, 0.66, 0.42, 'plain'],
-      gar:      ['#2c3a26', '#8a9466', '#e0dcc0', '#5a5030', 3.10, 0.24, 0.22, 'speck'],
-      sturgeon: ['#23272c', '#616a70', '#cfd2cc', '#3a4046', 3.00, 0.36, 0.36, 'lines'],
-      goldbass: ['#a86a00', '#ffd21e', '#fff6b0', '#ff9a00', 1.70, 0.60, 0.38, 'stripe'],
-      ghostkoi: ['#c8d0e0', '#ffffff', '#ffffff', '#ff5a3c', 1.90, 0.56, 0.40, 'speck'],
-      oldmoss:  ['#06170f', '#1f5a3a', '#7a9a5a', '#8a1c14', 2.80, 0.55, 0.55, 'chain']
+      bluegill: ['#1c302b', '#4d6f5f', '#d9a452', '#35483a', 1.05, 0.88, 0.21, 'bars'],
+      crappie:  ['#2c383a', '#8e9ea3', '#d9e0e0', '#4f5e62', 1.25, 0.76, 0.19, 'calico'],
+      bass:     ['#233318', '#5b6f3b', '#d9d8be', '#45542d', 1.65, 0.56, 0.36, 'bassStripe'],
+      pickerel: ['#2a3619', '#7b8744', '#d8d8b8', '#685934', 2.45, 0.31, 0.22, 'chain'],
+      catfish:  ['#2d332e', '#656c63', '#cfc9b8', '#464a42', 1.90, 0.38, 0.50, 'catSpots'],
+      striper:  ['#263742', '#9fb0ba', '#e1e7ea', '#5c6c75', 2.15, 0.55, 0.33, 'lines'],
+      perch:    ['#2e3c1b', '#a8963e', '#dfd5a8', '#a35629', 1.25, 0.54, 0.25, 'perchBars'],
+      trout:    ['#2c4138', '#8b9991', '#dde1dc', '#5f6b64', 1.75, 0.42, 0.26, 'trout'],
+      walleye:  ['#2d2b18', '#7d733d', '#d5cfb0', '#5a522a', 1.95, 0.41, 0.29, 'walleye'],
+      carp:     ['#3c2d17', '#8f6f36', '#d6c28f', '#6b4a26', 1.75, 0.64, 0.40, 'carpScales'],
+      gar:      ['#2a3322', '#6d7552', '#cfd0bc', '#4f4e32', 3.15, 0.24, 0.22, 'gar'],
+      sturgeon: ['#2b3033', '#5c6366', '#c2c5be', '#41474a', 3.00, 0.36, 0.38, 'scutes'],
+      goldbass: ['#7a5414', '#c9972c', '#ebd999', '#996a1c', 1.70, 0.58, 0.37, 'bassStripe'],
+      ghostkoi: ['#9ea6b2', '#dce1e8', '#eef1f5', '#c9c4bc', 1.90, 0.55, 0.39, 'koi'],
+      oldmoss:  ['#18261b', '#394f37', '#8f997a', '#303d2c', 2.80, 0.54, 0.52, 'oldmoss']
+    };
+
+    const FISH_ANATOMY = {
+      bluegill: { arch: 'panfish',  eyeCol: 0x9c6d2c, eyeSize: 0.036, eyePos: [0.83, 0.22], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      crappie:  { arch: 'panfish',  eyeCol: 0x8f9482, eyeSize: 0.036, eyePos: [0.83, 0.20], dorsal: 'long',    tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      perch:    { arch: 'fusiform', eyeCol: 0xa87a2e, eyeSize: 0.032, eyePos: [0.84, 0.24], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      bass:     { arch: 'fusiform', eyeCol: 0x9e5d1e, eyeSize: 0.034, eyePos: [0.85, 0.24], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      pickerel: { arch: 'torpedo',  eyeCol: 0xa89642, eyeSize: 0.030, eyePos: [0.84, 0.28], dorsal: 'rear',    tail: 'forked',       pelvic: 'abdominal', barbels: false },
+      trout:    { arch: 'torpedo',  eyeCol: 0x8e998c, eyeSize: 0.032, eyePos: [0.86, 0.22], dorsal: 'adipose', tail: 'emarginate',   pelvic: 'abdominal', barbels: false },
+      walleye:  { arch: 'fusiform', eyeCol: 0xc4b678, eyeSize: 0.038, eyePos: [0.84, 0.24], dorsal: 'split',   tail: 'forked',       pelvic: 'thoracic',  barbels: false },
+      carp:     { arch: 'bottom',   eyeCol: 0x9c6d2c, eyeSize: 0.034, eyePos: [0.86, 0.20], dorsal: 'long',    tail: 'forked',       pelvic: 'abdominal', barbels: true  },
+      gar:      { arch: 'gar',      eyeCol: 0x8e8648, eyeSize: 0.028, eyePos: [0.76, 0.28], dorsal: 'rear',    tail: 'emarginate',   pelvic: 'abdominal', barbels: false },
+      catfish:  { arch: 'bottom',   eyeCol: 0x7e7250, eyeSize: 0.028, eyePos: [0.86, 0.24], dorsal: 'adipose', tail: 'forked',       pelvic: 'abdominal', barbels: true  },
+      striper:  { arch: 'fusiform', eyeCol: 0x8e998c, eyeSize: 0.034, eyePos: [0.85, 0.22], dorsal: 'split',   tail: 'forked',       pelvic: 'thoracic',  barbels: false },
+      sturgeon: { arch: 'sturgeon', eyeCol: 0x7a7e78, eyeSize: 0.026, eyePos: [0.85, 0.22], dorsal: 'scute',   tail: 'heterocercal', pelvic: 'abdominal', barbels: true  },
+      goldbass: { arch: 'fusiform', eyeCol: 0xb87e24, eyeSize: 0.034, eyePos: [0.85, 0.24], dorsal: 'split',   tail: 'emarginate',   pelvic: 'thoracic',  barbels: false },
+      ghostkoi: { arch: 'bottom',   eyeCol: 0xb8c4cf, eyeSize: 0.034, eyePos: [0.86, 0.22], dorsal: 'long',    tail: 'forked',       pelvic: 'abdominal', barbels: true  },
+      oldmoss:  { arch: 'bottom',   eyeCol: 0x8a3b1a, eyeSize: 0.040, eyePos: [0.85, 0.24], dorsal: 'scute',   tail: 'emarginate',   pelvic: 'abdominal', barbels: true  }
+    };
+
+    // 14-station asymmetric body profiles: [p, topH, botH, halfW] from p=0 (tail wrist) to p=1 (snout tip)
+    const PROFILES = {
+      fusiform: [
+        [0.00, 0.16, 0.16, 0.12], [0.06, 0.20, 0.20, 0.18], [0.15, 0.36, 0.36, 0.36],
+        [0.25, 0.58, 0.56, 0.58], [0.36, 0.80, 0.78, 0.80], [0.47, 0.96, 0.96, 0.96],
+        [0.57, 1.00, 1.00, 1.00], [0.66, 0.95, 0.94, 0.98], [0.73, 0.86, 0.86, 0.89],
+        [0.80, 0.74, 0.76, 0.84], [0.87, 0.58, 0.62, 0.72], [0.93, 0.40, 0.46, 0.54],
+        [0.975, 0.24, 0.28, 0.32], [1.00, 0.10, 0.12, 0.14]
+      ],
+      panfish: [
+        [0.00, 0.14, 0.14, 0.12], [0.06, 0.20, 0.20, 0.20], [0.15, 0.42, 0.40, 0.40],
+        [0.26, 0.72, 0.68, 0.64], [0.37, 0.93, 0.90, 0.84], [0.48, 1.00, 1.00, 0.98],
+        [0.59, 0.97, 0.98, 1.00], [0.68, 0.88, 0.90, 0.95], [0.74, 0.78, 0.80, 0.86],
+        [0.81, 0.66, 0.68, 0.80], [0.88, 0.50, 0.54, 0.64], [0.94, 0.32, 0.36, 0.42],
+        [0.98, 0.18, 0.20, 0.24], [1.00, 0.08, 0.09, 0.10]
+      ],
+      bottom: [
+        [0.00, 0.17, 0.15, 0.14], [0.06, 0.22, 0.19, 0.22], [0.15, 0.40, 0.34, 0.44],
+        [0.25, 0.62, 0.52, 0.68], [0.36, 0.84, 0.68, 0.88], [0.47, 0.98, 0.80, 1.00],
+        [0.58, 1.00, 0.82, 1.00], [0.67, 0.92, 0.78, 0.96], [0.74, 0.82, 0.72, 0.89],
+        [0.81, 0.70, 0.64, 0.86], [0.88, 0.54, 0.52, 0.76], [0.94, 0.36, 0.38, 0.58],
+        [0.98, 0.20, 0.24, 0.36], [1.00, 0.09, 0.12, 0.16]
+      ],
+      torpedo: [
+        [0.00, 0.18, 0.18, 0.14], [0.07, 0.26, 0.25, 0.24], [0.16, 0.48, 0.46, 0.48],
+        [0.27, 0.72, 0.68, 0.72], [0.38, 0.88, 0.86, 0.88], [0.50, 0.98, 0.96, 0.98],
+        [0.61, 1.00, 0.98, 1.00], [0.70, 0.92, 0.90, 0.95], [0.76, 0.84, 0.82, 0.86],
+        [0.82, 0.72, 0.70, 0.80], [0.89, 0.56, 0.54, 0.66], [0.94, 0.38, 0.36, 0.48],
+        [0.98, 0.22, 0.22, 0.28], [1.00, 0.09, 0.10, 0.12]
+      ],
+      gar: [
+        [0.00, 0.20, 0.18, 0.16], [0.06, 0.30, 0.28, 0.26], [0.15, 0.62, 0.58, 0.58],
+        [0.26, 0.84, 0.80, 0.80], [0.38, 0.94, 0.90, 0.94], [0.50, 0.98, 0.94, 0.98],
+        [0.60, 1.00, 0.96, 1.00], [0.68, 0.92, 0.88, 0.94], [0.73, 0.78, 0.76, 0.84],
+        [0.77, 0.62, 0.58, 0.70], [0.81, 0.38, 0.34, 0.44], [0.88, 0.28, 0.24, 0.32],
+        [0.95, 0.22, 0.18, 0.22], [1.00, 0.12, 0.10, 0.12]
+      ],
+      sturgeon: [
+        [0.00, 0.18, 0.14, 0.14], [0.06, 0.24, 0.18, 0.20], [0.15, 0.42, 0.32, 0.42],
+        [0.26, 0.66, 0.48, 0.64], [0.37, 0.86, 0.62, 0.84], [0.48, 0.98, 0.72, 0.98],
+        [0.59, 1.00, 0.74, 1.00], [0.68, 0.92, 0.70, 0.95], [0.75, 0.82, 0.64, 0.88],
+        [0.82, 0.68, 0.54, 0.80], [0.88, 0.50, 0.42, 0.64], [0.94, 0.34, 0.30, 0.44],
+        [0.98, 0.18, 0.16, 0.24], [1.00, 0.08, 0.08, 0.10]
+      ]
     };
 
     function getFishHalfHeight(sp, scale) {
       return LOOKS[sp.id][5] * 0.5 * scale;
     }
 
-    const SHAPE = {
-      bluegill: [0.8, 1, 0.8], crappie: [0.8, 0.82, 1.1], bass: [1.2, 1.08, 1.6],
-      pickerel: [1.3, 0.85, 1.5], catfish: [1.1, 0.95, 2.4], striper: [1.1, 0.9, 0.9],
-      perch: [0.9, 1, 0.9], trout: [1, 0.9, 1], walleye: [1, 0.95, 1.2],
-      carp: [1.3, 1, 1.4], gar: [1.4, 0.9, 1.1], sturgeon: [1, 1, 0.7],
-      goldbass: [1.2, 1.08, 1.6], ghostkoi: [1.2, 1, 1.4], oldmoss: [1.4, 1.25, 2.2]
-    };
-
-    const PROFILE = [
-      [0, 0.17, 0.12], [0.08, 0.19, 0.2], [0.2, 0.34, 0.45], [0.36, 0.72, 0.8],
-      [0.52, 0.98, 1], [0.68, 0.94, 0.98], [0.8, 0.74, 0.85], [0.9, 0.48, 0.62],
-      [0.97, 0.26, 0.36], [1, 0.08, 0.1]
-    ];
+    function sampleProfile(arch, p) {
+      const prof = PROFILES[arch];
+      for (let i = 0; i < prof.length - 1; i++) {
+        const a = prof[i], b = prof[i + 1];
+        if (p >= a[0] && p <= b[0]) {
+          const t = (p - a[0]) / (b[0] - a[0] || 1);
+          return [
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t,
+            a[3] + (b[3] - a[3]) * t
+          ];
+        }
+      }
+      const last = prof[prof.length - 1];
+      return [last[1], last[2], last[3]];
+    }
 
     const skinCache = {};
+    const finTexCache = {};
+
+    function fishHash(i, n) {
+      return ((Math.sin(i * 91.73 + 17.1) * 43758.5453) % 1 + 1) % 1 * n;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const c = new THREE.Color(hex);
+      return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${alpha})`;
+    }
+
     function fishSkin(id) {
+      if (skinCache[id]) return skinCache[id];
       const [back, side, belly, , , , , mark] = LOOKS[id];
-      return skinCache[id] || (skinCache[id] = makePixelTexture(256, 128, (c, w, h) => {
+      const anat = FISH_ANATOMY[id];
+      const isFlatHead = mark === 'gar';
+      const gillX = isFlatHead ? 174 : 182;
+
+      return (skinCache[id] = makePixelTexture(256, 128, (c, w, h) => {
+        // 1. Natural countershading gradient
         const g = c.createLinearGradient(0, 0, 0, h);
-        [[0, back], [0.25, back], [0.48, side], [0.72, belly], [1, belly]].forEach(([p, col]) => g.addColorStop(p, col));
-        c.fillStyle = g; c.fillRect(0, 0, w, h);
-        c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.18)';
-        for (let y = 14; y < 104; y += 7) for (let x = (y % 14 ? 8 : 12); x < 180; x += 8) { c.beginPath(); c.arc(x, y, 4, -1.3, 1.3); c.stroke(); }
-        c.fillStyle = c.strokeStyle = 'rgba(12,24,14,.75)';
-        const R = (i, n) => (Math.sin(i * 91.7) * 4375.5 % 1 + 1) % 1 * n;
-        if (mark === 'bars') for (let x = 40; x < 180; x += 26) { c.globalAlpha = 0.8; c.fillRect(x, 8, 11, 84); }
-        if (mark === 'speck') for (let i = 0; i < 150; i++) c.fillRect(8 + R(i, 190), 12 + R(i + 300, 84), 7, 6);
-        if (mark === 'stripe') for (let x = 8; x < 196; x += 7) c.fillRect(x, 52 + R(x, 9), 12, 15 + R(x + 5, 8));
-        if (mark === 'chain') { c.lineWidth = 3; for (let x = 10; x < 190; x += 18) for (let y = 24; y < 88; y += 20) { c.beginPath(); c.ellipse(x + (y % 40 ? 9 : 0), y, 9, 8, 0, 0, 7); c.stroke(); } }
-        if (mark === 'lines') for (let y = 36; y < 88; y += 10) c.fillRect(10, y, 184, 4);
-        c.globalAlpha = 1;
-        c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)';
-        c.beginPath(); c.arc(176, 66, 34, -1.1, 1.1); c.stroke();
-        c.beginPath(); c.moveTo(256, 68); c.lineTo(mark === 'stripe' ? 214 : 232, 80); c.stroke();
-        if (id === 'bluegill') { c.fillStyle = '#0a1020'; c.beginPath(); c.ellipse(186, 56, 10, 8, 0, 0, 7); c.fill(); }
+        g.addColorStop(0.00, back);
+        g.addColorStop(0.24, back);
+        g.addColorStop(0.50, side);
+        g.addColorStop(0.76, belly);
+        g.addColorStop(1.00, belly);
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+
+        // 2. Subtle organic pixel-dither grain
+        for (let i = 0; i < 420; i++) {
+          const x = Math.floor(fishHash(i * 2.1, w));
+          const y = Math.floor(fishHash(i * 3.7 + 9, h));
+          c.fillStyle = i % 2 ? 'rgba(255,255,240,0.045)' : 'rgba(10,14,10,0.06)';
+          c.fillRect(x, y, 2 + (i % 2), 2);
+        }
+
+        // 3. Soft dorsal mottling shadow band
+        for (let x = 0; x < w; x += 6) {
+          const depth = 12 + Math.floor(fishHash(x * 0.7, 16));
+          c.fillStyle = hexToRgba(back, 0.25);
+          c.fillRect(x, 0, 8, depth);
+        }
+
+        // 4. Overlapping diamond scale lattice (omitted on scaleless catfish)
+        if (mark !== 'catSpots') {
+          const stepX = mark === 'carpScales' ? 12 : (mark === 'scutes' ? 10 : 8);
+          const stepY = mark === 'carpScales' ? 11 : 7;
+          const rX = stepX * 0.56;
+          const rY = stepY * 0.56;
+          c.lineWidth = mark === 'carpScales' ? 1.5 : 1;
+          for (let y = 10; y < h - 12; y += stepY) {
+            const rowShift = (Math.floor(y / stepY) % 2) * (stepX * 0.5);
+            for (let x = 6 + rowShift; x < gillX - 6; x += stepX) {
+              const fade = y > h * 0.78 ? 0.10 : (mark === 'carpScales' ? 0.34 : 0.20);
+              c.strokeStyle = `rgba(14,18,12,${fade})`;
+              c.beginPath();
+              c.moveTo(x - rX, y);
+              c.lineTo(x, y - rY);
+              c.lineTo(x + rX, y);
+              c.lineTo(x, y + rY);
+              c.closePath();
+              c.stroke();
+
+              c.strokeStyle = `rgba(240,242,225,${fade * 0.42})`;
+              c.beginPath();
+              c.moveTo(x - rX * 0.65, y);
+              c.lineTo(x, y - rY * 0.65);
+              c.stroke();
+            }
+          }
+        }
+
+        // 5. Organic species-specific markings
+        if (mark === 'bassStripe') {
+          for (let x = 8; x < gillX - 8; x += 5) {
+            const cy = 58 + Math.sin(x * 0.08) * 3 + fishHash(x, 6) - 3;
+            c.fillStyle = hexToRgba(back, 0.42 + fishHash(x + 11, 0.28));
+            c.beginPath();
+            c.ellipse(x, cy, 5 + fishHash(x + 3, 4), 6 + fishHash(x + 7, 5), 0.15, 0, Math.PI * 2);
+            c.fill();
+            if (x % 15 === 0) {
+              c.fillStyle = hexToRgba(back, 0.28);
+              c.beginPath();
+              c.ellipse(x + 2, 26 + fishHash(x + 19, 12), 7, 13, 0.25, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        } else if (mark === 'bars') {
+          for (let x = 22; x < gillX - 10; x += 18) {
+            for (let y = 16; y < 86; y += 8) {
+              c.fillStyle = hexToRgba(back, 0.26 + fishHash(x + y, 0.18));
+              c.beginPath();
+              c.ellipse(x + fishHash(y, 4) - 2, y, 5.5, 6.5, 0, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        } else if (mark === 'perchBars') {
+          for (let x = 24; x < gillX - 14; x += 22) {
+            for (let k = 0; k < 6; k++) {
+              const t = k / 5;
+              const y = 10 + t * 62;
+              const rx = 8.5 * (1 - t * 0.55);
+              c.fillStyle = hexToRgba(back, 0.58 - t * 0.18);
+              c.beginPath();
+              c.ellipse(x + (t * 4), y, rx, 7, 0.1, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        } else if (mark === 'calico') {
+          for (let i = 0; i < 165; i++) {
+            const x = 8 + fishHash(i * 1.3, gillX - 12);
+            const y = 8 + fishHash(i * 2.9 + 50, 82);
+            const alpha = y < 56 ? 0.50 : 0.24;
+            c.fillStyle = `rgba(28,36,36,${alpha})`;
+            c.beginPath();
+            c.ellipse(x, y, 2.5 + fishHash(i, 4.5), 2 + fishHash(i + 80, 3.5), fishHash(i, 3), 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'trout') {
+          // Subtle rose lateral band
+          const pink = c.createLinearGradient(0, 44, 0, 74);
+          pink.addColorStop(0, 'rgba(182,110,118,0)');
+          pink.addColorStop(0.5, 'rgba(182,110,118,0.44)');
+          pink.addColorStop(1, 'rgba(182,110,118,0)');
+          c.fillStyle = pink;
+          c.fillRect(4, 42, gillX + 18, 34);
+          // Fine pepper spots concentrated above lateral line
+          for (let i = 0; i < 185; i++) {
+            const x = 6 + fishHash(i * 1.7, gillX - 6);
+            const y = 6 + fishHash(i * 2.3 + 40, 58);
+            c.fillStyle = `rgba(20,26,22,${y < 36 ? 0.62 : 0.42})`;
+            c.beginPath();
+            c.arc(x, y, 1.4 + fishHash(i, 1.8), 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'chain') {
+          c.strokeStyle = hexToRgba(back, 0.58);
+          c.lineWidth = 2.2;
+          for (let x = 14; x < gillX - 10; x += 15) {
+            for (let y = 26; y < 86; y += 16) {
+              const ox = (Math.floor(y / 16) % 2) * 7;
+              c.beginPath();
+              c.ellipse(x + ox + fishHash(x + y, 3) - 1.5, y + fishHash(x, 3) - 1.5, 7, 6.5, 0.25, 0, Math.PI * 2);
+              c.stroke();
+            }
+          }
+        } else if (mark === 'lines') {
+          for (let row = 0; row < 7; row++) {
+            const y = 26 + row * 9.5;
+            c.fillStyle = hexToRgba(back, 0.58 - row * 0.04);
+            for (let x = 8; x < gillX - 10; x += 9) {
+              if (row >= 4 && fishHash(x + row * 31, 1) > 0.72) continue;
+              c.fillRect(x, y + fishHash(x + row, 1.5) - 0.7, 8, 2.6);
+            }
+          }
+        } else if (mark === 'walleye') {
+          for (let x = 16; x < gillX - 12; x += 24) {
+            c.fillStyle = hexToRgba(back, 0.36);
+            c.beginPath();
+            c.ellipse(x, 26, 11, 22, -0.35, 0, Math.PI * 2);
+            c.fill();
+          }
+          for (let i = 0; i < 120; i++) {
+            c.fillStyle = 'rgba(218,206,138,0.16)';
+            c.fillRect(8 + fishHash(i, gillX - 12), 18 + fishHash(i + 77, 56), 3, 3);
+          }
+        } else if (mark === 'carpScales') {
+          // Bronze sheen along mid-flank + scattered dark mirror scales
+          const sheen = c.createLinearGradient(0, 34, 0, 82);
+          sheen.addColorStop(0, 'rgba(182,144,68,0)');
+          sheen.addColorStop(0.5, 'rgba(182,144,68,0.22)');
+          sheen.addColorStop(1, 'rgba(182,144,68,0)');
+          c.fillStyle = sheen;
+          c.fillRect(0, 34, gillX, 48);
+          for (let i = 0; i < 24; i++) {
+            const x = 18 + fishHash(i * 4.1, gillX - 28);
+            const y = 30 + fishHash(i * 2.7 + 9, 44);
+            c.fillStyle = 'rgba(72,48,22,0.52)';
+            c.beginPath();
+            c.ellipse(x, y, 5.5, 4.5, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'catSpots') {
+          // Smooth matte skin mottling + small channel catfish flank spots
+          for (let i = 0; i < 38; i++) {
+            const x = 10 + fishHash(i * 1.9, gillX - 16);
+            const y = 26 + fishHash(i * 3.1 + 12, 54);
+            c.fillStyle = 'rgba(24,26,22,0.48)';
+            c.beginPath();
+            c.arc(x, y, 1.5 + fishHash(i, 1.8), 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'gar') {
+          for (let i = 0; i < 110; i++) {
+            const x = 6 + fishHash(i * 2.1, gillX - 10);
+            const y = 10 + fishHash(i * 1.4 + 25, 68);
+            c.fillStyle = `rgba(30,36,20,${y < 38 ? 0.50 : 0.36})`;
+            c.beginPath();
+            c.ellipse(x, y, 3.2 + fishHash(i, 3), 2.5 + fishHash(i + 5, 2.5), fishHash(i, 3), 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'scutes') {
+          // Subtle lateral & dorsal armor plate rows
+          [22, 58, 92].forEach((ry, ri) => {
+            for (let x = 14; x < gillX - 12; x += 14) {
+              c.fillStyle = ri === 1 ? 'rgba(176,180,170,0.42)' : 'rgba(155,160,152,0.34)';
+              c.beginPath();
+              c.moveTo(x - 5, ry);
+              c.lineTo(x + 1, ry - 4);
+              c.lineTo(x + 5, ry);
+              c.lineTo(x + 1, ry + 4);
+              c.closePath();
+              c.fill();
+              c.strokeStyle = 'rgba(28,32,34,0.45)';
+              c.lineWidth = 1;
+              c.stroke();
+            }
+          });
+        } else if (mark === 'koi') {
+          // Subtle pearlescent kohaku-inspired muted patches
+          const patches = [
+            [48, 34, 24, 16, 'rgba(168,72,50,0.72)'],
+            [112, 26, 30, 18, 'rgba(158,64,46,0.68)'],
+            [154, 42, 18, 13, 'rgba(172,78,54,0.64)'],
+            [208, 34, 14, 10, 'rgba(164,70,48,0.60)']
+          ];
+          patches.forEach(([px, py, rx, ry, col]) => {
+            c.fillStyle = col;
+            c.beginPath();
+            c.ellipse(px, py, rx, ry, 0.15, 0, Math.PI * 2);
+            c.fill();
+          });
+          for (let i = 0; i < 18; i++) {
+            c.fillStyle = 'rgba(54,60,68,0.32)';
+            c.beginPath();
+            c.ellipse(26 + fishHash(i, 150), 16 + fishHash(i + 20, 48), 5, 4, 0, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (mark === 'oldmoss') {
+          // Aged mossy algae blotches & scarred dark scales
+          for (let i = 0; i < 65; i++) {
+            const x = 6 + fishHash(i * 2.5, w - 12);
+            const y = 8 + fishHash(i * 1.9 + 30, 82);
+            c.fillStyle = i % 3 === 0 ? 'rgba(68,94,54,0.42)' : 'rgba(14,22,14,0.52)';
+            c.beginPath();
+            c.ellipse(x, y, 5 + fishHash(i, 9), 4 + fishHash(i + 9, 6), fishHash(i, 3), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        // 6. Subtle curved lateral line from gill to tail wrist
+        c.strokeStyle = 'rgba(18,24,18,0.34)';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(4, 64);
+        c.quadraticCurveTo(gillX * 0.55, 62, gillX - 10, 56);
+        c.stroke();
+
+        // 7. Painted operculum (gill plate), cheek sheen, jaw seam & nostril
+        const cheekGrad = c.createRadialGradient(gillX + 20, 62, 4, gillX + 20, 62, 28);
+        cheekGrad.addColorStop(0, 'rgba(220,224,200,0.16)');
+        cheekGrad.addColorStop(1, 'rgba(220,224,200,0)');
+        c.fillStyle = cheekGrad;
+        c.fillRect(gillX - 6, 30, 56, 62);
+
+        // Dark gill-slit shadow
+        c.strokeStyle = 'rgba(10,14,10,0.68)';
+        c.lineWidth = 3.5;
+        c.beginPath();
+        c.arc(gillX + 22, 62, 34, Math.PI * 0.68, Math.PI * 1.32);
+        c.stroke();
+
+        // Secondary pre-operculum ridge
+        c.strokeStyle = 'rgba(16,20,16,0.34)';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.arc(gillX + 34, 62, 28, Math.PI * 0.72, Math.PI * 1.28);
+        c.stroke();
+
+        // Jaw / maxillary line
+        c.strokeStyle = 'rgba(12,16,12,0.62)';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(w, 68);
+        if (mark === 'bassStripe') {
+          c.lineTo(w - 42, 82);
+        } else if (mark === 'gar') {
+          c.lineTo(w - 64, 70);
+        } else {
+          c.lineTo(w - 28, 76);
+        }
+        c.stroke();
+
+        // Nostril pit
+        c.fillStyle = 'rgba(14,18,14,0.65)';
+        c.beginPath();
+        c.ellipse(w - (mark === 'gar' ? 12 : 22), 46, 3, 2, 0.2, 0, Math.PI * 2);
+        c.fill();
+
+        // Bluegill dark ear flap
+        if (id === 'bluegill') {
+          c.fillStyle = 'rgba(14,18,22,0.92)';
+          c.beginPath();
+          c.ellipse(gillX + 1, 56, 9, 6.5, 0.1, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = 'rgba(198,136,54,0.55)';
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
+        // Pickerel dark sub-ocular teardrop bar
+        if (id === 'pickerel') {
+          c.fillStyle = 'rgba(18,22,12,0.65)';
+          c.fillRect(Math.round(anat.eyePos[0] * w) - 3, 56, 5, 22);
+        }
+      }));
+    }
+
+    function finTex(id) {
+      if (finTexCache[id]) return finTexCache[id];
+      const [, , , finCol, , , , mark] = LOOKS[id];
+      return (finTexCache[id] = makePixelTexture(64, 64, (c, w, h) => {
+        c.clearRect(0, 0, w, h);
+        // Fleshy base at bottom (v=0) fading to semi-translucent outer membrane at top (v=1)
+        const g = c.createLinearGradient(0, h, 0, 0);
+        g.addColorStop(0.00, hexToRgba(finCol, 0.96));
+        g.addColorStop(0.35, hexToRgba(finCol, 0.78));
+        g.addColorStop(0.85, hexToRgba(finCol, 0.56));
+        g.addColorStop(1.00, 'rgba(24,28,24,0.68)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+
+        // Walleye pale lower tail/fin tip accent
+        if (mark === 'walleye') {
+          const tip = c.createLinearGradient(0, 14, 0, 0);
+          tip.addColorStop(0, 'rgba(225,222,195,0)');
+          tip.addColorStop(1, 'rgba(225,222,195,0.68)');
+          c.fillStyle = tip;
+          c.fillRect(0, 0, w, 14);
+        }
+
+        // Radiating bony fin rays
+        for (let i = 0; i < 11; i++) {
+          const bx = 4 + (i / 10) * (w - 8);
+          const tx = bx + (bx - w * 0.5) * 0.16;
+          c.strokeStyle = 'rgba(20,22,18,0.44)';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(bx, h);
+          c.lineTo(tx, 1);
+          c.stroke();
+
+          c.strokeStyle = 'rgba(235,232,210,0.16)';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(bx + 1.4, h);
+          c.lineTo(tx + 1.4, 2);
+          c.stroke();
+        }
+
+        // Fine dark outer margin
+        c.fillStyle = 'rgba(16,20,16,0.34)';
+        c.fillRect(0, 0, w, 3);
+
+        // Species fin spotting
+        if (mark === 'trout' || mark === 'chain' || mark === 'gar' || mark === 'calico') {
+          for (let i = 0; i < 18; i++) {
+            c.fillStyle = 'rgba(22,26,20,0.46)';
+            c.beginPath();
+            c.arc(6 + fishHash(i * 3.3, w - 12), 6 + fishHash(i * 2.1 + 15, h - 14), 1.8 + fishHash(i, 1.4), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
       }));
     }
 
     function buildFishMesh(species, scaleOverride = null) {
       const id = species.id;
       const [, , , finCol, L, H, W] = LOOKS[id];
+      const anat = FISH_ANATOMY[id];
+      const arch = anat.arch;
+      const isFlatBelly = arch === 'bottom' || arch === 'sturgeon';
       const g = new THREE.Group();
+
+      // 1. Asymmetric 14-station x 14-segment lofted body
       const N = 14, pos = [], uv = [], idx = [];
-      PROFILE.forEach(([p, ph0, pw0]) => {
-        const [wrist, headK, snout] = SHAPE[id];
-        const m = p < 0.25 ? wrist : p > 0.9 ? snout : p > 0.7 ? headK : 1;
-        const ph = ph0 * m, pw = pw0 * (p > 0.9 ? snout : 1);
+      const prof = PROFILES[arch];
+      prof.forEach(([p, topH, botH, halfW]) => {
         for (let k = 0; k <= N; k++) {
           const a = k / N * Math.PI * 2;
-          const y = Math.cos(a) * ph * H / 2 * (Math.cos(a) < 0 ? 1.08 : 1);
-          pos.push(Math.sin(a) * pw * W / 2, y, (p - 0.5) * L);
-          uv.push(p, 0.5 + y / H * 0.96);
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          let y;
+          let xScale = 1.0;
+          if (c >= 0) {
+            y = c * topH * H * 0.5;
+            xScale = 1.0 - 0.22 * c; // crisp dorsal ridge
+          } else {
+            const dc = -c;
+            if (isFlatBelly) {
+              y = Math.max(-botH * H * 0.5 * 0.80, c * botH * H * 0.5);
+              xScale = 1.0 + 0.14 * dc; // grounded bottom-dweller belly
+            } else {
+              y = c * botH * H * 0.5;
+              xScale = 1.0 - 0.10 * dc;
+            }
+          }
+          pos.push(s * halfW * W * 0.5 * xScale, y, (p - 0.5) * L);
+          const v = Math.min(0.98, Math.max(0.02, 0.5 + 0.47 * c));
+          uv.push(p, v);
         }
       });
-      for (let r = 0; r < PROFILE.length - 1; r++) for (let k = 0; k < N; k++) {
-        const a = r * (N + 1) + k, b = a + N + 1;
-        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      for (let r = 0; r < prof.length - 1; r++) {
+        for (let k = 0; k < N; k++) {
+          const a = r * (N + 1) + k, b = a + N + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
       }
+
       const geo = new THREE.BufferGeometry();
       const posAttr = new THREE.Float32BufferAttribute(pos, 3);
       posAttr.setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('position', posAttr);
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      geo.setIndex(idx); geo.computeVertexNormals();
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+
       const skin = fishSkin(id);
-      const bodyMesh = new THREE.Mesh(geo, createPS1Lambert({ map: skin, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.38 }));
+      const bodyMesh = new THREE.Mesh(geo, createPS1Lambert({
+        map: skin,
+        side: THREE.DoubleSide,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.16
+      }));
       bodyMesh.material.emissiveMap = skin;
       bodyMesh.frustumCulled = false;
       g.add(bodyMesh);
 
-      const finMat = createPS1Lambert({ color: new THREE.Color(finCol).getHex(), side: THREE.DoubleSide });
-      const fin = (pts, parent = g) => {
-        const sh = new THREE.Shape();
-        pts.forEach(([z, y], i) => sh[i ? 'lineTo' : 'moveTo'](z, y));
-        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), finMat);
-        m.rotation.y = -Math.PI / 2; parent.add(m); return m;
-      };
-      const h = H / 2, l = L;
-      if (id === 'pickerel') fin([[-0.34 * l, h * 0.45], [-0.36 * l, h * 1.8], [-0.27 * l, h * 1.6], [-0.2 * l, h * 0.8]]);
-      else if (id === 'catfish') { fin([[0.02 * l, h * 0.9], [0.06 * l, h * 2], [0.14 * l, h * 0.85]]); fin([[-0.3 * l, h * 0.35], [-0.27 * l, h * 0.8], [-0.2 * l, h * 0.55]]); }
-      else fin([[-0.25 * l, h * 0.65], [-0.22 * l, h * 1.25], [-0.13 * l, h * 1.15], [-0.07 * l, h * 1.5], [-0.02 * l, h * 1.2], [0.04 * l, h * 1.55], [0.1 * l, h * 1.3], [0.16 * l, h * 0.85]]);
-      fin([[-0.3 * l, -h * 0.4], [-0.3 * l, -h * 1.25], [-0.18 * l, -h * 1.2], [-0.08 * l, -h * 0.85]]);
-      fin([[0.08 * l, -h * 0.85], [0.0, -h * 1.45], [0.14 * l, -h * 0.85]]);
-      [-1, 1].forEach((sd) => {
-        const p = fin([[0, 0], [-0.17 * l, 0.02], [-0.14 * l, -h * 0.55], [-0.03 * l, -h * 0.3]]);
-        p.position.set(sd * W * 0.5, -h * 0.2, 0.16 * l); p.rotation.y += sd * 0.35;
-        const eyeX = sd * W * 0.27, eyeY = h * 0.2, eyeZ = 0.38 * l;
-        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), new THREE.MeshBasicMaterial({ color: id === 'catfish' ? 0xc9a94a : 0xffc52e }));
-        iris.position.set(eyeX, eyeY, eyeZ);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), new THREE.MeshBasicMaterial({ color: 0x050505 }));
-        pupil.position.set(eyeX + sd * 0.038, eyeY, eyeZ + 0.008);
-        g.add(iris, pupil);
-        if (['catfish', 'carp', 'sturgeon', 'ghostkoi', 'oldmoss'].includes(id)) [[0.34, 0.04, -0.04], [0.16, -0.14, -0.1]].forEach(([ex, ey, ez]) => {
-          const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(sd * W * 0.14, -h * 0.3, 0.47 * l), new THREE.Vector3(sd * ex, ey - 0.05, 0.56 * l), new THREE.Vector3(sd * (ex + 0.1), ey - 0.12, 0.47 * l + ez));
-          g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 6, 0.011, 4), createPS1Lambert({ color: 0x23262b })));
-        });
+      // 2. Rayed translucent fin material & UV-normalized shape builder
+      const fTex = finTex(id);
+      const finMat = createPS1Lambert({
+        map: fTex,
+        transparent: true,
+        opacity: 0.92,
+        alphaTest: 0.08,
+        side: THREE.DoubleSide
       });
 
+      const fin = (pts, uvDir = 'up', parent = g) => {
+        const sh = new THREE.Shape();
+        pts.forEach(([z, y], i) => sh[i ? 'lineTo' : 'moveTo'](z, y));
+        const sg = new THREE.ShapeGeometry(sh);
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        pts.forEach(([px, py]) => {
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        });
+        const spanX = (maxX - minX) || 1;
+        const spanY = (maxY - minY) || 1;
+        const uvAttr = sg.attributes.uv;
+        const posA = sg.attributes.position;
+        for (let i = 0; i < posA.count; i++) {
+          const nx = (posA.getX(i) - minX) / spanX;
+          const ny = (posA.getY(i) - minY) / spanY;
+          if (uvDir === 'up') uvAttr.setXY(i, nx, ny);
+          else if (uvDir === 'down') uvAttr.setXY(i, nx, 1 - ny);
+          else if (uvDir === 'tail') uvAttr.setXY(i, ny, 1 - nx);
+          else if (uvDir === 'pec') uvAttr.setXY(i, ny, 1 - nx);
+        }
+        uvAttr.needsUpdate = true;
+        const m = new THREE.Mesh(sg, finMat);
+        m.rotation.y = -Math.PI / 2;
+        parent.add(m);
+        return m;
+      };
+
+      const h = H * 0.5;
+      const l = L;
+
+      // 3. Dorsal fins by species anatomy
+      if (anat.dorsal === 'split') {
+        // Spiny anterior dorsal + soft posterior dorsal
+        fin([
+          [0.14 * l, h * 0.80], [0.10 * l, h * 1.48], [0.05 * l, h * 1.62],
+          [-0.01 * l, h * 1.44], [-0.06 * l, h * 1.18], [-0.10 * l, h * 0.84]
+        ], 'up');
+        fin([
+          [-0.12 * l, h * 0.72], [-0.16 * l, h * 1.38], [-0.24 * l, h * 1.34],
+          [-0.30 * l, h * 1.06], [-0.31 * l, h * 0.56]
+        ], 'up');
+      } else if (anat.dorsal === 'long') {
+        // Continuous arched dorsal fin
+        fin([
+          [0.18 * l, h * 0.86], [0.12 * l, h * 1.36], [0.00 * l, h * 1.46],
+          [-0.14 * l, h * 1.42], [-0.26 * l, h * 1.24], [-0.33 * l, h * 0.76],
+          [-0.31 * l, h * 0.52]
+        ], 'up');
+      } else if (anat.dorsal === 'rear') {
+        // Ambush predator rear-set dorsal
+        fin([
+          [-0.18 * l, h * 0.54], [-0.23 * l, h * 1.45], [-0.31 * l, h * 1.38],
+          [-0.36 * l, h * 0.86], [-0.34 * l, h * 0.34]
+        ], 'up');
+      } else if (anat.dorsal === 'adipose') {
+        // Central dorsal + small fleshy adipose fin near tail
+        fin([
+          [0.12 * l, h * 0.82], [0.07 * l, h * 1.56], [-0.01 * l, h * 1.48],
+          [-0.06 * l, h * 0.90]
+        ], 'up');
+        fin([
+          [-0.25 * l, h * 0.42], [-0.29 * l, h * 0.84], [-0.34 * l, h * 0.70],
+          [-0.35 * l, h * 0.28]
+        ], 'up');
+      } else {
+        // Sturgeon / ancient Old Moss dorsal + subtle bony scute ridge
+        fin([
+          [-0.14 * l, h * 0.58], [-0.19 * l, h * 1.48], [-0.26 * l, h * 1.34],
+          [-0.31 * l, h * 0.78], [-0.31 * l, h * 0.36]
+        ], 'up');
+        const scuteMat = createPS1Lambert({ color: new THREE.Color(finCol).getHex() });
+        for (let i = 0; i < 6; i++) {
+          const pz = (0.14 - i * 0.055) * l;
+          const [topH] = sampleProfile(arch, pz / l + 0.5);
+          const sc = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.075, 4), scuteMat);
+          sc.position.set(0, topH * h * 0.98, pz);
+          sc.rotation.x = -0.35;
+          g.add(sc);
+        }
+      }
+
+      // 4. Anal fin
+      fin([
+        [-0.12 * l, -h * 0.62], [-0.19 * l, -h * 1.24], [-0.29 * l, -h * 1.18],
+        [-0.33 * l, -h * 0.72], [-0.30 * l, -h * 0.38]
+      ], 'down');
+
+      // 5. Paired pectoral & pelvic (ventral) fins + flush anatomically shaded eyes + barbels
+      const pelvicZ = anat.pelvic === 'thoracic' ? 0.14 * l : -0.02 * l;
+      const eyeP = anat.eyePos[0];
+      const [eyeTopH, , eyeHalfW] = sampleProfile(arch, eyeP);
+      const eyeY = anat.eyePos[1] * h;
+      const eyeZ = (eyeP - 0.5) * l;
+      const yRatio = Math.min(0.92, Math.abs(eyeY) / (eyeTopH * h || 1));
+      const sinT = Math.sqrt(Math.max(0.14, 1 - yRatio * yRatio));
+      const pinchX = 1.0 - 0.22 * yRatio;
+      const eyeXBase = eyeHalfW * W * 0.5 * sinT * pinchX * 1.05;
+      const eyeR = anat.eyeSize * (0.72 + 0.60 * Math.min(1.0, H / 0.65));
+
+      const socketMat = createPS1Lambert({ color: 0x161914 });
+      const irisMat = createPS1Lambert({
+        color: anat.eyeCol,
+        emissive: anat.eyeCol,
+        emissiveIntensity: 0.12
+      });
+      const pupilMat = createPS1Lambert({ color: 0x050606 });
+      const glintMat = new THREE.MeshBasicMaterial({ color: 0xe6eef2 });
+      const barbelMat = createPS1Lambert({ color: 0x2a2923 });
+
+      [-1, 1].forEach((sd) => {
+        // Swept pectoral fin behind gill cover
+        const pec = fin([
+          [0.02, 0.03], [-0.12 * l, -h * 0.06], [-0.18 * l, -h * 0.34],
+          [-0.12 * l, -h * 0.52], [-0.02 * l, -h * 0.26]
+        ], 'pec');
+        pec.position.set(sd * W * 0.44, -h * 0.20, 0.19 * l);
+        pec.rotation.y += sd * 0.38;
+        pec.rotation.z = sd * 0.14;
+
+        // Paired pelvic fin angled naturally outward
+        const pelv = fin([
+          [0.04 * l, 0], [-0.08 * l, -h * 0.52], [-0.14 * l, -h * 0.46],
+          [-0.06 * l, -h * 0.12]
+        ], 'down');
+        pelv.position.set(sd * W * 0.11, -h * (isFlatBelly ? 0.62 : 0.72), pelvicZ);
+        pelv.rotation.z = sd * 0.42;
+
+        // Flush shaded eye (socket rim + iris + flattened pupil + subtle wet highlight)
+        const ex = sd * eyeXBase;
+        const socket = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.12, 8, 6), socketMat);
+        socket.scale.set(0.30, 1, 1);
+        socket.position.set(ex - sd * eyeR * 0.06, eyeY, eyeZ);
+
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 8, 6), irisMat);
+        iris.scale.set(0.38, 1, 1);
+        iris.position.set(ex, eyeY, eyeZ);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.54, 7, 5), pupilMat);
+        pupil.scale.set(0.42, 1, 1);
+        pupil.position.set(ex + sd * eyeR * 0.17, eyeY, eyeZ + eyeR * 0.08);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.17, 5, 4), glintMat);
+        glint.position.set(ex + sd * eyeR * 0.26, eyeY + eyeR * 0.26, eyeZ + eyeR * 0.28);
+
+        g.add(socket, iris, pupil, glint);
+
+        // Barbels on bottom dwellers
+        if (anat.barbels) {
+          [[0.32, 0.03, -0.04], [0.16, -0.14, -0.09]].forEach(([bx, by, bz]) => {
+            const curve = new THREE.QuadraticBezierCurve3(
+              new THREE.Vector3(sd * W * 0.14, -h * 0.28, 0.47 * l),
+              new THREE.Vector3(sd * bx * 0.85, by - 0.04, 0.54 * l),
+              new THREE.Vector3(sd * (bx + 0.06) * 0.85, by - 0.12, 0.46 * l + bz)
+            );
+            g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 6, 0.009, 4), barbelMat));
+          });
+        }
+      });
+
+      // 6. Caudal tail on tailPivot at z = -0.48 * L
       const tailPivot = new THREE.Group();
       tailPivot.position.set(0, 0, -0.48 * l);
-      const forked = ['trout', 'walleye', 'carp', 'perch', 'ghostkoi', 'striper', 'crappie', 'catfish', 'pickerel'].includes(id);
-      fin(forked ? [[0.04, h * 0.18], [-0.22 * l, h * 0.95], [-0.14 * l, 0], [-0.22 * l, -h * 0.95], [0.04, -h * 0.18]]
-                 : [[0.04, h * 0.18], [-0.19 * l, h * 0.8], [-0.22 * l, 0], [-0.19 * l, -h * 0.8], [0.04, -h * 0.18]], tailPivot);
+      let tailPts;
+      if (anat.tail === 'heterocercal') {
+        // Classic asymmetric sturgeon shark-like tail
+        tailPts = [
+          [0.03, h * 0.18], [-0.26 * l, h * 1.18], [-0.21 * l, h * 0.42],
+          [-0.12 * l, -h * 0.04], [-0.18 * l, -h * 0.62], [0.03, -h * 0.16]
+        ];
+      } else if (anat.tail === 'forked') {
+        tailPts = [
+          [0.03, h * 0.18], [-0.22 * l, h * 0.96], [-0.17 * l, h * 0.42],
+          [-0.11 * l, 0], [-0.17 * l, -h * 0.42], [-0.22 * l, -h * 0.96],
+          [0.03, -h * 0.18]
+        ];
+      } else {
+        // Emarginate / softly notched realistic freshwater tail
+        tailPts = [
+          [0.03, h * 0.18], [-0.18 * l, h * 0.86], [-0.21 * l, h * 0.46],
+          [-0.16 * l, 0], [-0.21 * l, -h * 0.46], [-0.18 * l, -h * 0.86],
+          [0.03, -h * 0.18]
+        ];
+      }
+      fin(tailPts, 'tail', tailPivot);
       g.add(tailPivot);
 
+      // 7. Continuous spine flex animation driven by tailPivot.rotation.y
       const rest = geo.attributes.position.array.slice();
       bodyMesh.onBeforeRender = () => {
         const a = geo.attributes.position, amp = tailPivot.rotation.y;
