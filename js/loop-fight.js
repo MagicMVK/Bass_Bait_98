@@ -1,0 +1,219 @@
+    function updateFight(dt, t) {
+        const sp = game.activeSpecies;
+        const rod = getCurrentRod();
+        const hk = getCurrentHook();
+
+        const targetLean = keys.left ? -1 : (keys.right ? 1 : 0);
+        game.rodLean += (targetLean - game.rodLean) * 8.0 * dt;
+        rodPivot.rotation.z = -game.rodLean * 0.45;
+        const vigor = 0.55 + 0.45 * game.fishStamina / 100;
+        const reeling = game.isHoldingAction;
+
+        game.moveTimer -= dt;
+        if (!game.fishJumping) {
+          if (game.fishStamina <= 14) { game.fightMove = 'EXHAUSTED'; game.nextMove = null; }
+          else if (game.moveTimer <= 0 && game.fightMove !== 'CRUISE') {
+            game.fightMove = 'CRUISE';
+            game.moveTimer = (sp.rare ? 0.65 : 0.9) + Math.random() * 1.1 + (1 - vigor);
+          } else if (game.moveTimer <= 0 && !game.nextMove) {
+            const roll = Math.random();
+            const jumpC = sp.jumpChance || 0;
+            if (roll < jumpC) {
+              game.nextMove = 'BREACH_JUMP';
+            } else {
+              const rem = (roll - jumpC) / Math.max(0.01, 1 - jumpC);
+              game.nextMove = rem < 0.48 ? 'POWER_RUN' : rem < 0.78 ? 'DEEP_DIVE' : 'HEAD_SHAKE';
+            }
+            game.nextDir = Math.random() < 0.5 ? -1 : 1;
+            game.moveTimer = sp.rare ? 0.48 : 0.55;
+            AudioEngine.biteAlert();
+          } else if (game.moveTimer <= 0) {
+            game.fightMove = game.nextMove; game.nextMove = null;
+            game.fishRunDir = game.nextDir;
+            game.moveTimer = (sp.rare ? 1.55 : 1.2) + Math.random() * 1.4;
+            if (game.fightMove === 'BREACH_JUMP') {
+              game.fishJumping = true; game.jumpTimer = 0; game.splashPulse = 1;
+              spawnSplashBurst(game.fishPos, 11); AudioEngine.splash();
+            }
+          }
+        }
+        const move = game.fightMove;
+        game.fishThrashing = move !== 'CRUISE' && move !== 'EXHAUSTED';
+        const needsSide = move === 'POWER_RUN' || move === 'HEAD_SHAKE';
+        const side = needsSide ? -game.fishRunDir : 0;
+        const isCounterPulling = side !== 0 && targetLean === side;
+        const wrongWay = side !== 0 && targetLean === -side;
+
+        elRodDirPrompt.classList.toggle('active', needsSide);
+        if (needsSide) {
+          const col = isCounterPulling ? '#5eff82' : wrongWay ? '#ff5a4a' : '#63f5ff';
+          elRodDirPrompt.textContent = (side < 0 ? '<< PULL LEFT' : 'PULL RIGHT >>') + (isCounterPulling ? ' - GOOD' : '');
+          elRodDirPrompt.style.color = elRodDirPrompt.style.borderColor = col;
+        }
+
+        const pull = { CRUISE: 26, POWER_RUN: 68, DEEP_DIVE: 62, HEAD_SHAKE: 52 + Math.sin(t * 13) * 14, BREACH_JUMP: 38, EXHAUSTED: 14 }[move];
+        const lightHookSpike = (game.lightHookPenalty && (move === 'POWER_RUN' || move === 'HEAD_SHAKE')) ? 1.35 : 1.0;
+        const load = (pull * game.power * vigor * lightHookSpike + (reeling ? 34 : 0)) * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.45 + 0.55 * rod.tensionDamp);
+        game.tension += (load - game.tension) * Math.min(1, (load > game.tension ? 3.2 : 4.6) * dt);
+        const sweet = game.tension >= 42 && game.tension <= 84;
+
+        const runMult = sp.rare ? 1.45 : (game.monster ? 1.25 : 1.0);
+        let gain = reeling
+          ? { CRUISE: 1.32, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.55 * runMult, HEAD_SHAKE: 0.25, BREACH_JUMP: 0, EXHAUSTED: 2.35 }[move]
+          : { CRUISE: -0.18, POWER_RUN: -2.65 * runMult, DEEP_DIVE: -1.55 * runMult, HEAD_SHAKE: -0.35, BREACH_JUMP: 0, EXHAUSTED: 0 }[move];
+        if (gain > 0) {
+          const rareResist = (sp.rare || game.monster) ? Math.max(0.32, 1 - (game.fishStamina / 145)) : 1.0;
+          gain *= rod.reelMult * (sweet ? 1.25 : 1) * rareResist;
+        } else {
+          gain *= vigor;
+        }
+        game.fishDistance = Math.max(0, game.fishDistance - gain * dt);
+
+        const hookDrainMult = game.lightHookPenalty ? 0.70 : 1.0;
+        const tire = game.tension < 28
+          ? -4.5
+          : ((game.tension / 100) * (isCounterPulling ? 12.5 : 5.8) * rod.staminaMult * hookDrainMult) / (game.power * game.power * (game.staminaScale || 1.0));
+        game.fishStamina = Math.max(0, Math.min(100, game.fishStamina - tire * dt));
+
+        // Forgiving jump tolerance scaled by rod adequacy & hook holdBonus
+        const rodAdequacy = (rod.staminaMult / (game.power * game.power)) * hk.holdBonus;
+        const jumpGrace = Math.max(0.55, Math.min(1.85, 0.75 + rodAdequacy * 0.65));
+
+        game.strain = game.tension >= 93 ? game.strain + dt : Math.max(0, game.strain - dt);
+        game.slack = game.tension < 17 ? game.slack + dt : Math.max(0, game.slack - dt * 2);
+        game.jumpStrain = (game.fishJumping && reeling) ? game.jumpStrain + dt : Math.max(0, game.jumpStrain - dt * 1.5);
+        if (game.strain > 0) game.screenShake = 0.05;
+
+        if (reeling) {
+          game.reelClickCooldown -= dt;
+          if (game.reelClickCooldown <= 0) { AudioEngine.reelClick(); game.reelClickCooldown = game.tension > 82 ? 0.055 : 0.11; }
+        }
+
+        const [text, bg] = game.strain > 0 ? ['LINE STRAINING!', '#c01818']
+          : game.slack > 0.35 ? ['SLACK LINE! REEL!', '#c01818']
+          : game.nextMove ? ['! GET READY !', '#8a6a10']
+          : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! EASE OFF', '#1a3e8a'],
+              HEAD_SHAKE: ['HEAD SHAKE!', '#a81834'], BREACH_JUMP: ['JUMP! EASE OFF!', '#cc7012'], EXHAUSTED: ['TIRED! REEL IT IN', '#188038'] }[move];
+        elFightMoveBadge.classList.add('active');
+        elFightMoveBadge.textContent = text;
+        elFightMoveBadge.style.background = bg;
+
+        const baseAngle = Math.atan2(game.lurePos.x, -game.lurePos.z);
+        const lateralSpeed =
+          game.fightMove === 'POWER_RUN' ? 0.3 :
+          game.fightMove === 'HEAD_SHAKE' ? 0.06 :
+          game.fightMove === 'EXHAUSTED' ? 0.08 : 0.18;
+        const nextAngle = Math.max(-2.05, Math.min(2.05, baseAngle + game.fishRunDir * lateralSpeed * dt));
+
+        const targetX = Math.sin(nextAngle) * game.fishDistance;
+        const targetZ = -Math.cos(nextAngle) * game.fishDistance;
+
+        const localBedY = getLakebedY(targetX, targetZ);
+        const halfH = getFishHalfHeight(sp, fighterFishGroup.scale.x);
+        const ceilingY = -(halfH * 1.35 + 0.1);
+        const desiredY =
+          game.fightMove === 'DEEP_DIVE'
+            ? (localBedY + (sp.bottomOffset || 0.75))
+            : (sp.prefDepth === 'BOTTOM' ? (localBedY + (sp.bottomOffset || 0.75)) : sp.prefDepth);
+
+        let targetY = Math.min(ceilingY, Math.max(localBedY + halfH + 0.12, desiredY));
+
+        if (game.fishJumping) {
+          game.jumpTimer += dt;
+          const ju = Math.min(1.0, game.jumpTimer / game.jumpDuration);
+          targetY = -0.4 + Math.sin(ju * Math.PI) * 1.95;
+          if (ju >= 1.0) {
+            game.fishJumping = false;
+            game.fightMove = 'CRUISE';
+            game.moveTimer = 1.6;
+            game.splashPulse = 1.0;
+            spawnSplashBurst(game.fishPos, 10);
+            AudioEngine.splash();
+          }
+        }
+
+        const prevPos = game.fishPos.clone();
+        game.fishPos.x += (targetX - game.fishPos.x) * 4.4 * dt;
+        game.fishPos.y += (targetY - game.fishPos.y) * 4.0 * dt;
+        if (!game.fishJumping) {
+          game.fishPos.y = Math.min(ceilingY, game.fishPos.y);
+        }
+        game.fishPos.z += (targetZ - game.fishPos.z) * 4.4 * dt;
+        clampAwayFromScenery(game.fishPos);
+
+        const dx = game.fishPos.x - prevPos.x;
+        const dy = game.fishPos.y - prevPos.y;
+        const dz = game.fishPos.z - prevPos.z;
+        const horizSpeed = Math.hypot(dx, dz);
+        if (horizSpeed > 0.001) {
+          const desiredYaw = Math.atan2(dx, dz);
+          let diff = desiredYaw - game.fishHeading;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          game.fishHeading += diff * Math.min(1, 7.5 * dt);
+        }
+
+        const headShakeYaw = game.fightMove === 'HEAD_SHAKE' ? Math.sin(t * 24) * 0.34 : 0;
+        const tiredRoll = game.fightMove === 'EXHAUSTED' ? 0.35 : 0;
+        const safePitch = game.fishJumping
+          ? Math.max(-0.5, Math.min(0.5, -Math.atan2(dy, Math.max(0.05, horizSpeed))))
+          : Math.max(-0.22, Math.min(0.22, -dy * 1.8));
+
+        fighterFishGroup.position.copy(game.fishPos);
+        fighterFishGroup.rotation.set(safePitch, game.fishHeading + headShakeYaw, tiredRoll);
+
+        const tailFreq = game.fishThrashing ? 17.5 : (game.fightMove === 'EXHAUSTED' ? 4.5 : 8.5);
+        fighterFishGroup.userData.tailPivot.rotation.y = Math.sin(t * tailFreq) * (game.fishThrashing ? 0.58 : 0.28);
+
+        game.bubbleCooldown -= dt;
+        if (game.bubbleCooldown <= 0 && game.fishPos.y < -0.3) {
+          spawnParticle(
+            new THREE.Vector3(game.fishPos.x + (Math.random() - 0.5) * 0.3, game.fishPos.y, game.fishPos.z + (Math.random() - 0.5) * 0.3),
+            new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4),
+            0.85,
+            false
+          );
+          game.bubbleCooldown = game.fishThrashing ? 0.08 : 0.22;
+        }
+
+        game.lurePos.copy(game.fishPos);
+        lureGroup.position.copy(game.lurePos);
+
+        game.liftT -= dt;
+        rodPivot.rotation.x = -0.35 - (game.tension / 100) * 0.42 + Math.max(0, game.liftT) * 2;
+
+        if (ps1State.fightCamPref === 'AUTO') {
+          if (game.fishJumping) {
+            game.fightCamSubmerged = false;
+          } else {
+            game.fightCamTimer -= dt;
+            if (game.fightCamTimer <= 0) {
+              game.fightCamSubmerged = !game.fightCamSubmerged;
+              game.fightCamTimer = game.fightCamSubmerged ? 6.5 : 1.8;
+            }
+          }
+        } else {
+          game.fightCamSubmerged = (ps1State.fightCamPref === 'UNDERWATER');
+        }
+
+        const clampedTension = Math.min(100, Math.max(0, game.tension));
+        elMeterFill.style.width = `${clampedTension}%`;
+        elMeterPct.textContent = game.fishThrashing ? 'RUN!!' : `${Math.round(clampedTension)}%`;
+        elStaminaFill.style.width = `${Math.round(game.fishStamina)}%`;
+
+        elHudDist.textContent = `${(game.fishDistance * 3.28).toFixed(1)} ft`;
+        elFishIcon.style.left = `${Math.max(5, Math.min(95, (game.fishDistance / game.maxFishDistance) * 90))}%`;
+        elFightRemM.textContent = `${Math.round(game.fishDistance * 3.28)}ft`;
+
+        if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
+          snapLine('LINE SNAPPED!', 'EASE OFF WHEN THE FISH RUNS');
+        } else if (game.slack > 2.0) {
+          snapLine('HOOK SPAT!', 'KEEP STEADY PRESSURE ON THE LINE');
+        } else if (game.jumpStrain > jumpGrace) {
+          snapLine('THROWN ON JUMP!', 'EASE OFF REELING DURING JUMPS');
+        } else if (game.fishDistance > game.maxFishDistance + 16) {
+          snapLine('SPOOLED!', 'REEL IN BETWEEN RUNS');
+        } else if (game.fishDistance <= 1.8) {
+          completeCatch();
+        }
+    }

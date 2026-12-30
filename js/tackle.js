@@ -1,0 +1,91 @@
+    // --- 6 Rods, 3 Hook Sizes, 4 Consumable Baits (with Free Fallbacks) & 3 Gear Items ---
+    const ROD_TYPES = [
+      { id: 0, name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,    owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, color: 0xc29859, lengthScale: 1.00, desc: 'Cast 95ft | Light Line' },
+      { id: 1, name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 120,  owned: false, castMult: 1.28, reelMult: 1.22, tensionDamp: 0.86, staminaMult: 1.25, color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 125ft | +22% Reel | -14% Tension' },
+      { id: 2, name: 'GRAPHITE PRO',    short: 'GRAPHITE', price: 320,  owned: false, castMult: 1.56, reelMult: 1.45, tensionDamp: 0.74, staminaMult: 1.52, color: 0x383e4a, lengthScale: 1.16, desc: 'Cast 155ft | +45% Reel | -26% Tension' },
+      { id: 3, name: 'TITANIUM TROPHY', short: 'TITANIUM', price: 680,  owned: false, castMult: 1.88, reelMult: 1.72, tensionDamp: 0.60, staminaMult: 1.88, color: 0xd9342b, lengthScale: 1.24, desc: 'Cast 185ft | +72% Reel | Trophy Drag' },
+      { id: 4, name: 'CARBON SURF',     short: 'CARBON',   price: 1400, owned: false, castMult: 2.15, reelMult: 2.00, tensionDamp: 0.52, staminaMult: 2.25, color: 0x22c4a8, lengthScale: 1.30, desc: 'Long cast | Reaches the Abyss' },
+      { id: 5, name: 'LEGEND ROD',      short: 'LEGEND',   price: 3200, owned: false, castMult: 2.40, reelMult: 2.40, tensionDamp: 0.42, staminaMult: 2.85, color: 0xffc21e, lengthScale: 1.36, desc: 'Built for monsters & Old Moss' }
+    ];
+
+    const HOOK_TYPES = [
+      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Panfish & light fish (always free)' },
+      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 55,  owned: false, holdBonus: 1.12, desc: 'Balanced for bass, trout, walleye & mid rares' },
+      { id: 2, code: 'L', name: 'L (LARGE)',  price: 240, owned: false, holdBonus: 1.35, desc: 'Filters tiny panfish; strong hold on giants & Old Moss' }
+    ];
+
+    const GEAR = [
+      { name: 'FISH FINDER',  price: 200, owned: false, desc: 'Marks rare fish spots on the water' },
+      { name: 'LUCKY CHARM',  price: 450, owned: false, desc: '+25% prize money on every catch' },
+      { name: 'BRAIDED LINE', price: 600, owned: false, desc: 'Survives peak strain twice as long' }
+    ];
+
+    const BAIT_TYPES = [
+      {
+        id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 30, packQty: 10, stock: 3,
+        favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE'],
+        targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
+        rhythmHint: 'LET FLOAT & GENTLE TAP'
+      },
+      {
+        id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 55, packQty: 6, stock: 2,
+        favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER'],
+        targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
+        rhythmHint: 'POP-PAUSE-POP ON SURFACE'
+      },
+      {
+        id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 70, packQty: 6, stock: 0,
+        favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE'],
+        targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
+        rhythmHint: 'STEADY REEL TO DIVE'
+      },
+      {
+        id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 90, packQty: 6, stock: 0,
+        favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE'],
+        targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
+        rhythmHint: 'LET SINK, THEN HOP OFF BED'
+      }
+    ];
+
+    const lureGroup = new THREE.Group();
+    scene.add(lureGroup);
+
+    const lureMeshes = [];
+    const paint = (color, extra = {}) => createPS1Lambert({ color, emissive: color, emissiveIntensity: 0.25, ...extra });
+    const steel = paint(0xd8dee8);
+    function add(group, geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); group.add(m); return m; }
+    const wire = (g, pts, r, mat) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 16, r, 5), mat);
+    const hook = (g, y, z) => [0, 2.1, 4.2].forEach((a) => wire(g, [[0, y, z], [0, y - 0.1, z], [Math.sin(a) * 0.05, y - 0.15, z + Math.cos(a) * 0.05], [Math.sin(a) * 0.08, y - 0.09, z + Math.cos(a) * 0.08]], 0.007, steel));
+    const eyes = (g, x, y, z) => [-x, x].forEach((ex) => { add(g, new THREE.SphereGeometry(0.028, 8, 6), paint(0xffffff), ex, y, z); add(g, new THREE.SphereGeometry(0.016, 6, 5), paint(0x101010), ex * 1.25, y, z + 0.006); });
+    function body(g, profile, mat) { const m = add(g, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 12), mat); m.rotation.x = Math.PI / 2; return m; }
+    function newLure() { const g = new THREE.Group(); g.visible = lureMeshes.length === 0; lureGroup.add(g); lureMeshes.push(g); return g; }
+
+    const bob = newLure();
+    add(bob, new THREE.SphereGeometry(0.17, 14, 10), matBobber);
+    add(bob, new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), paint(0xffd21e), 0, 0.24);
+    add(bob, new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), steel, 0, -0.3);
+    wire(bob, [[0, -0.45, 0], [0.07, -0.52, 0.02], [-0.05, -0.58, 0], [0.06, -0.66, -0.02], [0, -0.72, 0]], 0.028, paint(0xe86a80));
+    hook(bob, -0.44, 0);
+
+    const pop = newLure();
+    body(pop, [[0.001, -0.24], [0.04, -0.2], [0.085, -0.05], [0.11, 0.14], [0.115, 0.2], [0.07, 0.17], [0.001, 0.15]], paint(0xffd21e));
+    add(pop, new THREE.TorusGeometry(0.095, 0.018, 6, 14), paint(0xe82a1a), 0, 0, 0.2);
+    eyes(pop, 0.08, 0.045, 0.11); hook(pop, -0.08, 0.02);
+    [-0.04, 0, 0.04].forEach((x) => wire(pop, [[0, 0, -0.23], [x, 0.02, -0.34], [x * 2, 0, -0.43]], 0.012, paint(0xe82a1a)));
+
+    const crank = newLure();
+    body(crank, [[0.001, -0.22], [0.04, -0.17], [0.1, -0.02], [0.12, 0.09], [0.08, 0.18], [0.001, 0.22]], paint(0x28c878)).scale.set(0.8, 1, 1.2);
+    const bill = add(crank, new THREE.CylinderGeometry(0.09, 0.09, 0.012, 12), paint(0xd9f7ff, { transparent: true, opacity: 0.7 }), 0, -0.09, 0.28);
+    bill.scale.z = 1.6; bill.rotation.x = 0.5;
+    [-0.09, -0.01, 0.07].forEach((z) => add(crank, new THREE.BoxGeometry(0.175, 0.09, 0.028), paint(0x123a22), 0, 0.05, z));
+    eyes(crank, 0.085, 0.03, 0.15); hook(crank, -0.11, 0.04); hook(crank, -0.06, -0.18);
+
+    const jig = newLure();
+    add(jig, new THREE.SphereGeometry(0.12, 12, 9), paint(0xff7a1a));
+    eyes(jig, 0.095, 0.03, 0.06);
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
+      wire(jig, [[cx * 0.05, -0.07, cz * 0.05], [cx * 0.13, -0.2, cz * 0.13], [cx * 0.11, -0.36 - (i % 3) * 0.04, cz * 0.11]], 0.011, paint(i % 2 ? 0x7a2fc0 : 0x1a1030));
+    }
+    wire(jig, [[0, -0.05, 0], [0, -0.3, 0], [0, -0.38, 0.09], [0, -0.25, 0.13]], 0.011, steel);
+    lureGroup.scale.setScalar(1.35);

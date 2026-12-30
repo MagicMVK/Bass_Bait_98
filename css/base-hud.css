@@ -1,0 +1,341 @@
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140f24;
+      font-family: 'VT323', monospace;
+      color: #fff6d6;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #140f24;
+    }
+
+    canvas#gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    /* Optional CRT Scanline Grille */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.24) 0px,
+          rgba(0, 0, 0, 0.24) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at center, transparent 58%, rgba(8, 5, 18, 0.5) 100%);
+      transition: opacity 0.2s ease;
+    }
+
+    .crt-overlay.hidden {
+      opacity: 0;
+    }
+
+    /* Left HUD Column: Guarantees .bait-bar NEVER overlaps .hud-top-left or SHOP button */
+    .hud-left-col {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 224px;
+      pointer-events: none;
+    }
+
+    .hud-top-left {
+      background: rgba(12, 18, 42, 0.88);
+      border: 2px solid #ffe059;
+      box-shadow: 4px 4px 0 #000;
+      padding: 8px 10px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .game-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      color: #ffe059;
+      text-shadow: 2px 2px 0 #b83214;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 2px 10px;
+      font-size: 17px;
+      line-height: 1.1;
+    }
+
+    .hud-lbl {
+      color: #82b4ff;
+    }
+
+    .hud-val {
+      color: #fff8dc;
+      text-align: right;
+    }
+
+    .hud-zone-badge {
+      margin-top: 6px;
+      padding: 3px 6px;
+      background: rgba(34, 88, 128, 0.75);
+      border: 1px solid #63f5ff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #63f5ff;
+      text-align: center;
+    }
+
+    .hud-quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .hud-hook-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #3c6fe0 0%, #1d3c8c 100%);
+      border: 2px solid #63f5ff;
+      box-shadow: 2px 2px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 6px 3px;
+      cursor: pointer;
+      pointer-events: auto;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .hud-shop-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #3ad46d 0%, #1c853f 100%);
+      border: 2px solid #ffe059;
+      box-shadow: 2px 2px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 6px 3px;
+      cursor: pointer;
+      pointer-events: auto;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .hud-hook-btn:active,
+    .hud-shop-btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    /* Bait Selector Bar (Flows cleanly below HUD in .hud-left-col) */
+    .bait-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      width: 100%;
+      pointer-events: auto;
+    }
+
+    .bait-btn {
+      background: rgba(14, 22, 50, 0.9);
+      border: 2px solid #5982d9;
+      box-shadow: 3px 3px 0 #000;
+      color: #d6e4ff;
+      font-family: 'VT323', monospace;
+      font-size: 16px;
+      text-align: left;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.08s ease, background 0.12s ease;
+      pointer-events: auto;
+    }
+
+    .bait-btn:hover {
+      background: rgba(28, 46, 98, 0.95);
+    }
+
+    .bait-btn.active {
+      background: #23478c;
+      border-color: #ffe059;
+      color: #ffe059;
+      transform: translateX(3px);
+    }
+
+    .bait-tag {
+      font-size: 13px;
+      color: #63f5ff;
+      white-space: nowrap;
+    }
+
+    .bait-tag.prem {
+      color: #5eff82;
+    }
+
+    /* Fish Interest Meter Dock (Shows during WAITING when a fish approaches) */
+    .interest-dock {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 21;
+      width: min(290px, 76vw);
+      background: rgba(12, 18, 42, 0.9);
+      border: 2px solid #63f5ff;
+      box-shadow: 4px 4px 0 #000;
+      padding: 6px 10px;
+      display: none;
+      pointer-events: none;
+    }
+
+    .interest-dock.active {
+      display: block;
+    }
+
+    .interest-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #ffe059;
+      margin-bottom: 4px;
+    }
+
+    .interest-track {
+      height: 11px;
+      background: #0d1326;
+      border: 1px solid #63f5ff;
+      overflow: hidden;
+    }
+
+    .interest-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3c8ce0 0%, #63f5ff 55%, #5eff82 100%);
+      transition: width 0.08s linear;
+    }
+
+    .interest-hint {
+      margin-top: 3px;
+      font-size: 14px;
+      color: #b7d2ff;
+      text-align: center;
+      line-height: 1;
+    }
+
+    /* Top-Right Collapsible PS1 Graphics & Camera Drawer */
+    .ps1-drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 22;
+      width: 236px;
+      background: rgba(12, 18, 42, 0.9);
+      border: 2px solid #6792ff;
+      box-shadow: 4px 4px 0 #000;
+    }
+
+    .drawer-header {
+      width: 100%;
+      background: #1d3166;
+      border: none;
+      border-bottom: 2px solid #6792ff;
+      color: #ffe059;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ps1-drawer.collapsed .drawer-body {
+      display: none;
+    }
+
+    .ps1-drawer.collapsed .drawer-header {
+      border-bottom: none;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 17px;
+      color: #dce8ff;
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      accent-color: #ffe059;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .drawer-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .drawer-btns button {
+      background: #233875;
+      border: 2px solid #82a8ff;
+      color: #fff;
+      font-family: 'VT323', monospace;
+      font-size: 15px;
+      padding: 4px 4px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .drawer-btns button:active {
+      transform: translate(1px, 1px);
+    }
+
+    .drawer-btns button.active-sound {
+      border-color: #5eff82;
+      color: #5eff82;
+    }
+

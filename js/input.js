@@ -1,0 +1,213 @@
+    // =========================================================================
+    // 7. INPUT HANDLING (KEYBOARD, MOUSE & MULTI-TOUCH POINTER-ID TRACKING)
+    // =========================================================================
+    const keys = { left: false, right: false };
+
+    function handleActionDown() {
+      if (game.shopOpen) return;
+      AudioEngine.unlock();
+      if (game.phase === 'AIM') {
+        startCastCharge();
+      } else if (game.phase === 'WAITING') {
+        game.isHoldingAction = true;
+        twitchLure();
+      } else if (game.phase === 'BITE') {
+        game.isHoldingAction = true;
+        setHookAndStartFight();
+      } else if (game.phase === 'FIGHT') {
+        game.isHoldingAction = true;
+      } else if (game.phase === 'CATCH') {
+        resetToAim();
+      }
+    }
+
+    function handleActionUp() {
+      game.isHoldingAction = false;
+      if (game.phase === 'CHARGING') {
+        releaseCast();
+      }
+    }
+
+    function bailOut() {
+      if (!['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase)) return;
+      game.isHoldingAction = false;
+      game.streak = 0;
+      AudioEngine.snap();
+      showCallout('BAILED OUT', 'LINE REELED IN', 900);
+      resetToAim();
+    }
+
+    function liftRod() {
+      if (game.phase !== 'FIGHT' || game.liftT > -0.35) return;
+      game.liftT = 0.4;
+      if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED') {
+        const pullResist = (game.activeSpecies.rare || game.monster) ? Math.max(0.35, 1 - game.fishStamina / 165) : 1;
+        game.fishDistance = Math.max(0, game.fishDistance - 0.9 * getCurrentRod().reelMult * pullResist);
+        game.fishStamina = Math.max(0, game.fishStamina - (4 * getCurrentRod().staminaMult / (game.power * game.power)) / (game.staminaScale || 1));
+        game.tension += 14;
+      } else {
+        game.tension += 30;
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'KeyS' && !e.repeat) {
+        toggleShop();
+        return;
+      }
+      if (e.code === 'Escape' && game.shopOpen) {
+        toggleShop(false);
+        return;
+      }
+      if (game.shopOpen) return;
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        handleActionDown();
+      }
+      if (e.code === 'KeyB' && !e.repeat && (game.phase === 'AIM' || game.phase === 'WAITING')) {
+        selectBait((game.selectedBait + 1) % BAIT_TYPES.length);
+      }
+      if (e.code === 'KeyH' && !e.repeat && (game.phase === 'AIM' || game.phase === 'WAITING')) {
+        cycleHookSize();
+      }
+      if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code) && (game.phase === 'AIM' || game.phase === 'WAITING')) {
+        selectBait(Number(e.code.replace('Digit', '')) - 1);
+      }
+      if (!e.repeat && e.code === 'KeyX') bailOut();
+      if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) liftRod();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleActionUp();
+      }
+    });
+
+    document.getElementById('btn-bail').addEventListener('click', bailOut);
+    document.getElementById('btn-lift').addEventListener('click', liftRod);
+    elBtnHook.addEventListener('click', () => {
+      if (game.phase === 'AIM' || game.phase === 'WAITING') cycleHookSize();
+    });
+
+    function bindHoldButton(el, onDown, onUp) {
+      let activePointerId = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (activePointerId !== null) return;
+        e.preventDefault();
+        activePointerId = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        onDown();
+      });
+      const release = (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        activePointerId = null;
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        onUp();
+      };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
+    }
+
+    bindHoldButton(document.getElementById('btn-aim-left'), () => { keys.left = true; }, () => { keys.left = false; });
+    bindHoldButton(document.getElementById('btn-aim-right'), () => { keys.right = true; }, () => { keys.right = false; });
+    bindHoldButton(elBtnAction, handleActionDown, handleActionUp);
+
+    let canvasPointerId = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (canvasPointerId !== null) return;
+      if (e.button === 0 || e.pointerType === 'touch') {
+        canvasPointerId = e.pointerId;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        handleActionDown();
+      }
+    });
+    const releaseCanvasPointer = (e) => {
+      if (canvasPointerId === null || e.pointerId !== canvasPointerId) return;
+      canvasPointerId = null;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      handleActionUp();
+    };
+    canvas.addEventListener('pointerup', releaseCanvasPointer);
+    canvas.addEventListener('pointercancel', releaseCanvasPointer);
+    canvas.addEventListener('lostpointercapture', releaseCanvasPointer);
+
+    document.getElementById('btn-continue').addEventListener('click', resetToAim);
+    document.getElementById('btn-open-shop').addEventListener('click', () => toggleShop(true));
+    document.getElementById('btn-close-shop').addEventListener('click', () => toggleShop(false));
+    document.querySelectorAll('.bait-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (game.phase === 'AIM' || game.phase === 'WAITING') {
+          selectBait(Number(btn.dataset.bait));
+        }
+      });
+    });
+
+    const drawer = document.getElementById('ps1-drawer');
+    const drawerArrow = document.getElementById('drawer-arrow');
+    if (window.innerWidth <= 640) {
+      drawer.classList.add('collapsed');
+      drawerArrow.textContent = '[+]';
+    }
+    document.getElementById('btn-drawer-toggle').addEventListener('click', () => {
+      drawer.classList.toggle('collapsed');
+      drawerArrow.textContent = drawer.classList.contains('collapsed') ? '[+]' : '[-]';
+    });
+
+    document.getElementById('chk-lowres').addEventListener('change', (e) => {
+      ps1State.lowres = e.target.checked;
+      resizeRenderer();
+    });
+
+    document.getElementById('chk-jitter').addEventListener('change', (e) => {
+      ps1State.jitter = e.target.checked;
+      gteUniforms.uJitterEnabled.value = ps1State.jitter ? 1.0 : 0.0;
+    });
+
+    document.getElementById('chk-crt').addEventListener('change', (e) => {
+      ps1State.scanlines = e.target.checked;
+      document.getElementById('crt-overlay').classList.toggle('hidden', !ps1State.scanlines);
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', (e) => {
+      ps1State.camMode = ps1State.camMode === 'THIRD' ? 'FIRST' : 'THIRD';
+      e.target.textContent = ps1State.camMode === 'THIRD' ? '3RD-PERSON' : '1ST-PERSON';
+      AudioEngine.reelClick();
+    });
+
+    document.getElementById('btn-fight-cam').addEventListener('click', (e) => {
+      const modes = ['AUTO', 'UNDERWATER', 'SURFACE'];
+      const next = modes[(modes.indexOf(ps1State.fightCamPref) + 1) % modes.length];
+      ps1State.fightCamPref = next;
+      e.target.textContent = `FIGHT: ${next}`;
+      if (next === 'UNDERWATER') game.fightCamSubmerged = true;
+      if (next === 'SURFACE') game.fightCamSubmerged = false;
+      AudioEngine.reelClick();
+    });
+
+    document.getElementById('btn-lure-cam').addEventListener('click', (e) => {
+      const modes = ['AUTO', 'UNDERWATER', 'DOCK'];
+      const next = modes[(modes.indexOf(ps1State.lureCamPref) + 1) % modes.length];
+      ps1State.lureCamPref = next;
+      e.target.textContent = `LURE CAM: ${next}`;
+      AudioEngine.reelClick();
+    });
+
+    document.getElementById('btn-sfx').addEventListener('click', (e) => {
+      const next = !AudioEngine.isEnabled();
+      AudioEngine.setEnabled(next);
+      e.target.textContent = next ? 'SFX: ON' : 'SFX: OFF';
+      e.target.classList.toggle('active-sound', next);
+    });
+
+    document.getElementById('btn-bgm').addEventListener('click', (e) => {
+      const next = !AudioEngine.isBgmEnabled();
+      AudioEngine.setBgmEnabled(next);
+      e.target.textContent = next ? 'BGM: ON (CHILL)' : 'BGM: OFF';
+      e.target.classList.toggle('active-sound', next);
+    });

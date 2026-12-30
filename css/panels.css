@@ -1,0 +1,284 @@
+    /* Right-Side Lure Depth & Bottom Contour Gauge */
+    .depth-gauge {
+      position: fixed;
+      right: 14px;
+      top: 56%;
+      transform: translateY(-50%);
+      z-index: 16;
+      width: 54px;
+      height: 185px;
+      background: rgba(10, 18, 42, 0.88);
+      border: 2px solid #6792ff;
+      box-shadow: 3px 3px 0 #000;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .depth-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #63f5ff;
+      margin-bottom: 4px;
+    }
+
+    .depth-well {
+      position: relative;
+      width: 28px;
+      flex: 1;
+      background: linear-gradient(180deg, #35a8d4 0%, #175c82 55%, #0c2640 100%);
+      border: 1px solid #8ceeff;
+      overflow: hidden;
+    }
+
+    .depth-bed-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 22%;
+      background: repeating-linear-gradient(
+        45deg,
+        #7a6343,
+        #7a6343 4px,
+        #59462d 4px,
+        #59462d 8px
+      );
+      border-top: 2px solid #d9b982;
+    }
+
+    .depth-lure-dot {
+      position: absolute;
+      left: 50%;
+      top: 4%;
+      width: 12px;
+      height: 8px;
+      background: #ffe03b;
+      border: 1px solid #000;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 4px #ffe03b;
+    }
+
+    .depth-readout {
+      font-size: 14px;
+      color: #ffe059;
+      margin-top: 3px;
+      text-align: center;
+      line-height: 1;
+    }
+
+    /* Directional Rod Counter-Pull Indicator */
+    .rod-dir-prompt {
+      position: fixed;
+      top: 34%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 21;
+      pointer-events: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 2.2vw, 18px);
+      color: #63f5ff;
+      background: rgba(8, 14, 34, 0.88);
+      border: 2px solid #63f5ff;
+      padding: 7px 14px;
+      box-shadow: 4px 4px 0 #000;
+      display: none;
+      white-space: nowrap;
+      animation: arcadePulse 0.3s infinite alternate;
+    }
+
+    .rod-dir-prompt.active {
+      display: block;
+    }
+
+    .fight-move-badge {
+      position: fixed;
+      top: 28%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 21;
+      pointer-events: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 1.7vw, 13px);
+      color: #ffe84d;
+      background: rgba(140, 26, 18, 0.9);
+      border: 2px solid #ffe84d;
+      padding: 5px 12px;
+      box-shadow: 3px 3px 0 #000;
+      display: none;
+      white-space: nowrap;
+    }
+
+    .fight-move-badge.active {
+      display: block;
+    }
+
+    /* Tackle Shop Modal */
+    .shop-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 35;
+      width: min(460px, 92vw);
+      max-height: 92vh;
+      overflow: auto;
+      background: rgba(12, 20, 48, 0.97);
+      border: 3px solid #ffe059;
+      box-shadow: 8px 8px 0 #000;
+      padding: 16px;
+      display: none;
+    }
+
+    .shop-modal.show {
+      display: block;
+    }
+
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #5982d9;
+      padding-bottom: 8px;
+    }
+
+    .shop-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 13px;
+      color: #ffe059;
+      text-shadow: 2px 2px 0 #b82914;
+    }
+
+    .shop-cash {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      color: #5eff82;
+    }
+
+    .shop-sec-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: #63f5ff;
+      margin: 8px 0 4px 0;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #3c5ca8;
+    }
+
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .rod-card {
+      background: rgba(20, 34, 76, 0.9);
+      border: 2px solid #5982d9;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rod-card.equipped {
+      border-color: #5eff82;
+      background: rgba(22, 64, 58, 0.85);
+    }
+
+    .rod-info-name {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: #ffe059;
+      margin-bottom: 4px;
+    }
+
+    .rod-info-stats {
+      font-size: 16px;
+      color: #b7d2ff;
+      line-height: 1.1;
+    }
+
+    .rod-buy-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 8px 10px;
+      border: 2px solid #fff;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      color: #fff;
+      min-width: 96px;
+      background: linear-gradient(180deg, #ff8b2b 0%, #c93814 100%);
+    }
+
+    .rod-buy-btn.owned {
+      background: linear-gradient(180deg, #3c6fe0 0%, #1d3c8c 100%);
+    }
+
+    .rod-buy-btn.equipped {
+      background: linear-gradient(180deg, #3ad46d 0%, #1c853f 100%);
+      border-color: #ffe059;
+    }
+
+    .rod-buy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .shop-close-btn {
+      width: 100%;
+      background: #233875;
+      border: 2px solid #82a8ff;
+      box-shadow: 3px 3px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      padding: 9px;
+      cursor: pointer;
+    }
+
+    /* Center Arcade Callout Banner */
+    .center-callout {
+      position: fixed;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .center-callout.show {
+      opacity: 1;
+    }
+
+    .callout-main {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(20px, 4.5vw, 38px);
+      color: #ffe84d;
+      text-shadow: 4px 4px 0 #b82914, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+      animation: arcadePulse 0.25s infinite alternate;
+    }
+
+    .callout-sub {
+      margin-top: 8px;
+      display: inline-block;
+      background: rgba(10, 14, 32, 0.88);
+      border: 2px solid #fff;
+      padding: 4px 12px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.5vw, 11px);
+      color: #63f5ff;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    @keyframes arcadePulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+

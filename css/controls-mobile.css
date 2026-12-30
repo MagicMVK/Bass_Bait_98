@@ -1,0 +1,366 @@
+    /* Cast Power & Line Tension Meter */
+    .meter-dock {
+      position: fixed;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(390px, 88vw);
+      background: rgba(12, 18, 42, 0.92);
+      border: 2px solid #ffe059;
+      box-shadow: 4px 4px 0 #000;
+      padding: 8px 12px;
+      display: none;
+    }
+
+    .meter-dock.active {
+      display: block;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      color: #ffe059;
+      margin-bottom: 5px;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 18px;
+      background: #0d1326;
+      border: 2px solid #82a8ff;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3ce875 0%, #ffe63b 62%, #ff3b30 100%);
+      transition: width 0.04s linear;
+    }
+
+    .meter-danger-zone {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 20%;
+      border-left: 2px dashed #fff;
+      background: rgba(255, 59, 48, 0.25);
+    }
+
+    .stamina-row {
+      margin-top: 6px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      color: #5eff82;
+    }
+
+    .stamina-track {
+      flex: 1;
+      height: 9px;
+      background: #142419;
+      border: 1px solid #5eff82;
+      overflow: hidden;
+    }
+
+    .stamina-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff5938 0%, #ffe63b 50%, #3ce875 100%);
+      transition: width 0.08s linear;
+    }
+
+    .fish-dist-bar {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      color: #9bc8ff;
+    }
+
+    .dist-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      background: #1a2d54;
+      border: 1px solid #63f5ff;
+    }
+
+    .dist-icon {
+      position: absolute;
+      top: -4px;
+      width: 14px;
+      height: 16px;
+      background: #ff9d3b;
+      border: 1px solid #000;
+      transform: translateX(-50%);
+    }
+
+    /* Bottom Arcade Action Controls */
+    .controls-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: min(560px, 96vw);
+      justify-content: center;
+      padding: 0 4px calc(12px + env(safe-area-inset-bottom, 0px)) 4px;
+    }
+
+    .arcade-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.8vw, 12px);
+      padding: 13px 12px;
+      border: 3px solid #fff;
+      box-shadow: 4px 4px 0 #000;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+      transition: transform 0.06s ease;
+      touch-action: none;
+    }
+
+    .arcade-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .btn-aim {
+      background: linear-gradient(180deg, #3c6fe0 0%, #1d3c8c 100%);
+      min-width: 88px;
+    }
+
+    .btn-main {
+      flex: 1;
+      max-width: 240px;
+      background: linear-gradient(180deg, #ff7b29 0%, #c92a14 100%);
+      border-color: #ffe84d;
+      color: #fffbe0;
+    }
+
+    /* Catch Summary Modal Card */
+    .catch-card {
+      position: fixed;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(390px, 92vw);
+      max-height: 54vh;
+      overflow: auto;
+      background: rgba(14, 22, 54, 0.96);
+      border: 3px solid #ffe059;
+      box-shadow: 8px 8px 0 #000;
+      padding: 10px;
+      text-align: center;
+      display: none;
+    }
+
+    .catch-card.show {
+      display: block;
+    }
+
+    .catch-banner {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 16px;
+      color: #ffe84d;
+      text-shadow: 3px 3px 0 #b82914;
+      margin-bottom: 8px;
+    }
+
+    .catch-species {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 13px;
+      color: #63f5ff;
+      margin-bottom: 8px;
+    }
+
+    .catch-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(7, 11, 28, 0.78);
+      border: 2px solid #5982d9;
+      padding: 6px;
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+
+    .catch-stat-lbl {
+      color: #8ab4ff;
+      font-size: 14px;
+      display: block;
+    }
+
+    .catch-stat-val {
+      color: #fff6d6;
+    }
+
+    .btn-continue {
+      width: 100%;
+      background: linear-gradient(180deg, #3ad46d 0%, #1c853f 100%);
+      border: 2px solid #fff;
+      box-shadow: 3px 3px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      padding: 11px;
+      cursor: pointer;
+    }
+
+    /* Controls Hint Strip */
+    .hint-strip {
+      position: fixed;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      z-index: 15;
+      background: rgba(10, 16, 36, 0.78);
+      border: 1px solid #5982d9;
+      padding: 4px 8px;
+      font-size: 15px;
+      color: #b7d2ff;
+      pointer-events: none;
+    }
+
+    /* Portrait & Narrow Phone Layout */
+    @media (max-width: 640px) {
+      .ps1-drawer {
+        width: 184px;
+        top: 8px;
+        right: 8px;
+      }
+      .hud-left-col {
+        top: 8px;
+        left: 8px;
+        width: 176px;
+        gap: 4px;
+      }
+      .hud-top-left {
+        padding: 6px 8px;
+      }
+      .game-title {
+        font-size: 9px;
+        margin-bottom: 4px;
+      }
+      .hud-grid {
+        font-size: 15px;
+        gap: 1px 6px;
+      }
+      .hud-zone-badge {
+        font-size: 7px;
+        margin-top: 4px;
+      }
+      .hud-quick-row {
+        margin-top: 4px;
+        gap: 3px;
+      }
+      .hud-hook-btn,
+      .hud-shop-btn {
+        font-size: 6px;
+        padding: 5px 2px;
+      }
+      .bait-bar {
+        gap: 3px;
+      }
+      .bait-btn {
+        font-size: 14px;
+        padding: 3px 6px;
+      }
+      .bait-tag {
+        font-size: 11px;
+      }
+      .interest-dock {
+        top: 46px;
+        width: min(210px, 56vw);
+        padding: 4px 6px;
+      }
+      .depth-gauge {
+        right: 6px;
+        height: 140px;
+        width: 42px;
+      }
+      .depth-well {
+        width: 22px;
+      }
+      .hint-strip {
+        display: none;
+      }
+      .arcade-btn {
+        padding: 11px 8px;
+      }
+      .btn-aim {
+        min-width: 72px;
+      }
+    }
+
+    /* Short Landscape Screens (Phones in Landscape) */
+    @media (max-height: 540px) {
+      .hud-left-col {
+        top: 6px;
+        left: 6px;
+        width: 198px;
+        gap: 4px;
+      }
+      .hud-top-left {
+        padding: 4px 8px;
+      }
+      .game-title {
+        font-size: 8px;
+        margin-bottom: 3px;
+      }
+      .hud-grid {
+        font-size: 14px;
+        gap: 0px 8px;
+      }
+      .hud-zone-badge {
+        margin-top: 3px;
+        padding: 2px 4px;
+        font-size: 7px;
+      }
+      .hud-quick-row {
+        margin-top: 3px;
+        gap: 3px;
+      }
+      .hud-hook-btn,
+      .hud-shop-btn {
+        padding: 4px 2px;
+        font-size: 6px;
+      }
+      .bait-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+      }
+      .bait-btn {
+        font-size: 13px;
+        padding: 2px 5px;
+      }
+      .bait-tag {
+        display: none;
+      }
+      .depth-gauge {
+        height: 120px;
+        width: 42px;
+        top: 52%;
+      }
+      .meter-dock {
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        padding: 5px 10px;
+      }
+      .arcade-btn {
+        padding: 9px 10px;
+      }
+      .hint-strip {
+        display: none;
+      }
+    }

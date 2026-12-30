@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BASS BAIT '98 — PS1 3D Arcade Fishing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="css/base-hud.css" />
+  <link rel="stylesheet" href="css/panels.css" />
+  <link rel="stylesheet" href="css/controls-mobile.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="gl-canvas"></canvas>
+    <div class="crt-overlay" id="crt-overlay"></div>
+  </div>
+
+  <!-- Left HUD Column: Score/Hook/Shop + Bait Selector (Zero Overlap) -->
+  <div class="hud-left-col">
+    <section class="hud-top-left">
+      <div class="game-title">BASS BAIT '98</div>
+      <div class="hud-grid">
+        <span class="hud-lbl">CASH:</span><span class="hud-val" id="hud-cash" style="color:#5eff82;">$50</span>
+        <span class="hud-lbl">ROD:</span><span class="hud-val" id="hud-rod">BAMBOO</span>
+        <span class="hud-lbl">HOOK:</span><span class="hud-val" id="hud-hook" style="color:#63f5ff;">S (SMALL)</span>
+        <span class="hud-lbl">CATCH:</span><span class="hud-val" id="hud-count">0</span>
+        <span class="hud-lbl">LINE:</span><span class="hud-val" id="hud-dist">0.0 ft</span>
+        <span class="hud-lbl">STATE:</span><span class="hud-val" id="hud-state">AIMING</span>
+      </div>
+      <div class="hud-zone-badge" id="hud-zone">SUNKEN TIMBER</div>
+      <div class="hud-quick-row">
+        <button class="hud-hook-btn" id="btn-cycle-hook">HOOK: S [H]</button>
+        <button class="hud-shop-btn" id="btn-open-shop">SHOP [S]</button>
+      </div>
+    </section>
+
+    <!-- 4 Selectable Baits (Free Fallbacks + Consumable Premium Packs) -->
+    <nav class="bait-bar" id="bait-bar" aria-label="Bait Selector">
+      <button class="bait-btn active" data-bait="0"><span id="bait-lbl-0">1. BREAD BALL</span><span class="bait-tag" id="bait-cnt-0">&infin;</span></button>
+      <button class="bait-btn" data-bait="1"><span id="bait-lbl-1">2. CORK PLUG</span><span class="bait-tag" id="bait-cnt-1">&infin;</span></button>
+      <button class="bait-btn" data-bait="2"><span id="bait-lbl-2">3. TIN SPOON</span><span class="bait-tag" id="bait-cnt-2">&infin;</span></button>
+      <button class="bait-btn" data-bait="3"><span id="bait-lbl-3">4. RUSTY JIG</span><span class="bait-tag" id="bait-cnt-3">&infin;</span></button>
+    </nav>
+  </div>
+
+  <!-- Fish Interest Meter (Visible when a fish investigates your lure) -->
+  <div class="interest-dock" id="interest-dock">
+    <div class="interest-head">
+      <span id="interest-label">FISH INTEREST</span>
+      <span id="interest-pct">0%</span>
+    </div>
+    <div class="interest-track">
+      <div class="interest-fill" id="interest-fill"></div>
+    </div>
+    <div class="interest-hint" id="interest-hint">WORK LURE GENTLY</div>
+  </div>
+
+  <!-- Top-Right Collapsible PS1 Graphics & Camera Drawer -->
+  <aside class="ps1-drawer" id="ps1-drawer">
+    <button class="drawer-header" id="btn-drawer-toggle">
+      <span>PS1 GFX / CAM</span>
+      <span id="drawer-arrow">[-]</span>
+    </button>
+    <div class="drawer-body">
+      <label class="toggle-row">
+        <span>360p Pixel Buffer</span>
+        <input type="checkbox" id="chk-lowres" checked />
+      </label>
+      <label class="toggle-row">
+        <span>GTE Vertex Jitter</span>
+        <input type="checkbox" id="chk-jitter" checked />
+      </label>
+      <label class="toggle-row">
+        <span>CRT Scanlines</span>
+        <input type="checkbox" id="chk-crt" checked />
+      </label>
+      <div class="drawer-btns">
+        <button id="btn-cam">3RD-PERSON</button>
+        <button id="btn-fight-cam">FIGHT: AUTO</button>
+      </div>
+      <div class="drawer-btns">
+        <button id="btn-lure-cam">LURE CAM: AUTO</button>
+        <button id="btn-sfx" class="active-sound">SFX: ON</button>
+      </div>
+      <div class="drawer-btns" style="grid-template-columns: 1fr;">
+        <button id="btn-bgm" class="active-sound">BGM: ON (CHILL)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right-Side Lure Depth & Bottom Profile Gauge -->
+  <div class="depth-gauge" id="depth-gauge">
+    <div class="depth-title">DEPTH</div>
+    <div class="depth-well">
+      <div class="depth-bed-fill" id="depth-bed-fill"></div>
+      <div class="depth-lure-dot" id="depth-lure-dot"></div>
+    </div>
+    <div class="depth-readout" id="depth-readout">0ft</div>
+  </div>
+
+  <!-- Directional Rod Counter-Pull Indicator -->
+  <div class="fight-move-badge" id="fight-move-badge">POWER RUN!</div>
+  <div class="rod-dir-prompt" id="rod-dir-prompt">&lt;&lt; PULL LEFT!</div>
+
+  <!-- Center Arcade Callout Banner -->
+  <div class="center-callout" id="callout">
+    <div class="callout-main" id="callout-main">HIT!!</div>
+    <div class="callout-sub" id="callout-sub">HOLD SPACE / CLICK TO REEL!</div>
+  </div>
+
+  <!-- Cast Power & Line Tension Meter -->
+  <div class="meter-dock" id="meter-dock">
+    <div class="meter-header">
+      <span id="meter-label">CAST POWER</span>
+      <span id="meter-pct">0%</span>
+    </div>
+    <div class="meter-track">
+      <div class="meter-fill" id="meter-fill"></div>
+      <div class="meter-danger-zone" id="danger-zone" style="display:none;"></div>
+    </div>
+    <div class="stamina-row" id="stamina-row">
+      <span>FISH HP</span>
+      <div class="stamina-track">
+        <div class="stamina-fill" id="stamina-fill"></div>
+      </div>
+    </div>
+    <div class="fish-dist-bar" id="fight-dist-row" style="display:none;">
+      <span>PIER</span>
+      <div class="dist-track">
+        <div class="dist-icon" id="fish-progress-icon" style="left: 80%;"></div>
+      </div>
+      <span id="fight-rem-m">45ft</span>
+    </div>
+  </div>
+
+  <!-- Controls Hint -->
+  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Counter-Pull &bull; [SPACE] Cast / Work Lure / Reel &bull; [W] Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [S] Shop</div>
+
+  <!-- Bottom Arcade Controls -->
+  <div class="controls-bar" id="controls-bar">
+    <button class="arcade-btn btn-aim" id="btn-aim-left">&lt; AIM</button>
+    <button class="arcade-btn btn-main" id="btn-action">CAST / REEL</button>
+    <button class="arcade-btn btn-aim" id="btn-aim-right">AIM &gt;</button>
+    <button class="arcade-btn btn-aim" id="btn-lift" style="display:none">LIFT [W]</button>
+    <button class="arcade-btn btn-main" id="btn-bail" style="display:none;flex:0 0 auto">BAIL [X]</button>
+  </div>
+
+  <!-- Catch Summary Modal -->
+  <div class="catch-card" id="catch-card">
+    <div class="catch-banner">FISH LANDED!!</div>
+    <div class="catch-species" id="catch-species">LARGEMOUTH BASS</div>
+    <div class="catch-stats">
+      <div><span class="catch-stat-lbl">WEIGHT</span><span class="catch-stat-val" id="catch-weight">4lb 12oz</span></div>
+      <div><span class="catch-stat-lbl">LENGTH</span><span class="catch-stat-val" id="catch-length">19.4 in</span></div>
+      <div><span class="catch-stat-lbl">ZONE</span><span class="catch-stat-val" id="catch-zone">TIMBER</span></div>
+      <div><span class="catch-stat-lbl">TACKLE</span><span class="catch-stat-val" id="catch-tackle">BREAD / S</span></div>
+      <div><span class="catch-stat-lbl">STREAK</span><span class="catch-stat-val" id="catch-streak" style="color:#ffe059;">x1</span></div>
+      <div><span class="catch-stat-lbl">REWARD</span><span class="catch-stat-val" id="catch-points" style="color:#5eff82;">+$85</span></div>
+    </div>
+    <button class="btn-continue" id="btn-continue">CAST AGAIN [SPACE]</button>
+  </div>
+
+  <!-- Tackle Shop Modal -->
+  <div class="shop-modal" id="shop-modal">
+    <div class="shop-header">
+      <div class="shop-title">TACKLE SHOP</div>
+      <div class="shop-cash" id="shop-cash">$50</div>
+    </div>
+    <div class="shop-list" id="shop-list"></div>
+    <button class="shop-close-btn" id="btn-close-shop">BACK TO LAKE [S / ESC]</button>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/materials.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/terrain.js"></script>
+  <script src="js/scenery.js"></script>
+  <script src="js/angler.js"></script>
+  <script src="js/tackle.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/fish.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/loop-world.js"></script>
+  <script src="js/loop-phases.js"></script>
+  <script src="js/loop-fight.js"></script>
+  <script src="js/loop-fish.js"></script>
+  <script src="js/loop-camera.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
