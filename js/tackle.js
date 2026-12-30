@@ -9,15 +9,24 @@
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Skips heavy beasts (>4kg safe for Bamboo); fast panfish bites' },
-      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 85,  owned: false, holdBonus: 1.15, desc: 'Mid & heavy fish, skips Abyss giants; penalties on >15kg' },
-      { id: 2, code: 'L', name: 'L (LARGE)',  price: 380, owned: false, holdBonus: 1.40, desc: 'Skips panfish; unlocks Sturgeon, Old Moss & heaviest trophies' }
+      { id: 0, code: 'S', name: 'S (SMALL)',  price: 0,   owned: true,  holdBonus: 0.90, desc: 'Panfish & small/med S/M fish; blocks heavy M/L & L species' },
+      { id: 1, code: 'M', name: 'M (MEDIUM)', price: 85,  owned: false, holdBonus: 1.15, desc: 'Med/big S/M fish & small/med M/L fish; skips panfish & Abyss' },
+      { id: 2, code: 'L', name: 'L (LARGE)',  price: 380, owned: false, holdBonus: 1.40, desc: 'Big M/L trophies + Sturgeon & Old Moss; skips small fish' }
+    ];
+
+    const LINE_TYPES = [
+      { id: 0, name: 'MONO 0.16mm',        short: '0.16mm', maxKg: 4.5,   mm: 0.16, spoolM: 100, stockM: 100, price: 20,  avoidBelowKg: 0,    desc: 'Max 4.5kg | 100m | Invisible to all fish' },
+      { id: 1, name: 'FLUORO 0.24mm',      short: '0.24mm', maxKg: 12.0,  mm: 0.24, spoolM: 120, stockM: 0,   price: 45,  avoidBelowKg: 0.35, desc: 'Max 12kg | 120m | Low vis, skips tiny <350g' },
+      { id: 2, name: 'MONO 0.32mm',        short: '0.32mm', maxKg: 25.0,  mm: 0.32, spoolM: 140, stockM: 0,   price: 90,  avoidBelowKg: 1.2,  desc: 'Max 25kg | 140m | Thick — panfish wary' },
+      { id: 3, name: 'BRAID 0.42mm',       short: '0.42mm', maxKg: 48.0,  mm: 0.42, spoolM: 160, stockM: 0,   price: 180, avoidBelowKg: 3.5,  desc: 'Max 48kg | 160m | Heavy — skips panfish' },
+      { id: 4, name: 'HEAVY BRAID 0.55mm', short: '0.55mm', maxKg: 90.0,  mm: 0.55, spoolM: 180, stockM: 0,   price: 360, avoidBelowKg: 10.0, desc: 'Max 90kg | 180m | Very thick — targets big fish' },
+      { id: 5, name: 'ABYSS WIRE 0.75mm',  short: '0.75mm', maxKg: 160.0, mm: 0.75, spoolM: 220, stockM: 0,   price: 720, avoidBelowKg: 25.0, desc: 'Max 160kg | 220m | Heavy cable — giants only' }
     ];
 
     const GEAR = [
       { name: 'FISH FINDER',  price: 320,  owned: false, desc: 'Marks rare fish spots on the water' },
       { name: 'LUCKY CHARM',  price: 750,  owned: false, desc: '+25% prize money on every catch' },
-      { name: 'BRAIDED LINE', price: 1100, owned: false, desc: 'Survives peak strain twice as long' }
+      { name: 'SHOCK LEADER', price: 1100, owned: false, desc: 'Survives peak strain twice as long' }
     ];
 
     const RETRIEVE_SPEEDS = [

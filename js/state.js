@@ -7,6 +7,7 @@
       selectedBait: 0,
       equippedRod: 0,
       equippedHook: 0,
+      equippedLine: 0,
       cash: 50,
       streak: 0,
       shopOpen: false,
@@ -41,6 +42,7 @@
       staminaScale: 1.0,
       lightHookPenalty: false,
       rodOverload: 0,
+      lineOverload: 0,
       fishPos: new THREE.Vector3(0, -1.5, -14),
       fishHeading: Math.PI,
       fishDistance: 15,
@@ -90,6 +92,7 @@
     const elHudCash = document.getElementById('hud-cash');
     const elHudRod = document.getElementById('hud-rod');
     const elHudHook = document.getElementById('hud-hook');
+    const elHudSpool = document.getElementById('hud-spool');
     const elHudCount = document.getElementById('hud-count');
     const elHudDist = document.getElementById('hud-dist');
     const elHudState = document.getElementById('hud-state');
@@ -129,6 +132,7 @@
 
     function getCurrentRod() { return ROD_TYPES[game.equippedRod]; }
     function getCurrentHook() { return HOOK_TYPES[game.equippedHook]; }
+    function getCurrentLine() { return LINE_TYPES[game.equippedLine] || LINE_TYPES[0]; }
     function getCurrentBait() { return BAIT_TYPES[game.selectedBait]; }
     function getActiveBaitLabel(bait) { return bait.stock > 0 ? bait.premName : bait.freeName; }
     function getRetrieveSpeed() { return RETRIEVE_SPEEDS[game.retrieveSpeed] || RETRIEVE_SPEEDS[1]; }
@@ -147,6 +151,48 @@
         btnLeft.textContent = `SPD: ${spd.label}`;
         btnLeft.classList.add(spd.cls);
       }
+    }
+
+    function updateLineUI() {
+      const ln = getCurrentLine();
+      if (!elHudSpool || !ln) return;
+      elHudSpool.textContent = `${ln.short} ${Math.floor(ln.stockM)}m`;
+      elHudSpool.style.color = ln.stockM < 25 ? '#ff6b57' : '#ffe059';
+    }
+
+    function cycleLineType() {
+      const usable = LINE_TYPES.filter((l) => l.stockM >= 12);
+      if (usable.length <= 1) {
+        showCallout('ONLY 1 LINE SPOOLED', 'BUY LINES IN SHOP [S]', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
+      const curIdx = usable.findIndex((l) => l.id === game.equippedLine);
+      const next = usable[(curIdx + 1) % usable.length];
+      game.equippedLine = next.id;
+      updateLineUI();
+      if (typeof saveGame === 'function') saveGame();
+      AudioEngine.reelClick();
+      showCallout(`LINE: ${next.name}`, `MAX ${next.maxKg}kg • ${Math.floor(next.stockM)}m LEFT`, 1150);
+    }
+
+    function ensureUsableLine() {
+      const cur = getCurrentLine();
+      if (cur && cur.stockM >= 12) return true;
+      const alt = LINE_TYPES.find((l) => l.stockM >= 12);
+      if (alt) {
+        game.equippedLine = alt.id;
+        updateLineUI();
+        return true;
+      }
+      if (game.cash < LINE_TYPES[0].price) {
+        LINE_TYPES[0].stockM = 60;
+        game.equippedLine = 0;
+        updateLineUI();
+        showCallout('EMERGENCY RESPOOL!', '60m OF 0.16mm MONO ADDED', 1800);
+        return true;
+      }
+      return false;
     }
 
     function updateBaitBarUI() {
@@ -201,5 +247,6 @@
       elHudRod.textContent = rod.short;
       elHudCash.textContent = `$${game.cash}`;
       updateHookUI();
+      updateLineUI();
       updateBaitBarUI();
     }

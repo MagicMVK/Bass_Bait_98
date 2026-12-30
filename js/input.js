@@ -57,9 +57,12 @@
       if (game.phase !== 'FIGHT' || game.liftT > -0.45) return;
       game.liftT = 0.40;
       const rod = getCurrentRod();
+      const ln = getCurrentLine();
       const sp = game.activeSpecies;
       const rodDrag = rod.dragPower || 0.85;
-      const overload = game.weight / (rod.maxKg || 5);
+      const rodOverload = game.weight / (rod.maxKg || 5);
+      const lineOverload = game.weight / (ln.maxKg || 4.5);
+      const overload = Math.max(rodOverload, lineOverload);
       const over = Math.max(0, overload - 1.0);
       const effFishPower = game.power * (game.ancientMonster ? 1.30 : game.monster ? 1.15 : 1.0) * (sp.rare ? 1.25 : 1.0);
       const overpower = overload > 1.0 ? 0 : Math.max(0, rodDrag / Math.max(0.4, effFishPower) - 1.20);
@@ -78,7 +81,8 @@
         game.tension = Math.min(over > 0 ? 100 : 86, game.tension + 10 + overloadTensionExtra);
         game.moveTimer *= 0.5;
         AudioEngine.castWhoosh();
-        showCallout(over > 0 ? 'STRAINED LIFT!' : 'PRIED UP!', over > 0 ? 'FISH TOO HEAVY FOR ROD!' : 'BROKE THE DIVE!', 900);
+        const overSub = lineOverload >= rodOverload ? `TOO HEAVY FOR ${ln.short}!` : 'FISH TOO HEAVY FOR ROD!';
+        showCallout(over > 0 ? 'STRAINED LIFT!' : 'PRIED UP!', over > 0 ? overSub : 'BROKE THE DIVE!', 900);
       } else if (game.fightMove === 'CRUISE' || game.fightMove === 'EXHAUSTED' || game.tension < 25 || (overload <= 1.0 && overpower >= 0.85 && (game.fightMove === 'POWER_RUN' || game.fightMove === 'HEAD_SHAKE'))) {
         const wasSlack = game.tension < 25;
         const basePull = game.fightMove === 'EXHAUSTED' ? 2.2 : 1.75;
@@ -89,7 +93,7 @@
         game.slack = 0;
         AudioEngine.castWhoosh();
         const title = wasSlack ? 'SLACK RECOVERED!' : (over > 0 ? 'HEAVY STRAIN!' : (game.fightMove === 'EXHAUSTED' ? 'HEAVY PUMP!' : (overpower >= 0.85 ? 'OVERPOWER PUMP!' : 'ROD PUMP!')));
-        const sub = wasSlack ? 'LINE BACK ON PRESSURE' : (over > 0 ? 'UPGRADE ROD FOR HEAVY FISH!' : 'PULLED CLOSER!');
+        const sub = wasSlack ? 'LINE BACK ON PRESSURE' : (over > 0 ? (lineOverload >= rodOverload ? 'USE STRONGER LINE [L]!' : 'UPGRADE ROD FOR HEAVY FISH!') : 'PULLED CLOSER!');
         showCallout(title, sub, 800);
       } else {
         game.tension = Math.min(100, game.tension + 24);
@@ -127,6 +131,9 @@
       }
       if (e.code === 'KeyH' && !e.repeat && (game.phase === 'AIM' || game.phase === 'WAITING')) {
         cycleHookSize();
+      }
+      if (e.code === 'KeyL' && !e.repeat && (game.phase === 'AIM' || game.phase === 'WAITING')) {
+        cycleLineType();
       }
       if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code) && (game.phase === 'AIM' || game.phase === 'WAITING')) {
         selectBait(Number(e.code.replace('Digit', '')) - 1);
