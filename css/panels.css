@@ -1443,3 +1443,148 @@
         font-size: 6px;
       }
     }
+
+    /* =========================================================================
+       v4.8: OPT-IN DEBUG PANEL (?debug=<token>)
+       ========================================================================= */
+    .dbg-toggle-btn {
+      position: fixed;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 4px 9px;
+      background: rgba(54, 16, 74, 0.92);
+      border: 2px solid #d98aff;
+      color: #ffe059;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+    }
+
+    .dbg-toggle-btn:active {
+      transform: translateX(-50%) translate(1px, 1px);
+    }
+
+    body.trophy-open .dbg-toggle-btn {
+      display: none !important;
+    }
+
+    .dbg-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 65;
+      width: min(460px, 94vw);
+      max-height: 88vh;
+      display: none;
+      flex-direction: column;
+      background: rgba(14, 10, 32, 0.97);
+      border: 3px solid #d98aff;
+      box-shadow: 0 0 18px rgba(217, 138, 255, 0.35), 8px 8px 0 #000;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .dbg-modal.show {
+      display: flex;
+    }
+
+    .dbg-status {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      color: #63f5ff;
+      white-space: nowrap;
+    }
+
+    .dbg-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 3px;
+      margin-bottom: 10px;
+    }
+
+    .dbg-sec-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #d98aff;
+      border-bottom: 1px solid #6e2fc0;
+      margin: 8px 0 5px 0;
+      padding-bottom: 3px;
+    }
+
+    .dbg-sec-title:first-child {
+      margin-top: 2px;
+    }
+
+    .dbg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .dbg-grid-tp {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dbg-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      padding: 8px 5px;
+      background: linear-gradient(180deg, #324f9e 0%, #19295c 100%);
+      border: 2px solid #8cb2ff;
+      color: #fff;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .dbg-btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    .dbg-btn-warn {
+      background: linear-gradient(180deg, #b83024 0%, #6b140d 100%);
+      border-color: #ff9c8a;
+      color: #ffe8d6;
+    }
+
+    @media (max-width: 640px) {
+      .dbg-toggle-btn {
+        top: calc(4px + env(safe-area-inset-top, 0px));
+        font-size: 6px;
+        padding: 3px 7px;
+      }
+      .dbg-modal {
+        padding: 10px;
+      }
+      .dbg-btn {
+        font-size: 6px;
+        padding: 8px 4px;
+      }
+    }
+
+    @media (max-height: 540px) {
+      .dbg-toggle-btn {
+        top: 4px;
+        font-size: 6px;
+        padding: 3px 7px;
+      }
+      .dbg-modal {
+        width: min(560px, 94vw);
+        max-height: 92vh;
+        padding: 8px;
+      }
+      .dbg-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .dbg-btn {
+        padding: 6px 4px;
+        font-size: 6px;
+      }
+    }
