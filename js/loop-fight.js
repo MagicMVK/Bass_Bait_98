@@ -11,7 +11,7 @@
 
         game.moveTimer -= dt;
         if (!game.fishJumping) {
-          if (game.fishStamina <= 14) { game.fightMove = 'EXHAUSTED'; game.nextMove = null; }
+          if (game.fishStamina <= 18) { game.fightMove = 'EXHAUSTED'; game.nextMove = null; }
           else if (game.moveTimer <= 0 && game.fightMove !== 'CRUISE') {
             game.fightMove = 'CRUISE';
             game.moveTimer = (sp.rare ? 0.65 : 0.9) + Math.random() * 1.1 + (1 - vigor);
@@ -45,6 +45,12 @@
         const isCounterPulling = side !== 0 && targetLean === side;
         const wrongWay = side !== 0 && targetLean === -side;
 
+        const rodDrag = rod.dragPower || 0.85;
+        const effFishPower = game.power * (game.ancientMonster ? 1.30 : game.monster ? 1.15 : 1.0) * (sp.rare ? 1.25 : 1.0);
+        const overpowerRatio = rodDrag / Math.max(0.4, effFishPower);
+        const overpower = Math.max(0, overpowerRatio - 1.15);
+        const isOverpowering = overpower >= 0.85;
+
         elRodDirPrompt.classList.toggle('active', needsSide);
         if (needsSide) {
           const col = isCounterPulling ? '#5eff82' : wrongWay ? '#ff5a4a' : '#63f5ff';
@@ -54,18 +60,37 @@
 
         const pull = { CRUISE: 26, POWER_RUN: 68, DEEP_DIVE: 62, HEAD_SHAKE: 52 + Math.sin(t * 13) * (14 / hk.holdBonus), BREACH_JUMP: 38, EXHAUSTED: 14 }[move];
         const lightHookSpike = (game.lightHookPenalty && (move === 'POWER_RUN' || move === 'HEAD_SHAKE')) ? 1.35 : 1.0;
-        const load = (pull * game.power * vigor * lightHookSpike + (reeling ? 34 : 0)) * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.45 + 0.55 * rod.tensionDamp);
+        const fishPullDamp = overpower > 0 ? Math.max(0.28, 1 - overpower * 0.38) : 1.0;
+        const rawLoad = pull * game.power * vigor * lightHookSpike * fishPullDamp + (reeling ? 34 : 0);
+        const load = Math.max(
+          reeling ? 28 : 0,
+          rawLoad * (isCounterPulling ? 0.74 : wrongWay ? 1.24 : 1) * (0.45 + 0.55 * rod.tensionDamp)
+        );
         game.tension += (load - game.tension) * Math.min(1, (load > game.tension ? 3.2 : 4.6) * dt);
         const sweet = game.tension >= 42 && game.tension <= 84;
 
         const runMult = sp.rare ? 1.45 : (game.monster ? 1.25 : 1.0);
         let gain = reeling
-          ? { CRUISE: 1.32, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.55 * runMult, HEAD_SHAKE: 0.25, BREACH_JUMP: 0, EXHAUSTED: 2.35 }[move]
+          ? { CRUISE: 1.65, POWER_RUN: -1.65 * runMult, DEEP_DIVE: -0.55 * runMult, HEAD_SHAKE: 0.25, BREACH_JUMP: 0, EXHAUSTED: 5.40 }[move]
           : { CRUISE: -0.18, POWER_RUN: -2.65 * runMult, DEEP_DIVE: -1.55 * runMult, HEAD_SHAKE: -0.35, BREACH_JUMP: 0, EXHAUSTED: 0 }[move];
+
+        if (reeling && isOverpowering && (move === 'POWER_RUN' || move === 'DEEP_DIVE' || move === 'HEAD_SHAKE')) {
+          gain = (move === 'HEAD_SHAKE' ? 2.4 : 1.85) * (0.7 + Math.min(1.6, overpower * 0.65));
+        }
+
         if (gain > 0) {
-          const rareResist = (sp.rare || game.monster) ? Math.max(0.32, 1 - (game.fishStamina / 145)) : 1.0;
-          gain *= rod.reelMult * (sweet ? 1.25 : 1) * rareResist;
+          const tiredBoost = (move === 'CRUISE' || move === 'HEAD_SHAKE')
+            ? (1 + 0.95 * Math.pow(1 - game.fishStamina / 100, 1.35))
+            : 1.0;
+          const overpowerSpeedMult = 1 + Math.min(2.6, overpower * 1.15);
+          const rareResist = (move === 'EXHAUSTED')
+            ? 1.0
+            : ((sp.rare || game.monster) ? Math.max(0.32, 1 - (game.fishStamina / 145)) : 1.0);
+          gain *= rod.reelMult * (sweet ? 1.25 : 1) * rareResist * tiredBoost * overpowerSpeedMult;
         } else {
+          if (reeling && overpower > 0) {
+            gain *= Math.max(0.45, 1 - overpower * 0.50);
+          }
           gain *= vigor;
         }
         game.fishDistance = Math.max(0, game.fishDistance - gain * dt);
@@ -73,7 +98,7 @@
         const hookDrainMult = game.lightHookPenalty ? 0.70 : 1.0;
         const tire = game.tension < 28
           ? -4.5
-          : ((game.tension / 100) * (isCounterPulling ? 12.5 : 5.8) * rod.staminaMult * hookDrainMult) / (game.power * game.power * (game.staminaScale || 1.0));
+          : ((game.tension / 100) * (isCounterPulling ? 12.5 : 5.8) * rod.staminaMult * hookDrainMult * (1 + Math.min(1.8, overpower * 0.75))) / (game.power * game.power * (game.staminaScale || 1.0));
         game.fishStamina = Math.max(0, Math.min(100, game.fishStamina - tire * dt));
 
         // Forgiving jump & slack tolerance scaled by rod adequacy & hook holdBonus
@@ -93,6 +118,7 @@
 
         const [text, bg] = game.strain > 0 ? ['LINE STRAINING!', '#c01818']
           : game.slack > 0.35 ? ['SLACK LINE! REEL!', '#c01818']
+          : (isOverpowering && move !== 'BREACH_JUMP' && move !== 'EXHAUSTED') ? ['OVERPOWERING! REEL!', '#1c7a42']
           : game.nextMove ? ['! GET READY !', '#8a6a10']
           : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! LIFT [W]', '#1a3e8a'],
               HEAD_SHAKE: ['HEAD SHAKE!', '#a81834'], BREACH_JUMP: ['JUMP! EASE OFF!', '#cc7012'], EXHAUSTED: ['TIRED! REEL IT IN', '#188038'] }[move];
