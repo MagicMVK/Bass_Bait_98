@@ -2,21 +2,21 @@
     // 5. 15 DISTINCT REALISTIC PS1 FISH MODELS & BALANCED SPECIES TABLE
     // =========================================================================
     const SPECIES_TABLE = [
-      { id: 'bluegill', name: 'COPPER BLUEGILL', zone: 'LILY SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.08, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 2.15,   avgCm: 22,  power: 0.72, scale: 0.84, priceMult: 1.4 },
-      { id: 'crappie',  name: 'BLACK CRAPPIE',   zone: 'LILY SHALLOWS', prefDepth: -1.4,     bottomOffset: 0.60, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, staminaScale: 1.00, minKg: 0.15,  avgKg: 0.45,  wrKg: 2.47,   avgCm: 28,  power: 0.82, scale: 0.94, priceMult: 1.7 },
-      { id: 'perch',    name: 'YELLOW PERCH',    zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.60, jumpChance: 0.05, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 1.90,   avgCm: 26,  power: 0.75, scale: 0.85, priceMult: 1.6 },
-      { id: 'bass',     name: 'LARGEMOUTH BASS', zone: 'SUNKEN TIMBER', prefDepth: -2.0,     bottomOffset: 0.75, jumpChance: 0.28, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, staminaScale: 1.35, minKg: 0.45,  avgKg: 1.80,  wrKg: 10.12,  avgCm: 48,  power: 1.00, scale: 1.18, priceMult: 1.9 },
-      { id: 'pickerel', name: 'CHAIN PICKEREL',  zone: 'SUNKEN TIMBER', prefDepth: -1.8,     bottomOffset: 0.70, jumpChance: 0.22, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, staminaScale: 1.35, minKg: 0.40,  avgKg: 1.10,  wrKg: 4.25,   avgCm: 52,  power: 1.08, scale: 1.22, priceMult: 1.8 },
-      { id: 'trout',    name: 'RAINBOW TROUT',   zone: 'OLD BRIDGE',    prefDepth: -2.2,     bottomOffset: 0.80, jumpChance: 0.36, habit: 'JUMPER',   favBaits: [0, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, staminaScale: 1.35, minKg: 0.45,  avgKg: 2.20,  wrKg: 21.77,  avgCm: 54,  power: 1.00, scale: 1.05, priceMult: 1.6 },
-      { id: 'walleye',  name: 'WALLEYE',         zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.95, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 1, picky: true,  rare: false, minHook: 0, staminaScale: 1.50, minKg: 0.50,  avgKg: 1.80,  wrKg: 11.34,  avgCm: 54,  power: 1.05, scale: 1.15, priceMult: 2.1 },
-      { id: 'carp',     name: 'MIRROR CARP',     zone: 'STUMP SWAMP',   prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: false, rare: false, minHook: 0, staminaScale: 1.65, minKg: 1.50,  avgKg: 6.50,  wrKg: 34.33,  avgCm: 68,  power: 1.15, scale: 1.35, priceMult: 1.1 },
-      { id: 'gar',      name: 'LONGNOSE GAR',    zone: 'STUMP SWAMP',   prefDepth: -1.2,     bottomOffset: 0.65, jumpChance: 0.30, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 2, picky: true,  rare: false, minHook: 0, staminaScale: 1.65, minKg: 1.20,  avgKg: 5.50,  wrKg: 19.50,  avgCm: 108, power: 1.20, scale: 1.25, priceMult: 1.7 },
-      { id: 'catfish',  name: 'CHANNEL CATFISH', zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.00, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: true,  rare: false, minHook: 0, staminaScale: 1.75, minKg: 1.00,  avgKg: 4.50,  wrKg: 26.31,  avgCm: 70,  power: 1.22, scale: 1.40, priceMult: 1.4 },
-      { id: 'striper',  name: 'TROPHY STRIPER',  zone: 'DEEP ROCKS',    prefDepth: -4.2,     bottomOffset: 1.10, jumpChance: 0.15, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, minHook: 0, staminaScale: 1.85, minKg: 1.80,  avgKg: 7.50,  wrKg: 30.62,  avgCm: 86,  power: 1.34, scale: 1.56, priceMult: 1.8 },
-      { id: 'sturgeon', name: 'LAKE STURGEON',   zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.12, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: false, minHook: 0, staminaScale: 2.05, minKg: 5.00,  avgKg: 22.00, wrKg: 76.20,  avgCm: 148, power: 1.38, scale: 1.60, priceMult: 1.2 },
-      { id: 'goldbass', name: 'GOLDEN BASS',     zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.32, habit: 'JUMPER',   favBaits: [1],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, staminaScale: 2.30, minKg: 5.90,  avgKg: 8.90,  wrKg: 13.15,  avgCm: 64,  power: 1.58, scale: 1.30, priceMult: 3.2 },
-      { id: 'ghostkoi', name: 'GHOST KOI',       zone: 'OLD BRIDGE',    prefDepth: -1.5,     bottomOffset: 0.75, jumpChance: 0.18, habit: 'SCHOOLER', favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, staminaScale: 2.60, minKg: 4.50,  avgKg: 11.50, wrKg: 20.41,  avgCm: 82,  power: 1.68, scale: 1.40, priceMult: 3.4 },
-      { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, staminaScale: 2.45, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
+      { id: 'bluegill', name: 'COPPER BLUEGILL', zone: 'LILY SHALLOWS', prefDepth: -1.1,     bottomOffset: 0.55, jumpChance: 0.08, habit: 'SCHOOLER', favBaits: [0, 1], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 2.15,   avgCm: 22,  power: 0.72, scale: 0.84, priceMult: 1.4 },
+      { id: 'crappie',  name: 'BLACK CRAPPIE',   zone: 'LILY SHALLOWS', prefDepth: -1.4,     bottomOffset: 0.60, jumpChance: 0.10, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.15,  avgKg: 0.45,  wrKg: 2.47,   avgCm: 28,  power: 0.82, scale: 0.94, priceMult: 1.7 },
+      { id: 'perch',    name: 'YELLOW PERCH',    zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.60, jumpChance: 0.05, habit: 'SCHOOLER', favBaits: [0, 2], sizeClass: 0, picky: false, rare: false, minHook: 0, hooks: [0],    staminaScale: 1.00, minKg: 0.12,  avgKg: 0.35,  wrKg: 1.90,   avgCm: 26,  power: 0.75, scale: 0.85, priceMult: 1.6 },
+      { id: 'bass',     name: 'LARGEMOUTH BASS', zone: 'SUNKEN TIMBER', prefDepth: -2.0,     bottomOffset: 0.75, jumpChance: 0.28, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 1.80,  wrKg: 10.12,  avgCm: 48,  power: 1.00, scale: 1.18, priceMult: 1.9 },
+      { id: 'pickerel', name: 'CHAIN PICKEREL',  zone: 'SUNKEN TIMBER', prefDepth: -1.8,     bottomOffset: 0.70, jumpChance: 0.22, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.40,  avgKg: 1.10,  wrKg: 4.25,   avgCm: 52,  power: 1.08, scale: 1.22, priceMult: 1.8 },
+      { id: 'trout',    name: 'RAINBOW TROUT',   zone: 'OLD BRIDGE',    prefDepth: -2.2,     bottomOffset: 0.80, jumpChance: 0.36, habit: 'JUMPER',   favBaits: [0, 2], sizeClass: 1, picky: false, rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.35, minKg: 0.45,  avgKg: 2.20,  wrKg: 21.77,  avgCm: 54,  power: 1.00, scale: 1.05, priceMult: 1.6 },
+      { id: 'walleye',  name: 'WALLEYE',         zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.95, jumpChance: 0.04, habit: 'BOTTOM',   favBaits: [2, 3], sizeClass: 1, picky: true,  rare: false, minHook: 0, hooks: [0, 1], staminaScale: 1.50, minKg: 0.50,  avgKg: 1.80,  wrKg: 11.34,  avgCm: 54,  power: 1.05, scale: 1.15, priceMult: 2.1 },
+      { id: 'carp',     name: 'MIRROR CARP',     zone: 'STUMP SWAMP',   prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.06, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: false, rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.50,  avgKg: 6.50,  wrKg: 34.33,  avgCm: 68,  power: 1.15, scale: 1.35, priceMult: 1.1 },
+      { id: 'gar',      name: 'LONGNOSE GAR',    zone: 'STUMP SWAMP',   prefDepth: -1.2,     bottomOffset: 0.65, jumpChance: 0.30, habit: 'AMBUSH',   favBaits: [1, 2], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.65, minKg: 1.20,  avgKg: 5.50,  wrKg: 19.50,  avgCm: 108, power: 1.20, scale: 1.25, priceMult: 1.7 },
+      { id: 'catfish',  name: 'CHANNEL CATFISH', zone: 'DEEP ROCKS',    prefDepth: 'BOTTOM', bottomOffset: 0.65, jumpChance: 0.00, habit: 'BOTTOM',   favBaits: [0, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.75, minKg: 1.00,  avgKg: 4.50,  wrKg: 26.31,  avgCm: 70,  power: 1.22, scale: 1.40, priceMult: 1.4 },
+      { id: 'striper',  name: 'TROPHY STRIPER',  zone: 'DEEP ROCKS',    prefDepth: -4.2,     bottomOffset: 1.10, jumpChance: 0.15, habit: 'AMBUSH',   favBaits: [2, 3], sizeClass: 2, picky: true,  rare: false, minHook: 1, hooks: [1, 2], staminaScale: 1.85, minKg: 1.80,  avgKg: 7.50,  wrKg: 30.62,  avgCm: 86,  power: 1.34, scale: 1.56, priceMult: 1.8 },
+      { id: 'sturgeon', name: 'LAKE STURGEON',   zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.12, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: false, minHook: 2, hooks: [2],    staminaScale: 2.05, minKg: 5.00,  avgKg: 22.00, wrKg: 76.20,  avgCm: 148, power: 1.38, scale: 1.60, priceMult: 1.2 },
+      { id: 'goldbass', name: 'GOLDEN BASS',     zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.32, habit: 'JUMPER',   favBaits: [1],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.30, minKg: 5.90,  avgKg: 8.90,  wrKg: 13.15,  avgCm: 64,  power: 1.58, scale: 1.30, priceMult: 3.2 },
+      { id: 'ghostkoi', name: 'GHOST KOI',       zone: 'OLD BRIDGE',    prefDepth: -1.5,     bottomOffset: 0.75, jumpChance: 0.18, habit: 'SCHOOLER', favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.60, minKg: 4.50,  avgKg: 11.50, wrKg: 20.41,  avgCm: 82,  power: 1.68, scale: 1.40, priceMult: 3.4 },
+      { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 2.45, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
     ];
 
     const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to WR is a Monster
@@ -37,27 +37,61 @@
       return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
     }
 
-    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0) {
+    function getSpeciesHookBounds(sp, hookId, lineObj = null) {
+      let minAllowed = sp.minKg;
+      let maxAllowed = sp.wrKg;
+      if (sp.hooks && sp.hooks.length === 2) {
+        const smallMaxKg = sp.minKg + (sp.avgKg - sp.minKg) * 0.80;
+        const bigMinKg = sp.avgKg + (sp.wrKg - sp.avgKg) * 0.30;
+        if (hookId === sp.hooks[0]) {
+          maxAllowed = bigMinKg;
+        } else if (hookId === sp.hooks[1]) {
+          minAllowed = smallMaxKg;
+        }
+      }
+      if (lineObj && lineObj.avoidBelowKg > 0) {
+        const lineFloor = Math.min(maxAllowed * 0.85, lineObj.avoidBelowKg * 0.65);
+        minAllowed = Math.max(minAllowed, lineFloor);
+      }
+      return { minAllowed, maxAllowed };
+    }
+
+    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null) {
       const lnMin = Math.log(sp.minKg);
       const lnAvg = Math.log(sp.avgKg);
       const lnWr = Math.log(sp.wrKg);
       const sigmaL = Math.max(0.05, (lnAvg - lnMin) / 2.40);
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
       const zShift = (hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0);
-      const z = sampleStandardNormal() + zShift;
-      const lnW = z < 0 ? (lnAvg + z * sigmaL) : (lnAvg + z * sigmaR);
-      let w = Math.exp(lnW);
+      const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
 
-      // Realistic floor (no 5g catfish)
-      if (w < sp.minKg) {
-        w = sp.minKg + Math.random() * 0.05 * (sp.avgKg - sp.minKg);
+      let w = null;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const z = sampleStandardNormal() + zShift;
+        const lnW = z < 0 ? (lnAvg + z * sigmaL) : (lnAvg + z * sigmaR);
+        let cand = Math.exp(lnW);
+        // Realistic floor (no 5g catfish)
+        if (cand < sp.minKg) {
+          cand = sp.minKg + Math.random() * 0.05 * (sp.avgKg - sp.minKg);
+        }
+        // WR soft cap
+        if (cand > sp.wrKg) {
+          cand = sp.wrKg * (0.97 + 0.03 * Math.random());
+        }
+        if (cand >= minAllowed && cand <= maxAllowed) {
+          w = cand;
+          break;
+        }
       }
-      // WR soft cap
-      if (w > sp.wrKg) {
-        w = sp.wrKg * (0.97 + 0.03 * Math.random());
+      if (w === null) {
+        const z = sampleStandardNormal() + zShift;
+        const lnW = z < 0 ? (lnAvg + z * sigmaL) : (lnAvg + z * sigmaR);
+        w = Math.max(minAllowed, Math.min(maxAllowed, Math.exp(lnW)));
       }
 
       let weightKg = Math.round(w * 1000) / 1000;
+      if (weightKg < minAllowed) weightKg = Math.ceil(minAllowed * 1000) / 1000;
+      if (weightKg > maxAllowed) weightKg = Math.floor(maxAllowed * 1000) / 1000;
       if (weightKg > sp.wrKg) weightKg = sp.wrKg;
       const isMonster = weightKg >= sp.wrKg * MONSTER_WR_RATIO;
       let isAncient = false;

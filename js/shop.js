@@ -48,6 +48,34 @@
         elShopList.appendChild(card);
       });
 
+      // 2b. Fishing Line (Consumable Spools)
+      const lineHdr = document.createElement('div');
+      lineHdr.className = 'shop-sec-title';
+      lineHdr.textContent = 'FISHING LINE (CONSUMABLE SPOOLS — [L] TO SWITCH)';
+      elShopList.appendChild(lineHdr);
+
+      LINE_TYPES.forEach((ln) => {
+        const isEq = game.equippedLine === ln.id;
+        const canEquip = ln.stockM >= 12;
+        const card = document.createElement('div');
+        card.className = 'rod-card' + (isEq ? ' equipped' : '');
+        const eqHtml = canEquip
+          ? `<button class="${isEq ? 'rod-buy-btn equipped' : 'rod-buy-btn owned'}" data-line-equip="${ln.id}" style="min-width:74px;padding:6px 6px;">${isEq ? 'EQUIPPED' : 'EQUIP'}</button>`
+          : '';
+        const buyDisabled = game.cash < ln.price;
+        card.innerHTML = `
+          <div>
+            <div class="rod-info-name">${ln.name} (LEFT: ${Math.floor(ln.stockM)}m)</div>
+            <div class="rod-info-stats">${ln.desc}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch;">
+            ${eqHtml}
+            <button class="rod-buy-btn" data-line-buy="${ln.id}" ${buyDisabled ? 'disabled' : ''} style="min-width:74px;padding:6px 6px;">+${ln.spoolM}m ($${ln.price})</button>
+          </div>
+        `;
+        elShopList.appendChild(card);
+      });
+
       // 3. Premium Bait Packs
       const baitHdr = document.createElement('div');
       baitHdr.className = 'shop-sec-title';
@@ -131,6 +159,34 @@
             game.cash -= hk.price;
             hk.owned = true;
             game.equippedHook = hk.id;
+            applyRodVisuals();
+            saveGame();
+            AudioEngine.catchFanfare();
+            renderShop();
+          }
+        });
+      });
+
+      elShopList.querySelectorAll('button[data-line-equip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ln = LINE_TYPES[Number(btn.dataset.lineEquip)];
+          if (ln && ln.stockM >= 12) {
+            game.equippedLine = ln.id;
+            applyRodVisuals();
+            saveGame();
+            AudioEngine.reelClick();
+            renderShop();
+          }
+        });
+      });
+
+      elShopList.querySelectorAll('button[data-line-buy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ln = LINE_TYPES[Number(btn.dataset.lineBuy)];
+          if (ln && game.cash >= ln.price) {
+            game.cash -= ln.price;
+            ln.stockM += ln.spoolM;
+            game.equippedLine = ln.id;
             applyRodVisuals();
             saveGame();
             AudioEngine.catchFanfare();

@@ -46,7 +46,11 @@
         const wrongWay = side !== 0 && targetLean === -side;
 
         const rodDrag = rod.dragPower || 0.85;
-        const overload = game.weight / (rod.maxKg || 5);
+        const ln = getCurrentLine();
+        const rodOverload = game.weight / (rod.maxKg || 5);
+        const lineOverload = game.weight / (ln.maxKg || 4.5);
+        const overload = Math.max(rodOverload, lineOverload);
+        const lineIsWeakest = lineOverload >= rodOverload;
         const over = Math.max(0, overload - 1.0);
         const effFishPower = game.power * (game.ancientMonster ? 1.30 : game.monster ? 1.15 : 1.0) * (sp.rare ? 1.25 : 1.0);
         const overpowerRatio = rodDrag / Math.max(0.4, effFishPower);
@@ -128,7 +132,7 @@
 
         const [text, bg] = game.strain > 0 ? ['LINE STRAINING!', '#c01818']
           : game.slack > 0.35 ? ['SLACK LINE! REEL!', '#c01818']
-          : overload > 1.35 ? ['ROD OVERLOADED!', '#b01818']
+          : overload > 1.35 ? (lineIsWeakest ? ['LINE OVERLOADED!', '#b01818'] : ['ROD OVERLOADED!', '#b01818'])
           : (isOverpowering && move !== 'BREACH_JUMP' && move !== 'EXHAUSTED') ? ['OVERPOWERING! REEL!', '#1c7a42']
           : game.nextMove ? ['! GET READY !', '#8a6a10']
           : { CRUISE: ['REEL NOW', '#1c5a30'], POWER_RUN: ['RUNNING! LET GO', '#b03012'], DEEP_DIVE: ['DIVING! LIFT [W]', '#1a3e8a'],
@@ -252,18 +256,22 @@
         elFishIcon.style.left = `${Math.max(5, Math.min(95, (game.fishDistance / game.maxFishDistance) * 90))}%`;
         elFightRemM.textContent = `${Math.round(game.fishDistance)}m`;
 
-        if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
-          if (overload > 1.0) {
-            snapLine('ROD OVERLOADED!', `${formatWeightKg(game.weight)} TOO HEAVY FOR ${rod.short} (${rod.maxKg}kg MAX)`);
+        if (game.fishDistance >= ln.stockM) {
+          snapLine('SPOOL EMPTIED!', `RAN OUT OF ${ln.short} — LINE BROKE!`, true);
+        } else if (game.strain > (GEAR[2].owned ? 1.35 : 0.7)) {
+          if (lineIsWeakest && lineOverload > 1.0) {
+            snapLine('LINE TOO WEAK!', `${formatWeightKg(game.weight)} SNAPPED ${ln.short} (${ln.maxKg}kg MAX)`, true);
+          } else if (rodOverload > 1.0) {
+            snapLine('ROD OVERLOADED!', `${formatWeightKg(game.weight)} TOO HEAVY FOR ${rod.short} (${rod.maxKg}kg MAX)`, true);
           } else {
-            snapLine('LINE SNAPPED!', 'EASE OFF WHEN THE FISH RUNS');
+            snapLine('LINE SNAPPED!', 'EASE OFF WHEN THE FISH RUNS', true);
           }
         } else if (game.slack > slackLimit) {
           snapLine('HOOK SPAT!', 'KEEP STEADY PRESSURE ON THE LINE');
         } else if (game.jumpStrain > jumpGrace) {
           snapLine('THROWN ON JUMP!', 'EASE OFF REELING DURING JUMPS');
         } else if (game.fishDistance > game.maxFishDistance + 16) {
-          snapLine('SPOOLED!', 'REEL IN BETWEEN RUNS');
+          snapLine('SPOOLED!', 'REEL IN BETWEEN RUNS', true);
         } else if (game.fishDistance <= 1.8) {
           completeCatch();
         }

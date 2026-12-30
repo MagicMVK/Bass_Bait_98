@@ -7,6 +7,9 @@
     const elEncycSubbar = document.getElementById('encyc-subbar');
 
     function getRecommendedHookLabel(sp) {
+      if (sp.hooks && sp.hooks.length > 0) {
+        return sp.hooks.map((h) => HOOK_TYPES[h].code).join('/');
+      }
       if (sp.minHook === 2) return 'L';
       if (sp.minHook === 1 || sp.sizeClass === 2) return 'M/L';
       if (sp.sizeClass === 1) return 'S/M';

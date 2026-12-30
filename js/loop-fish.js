@@ -133,8 +133,9 @@
       if (game.phase === 'WAITING' && !game.hooker && game.biteTimer <= 0) {
         const gap = (f) => Math.hypot(f.anchor.x - game.lurePos.x, f.anchor.z - game.lurePos.z);
         const hk = getCurrentHook();
+        const ln = getCurrentLine();
 
-        // Check nearby rare first for clear feedback on bait or hook size
+        // Check nearby rare first for clear feedback on bait, hook size, or line thickness
         const nearRare = ambientFish.find((f) => f.spookTimer <= 0 && f.rareBait === game.selectedBait && gap(f) < 6.5);
         let chosen = null;
 
@@ -143,9 +144,12 @@
           if (!game.castUsedPremium) {
             showCallout('NEEDS PREMIUM BAIT!', `${spRare.name} IGNORED FREE BAIT`, 1350);
             game.biteTimer = 2.4;
-          } else if (hk.id < spRare.minHook) {
-            const needTxt = spRare.minHook === 2 ? 'NEEDS L HOOK!' : 'NEEDS M/L HOOK!';
-            showCallout('HOOK TOO SMALL!', `${spRare.name} — ${needTxt}`, 1500);
+          } else if (spRare.hooks ? !spRare.hooks.includes(hk.id) : hk.id < spRare.minHook) {
+            const needTxt = spRare.hooks ? `NEEDS ${spRare.hooks.map((h) => HOOK_TYPES[h].code).join('/')} HOOK!` : (spRare.minHook === 2 ? 'NEEDS L HOOK!' : 'NEEDS M/L HOOK!');
+            showCallout('WRONG HOOK SIZE!', `${spRare.name} — ${needTxt}`, 1500);
+            game.biteTimer = 2.4;
+          } else if (spRare.wrKg < ln.avoidBelowKg) {
+            showCallout('LINE TOO THICK!', `${spRare.name} SPOOKED BY ${ln.short}`, 1500);
             game.biteTimer = 2.4;
           } else {
             chosen = nearRare;
@@ -153,15 +157,14 @@
         }
 
         if (!chosen && game.biteTimer <= 0) {
-          const candidates = ambientFish.filter((f) => {
+          const baseCandidates = ambientFish.filter((f) => {
             if (f.rareBait !== undefined || f.spookTimer > 0) return false;
             const sp = SPECIES_TABLE[f.speciesIdx];
-            if (hk.id === 0 && sp.sizeClass === 2) return false;
-            if (hk.id === 1 && sp.wrKg > 40) return false;
-            if (hk.id === 2 && sp.sizeClass === 0) return false;
+            if (sp.hooks ? !sp.hooks.includes(hk.id) : (hk.id === 0 && sp.sizeClass === 2) || (hk.id === 1 && sp.wrKg > 40) || (hk.id === 2 && sp.sizeClass === 0)) return false;
             if (sp.picky && !game.castUsedPremium) return false;
             return true;
           });
+          const candidates = baseCandidates.filter((f) => SPECIES_TABLE[f.speciesIdx].wrKg >= ln.avoidBelowKg);
           if (candidates.length > 0) {
             const scoreFish = (f) => {
               const sp = SPECIES_TABLE[f.speciesIdx];
@@ -172,6 +175,7 @@
               if (hk.id === 0) score += (sp.sizeClass === 0 ? -5 : (sp.sizeClass === 2 ? 5 : 0));
               else if (hk.id === 1 && sp.sizeClass === 1) score -= 5;
               else if (hk.id === 2 && sp.sizeClass === 2) score -= 7;
+              if (sp.avgKg < ln.avoidBelowKg) score += 6;
 
               // Predator flash pull
               if (['FLASH_PAUSE', 'FAST_FLASH', 'STEADY_FLASH'].includes(beh.prefAction) &&
@@ -193,7 +197,9 @@
             };
             chosen = candidates.reduce((best, cur) => scoreFish(cur) < scoreFish(best) ? cur : best);
           } else {
-            if (hk.id === 0) showCallout('TOO HEAVY FOR S HOOK', 'TRY M/L HOOK OR SHALLOWS', 1350);
+            if (ln.avoidBelowKg > 0 && baseCandidates.length > 0) {
+              showCallout('LINE TOO THICK!', `SMALL FISH AVOID ${ln.short} — USE THINNER LINE [L]`, 1500);
+            } else if (hk.id === 0) showCallout('TOO HEAVY FOR S HOOK', 'TRY M/L HOOK OR SHALLOWS', 1350);
             else if (hk.id === 2) showCallout('TOO SMALL FOR L HOOK', 'TRY S/M HOOK OR DEEP WATER', 1350);
             else showCallout('NEEDS PREMIUM BAIT!', 'TRY PREMIUM BAIT OR OTHER HOOK', 1350);
             game.biteTimer = 2.4;

@@ -68,6 +68,7 @@
       game.fishThrashing = false;
       game.ancientMonster = false;
       game.rodOverload = 0;
+      game.lineOverload = 0;
       game.fightMove = 'CRUISE';
       game.fishRunDir = 0;
       game.rodLean = 0;
@@ -112,6 +113,11 @@
     function startCastCharge() {
       if (game.phase !== 'AIM') return;
       AudioEngine.unlock();
+      ensureUsableLine();
+      if (getCurrentLine().stockM < 12) {
+        showCallout('SPOOL EMPTY!', 'BUY LINE IN SHOP [S]', 1400);
+        return;
+      }
       game.phase = 'CHARGING';
       game.castPower = 0.12;
       game.powerDir = 1;
@@ -138,7 +144,7 @@
 
       const rod = getCurrentRod();
       const rawDist = (10.5 + game.castPower * 21.5) * rod.castMult;
-      const dist = clampCastDistance(game.aimAngle, rawDist);
+      const dist = Math.min(clampCastDistance(game.aimAngle, rawDist), Math.max(4, getCurrentLine().stockM - 4));
       game.castTargetPos.set(
         Math.sin(game.aimAngle) * dist,
         0.02,
@@ -323,7 +329,8 @@
       const hooked = game.hooker;
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
-      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0);
+      const ln = getCurrentLine();
+      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln);
       game.weight = roll.weightKg;
       game.lengthCm = roll.lengthCm;
       game.monster = roll.isMonster;
@@ -337,6 +344,7 @@
       game.power = sp.power * weightPowerMult * (game.ancientMonster ? 1.18 : game.monster ? 1.08 : 1.0);
       game.lightHookPenalty = !sp.rare && ((hk.id === 0 && game.weight > 4.0) || (hk.id === 1 && game.weight > 15.0));
       game.rodOverload = game.weight / (rod.maxKg || 5);
+      game.lineOverload = game.weight / (ln.maxKg || 4.5);
       hooked.mesh.visible = false;
 
       fighterMeshes.forEach((m) => { m.visible = false; });
@@ -373,10 +381,13 @@
       game.fightCamSubmerged = true;
       game.fightCamTimer = 3.8;
 
-      if (game.rodOverload > 1.6) {
+      if (game.lineOverload > 1.6 && game.lineOverload >= game.rodOverload) {
+        showCallout('LINE TOO WEAK!!', `${formatWeightKg(game.weight)} vs ${ln.maxKg}kg ${ln.short} LINE — GO EASY OR SPOOL HEAVIER!`, 2100);
+      } else if (game.rodOverload > 1.6) {
         showCallout('TOO HEAVY FOR ROD!!', `${formatWeightKg(game.weight)} vs ${rod.maxKg}kg ROD — USE SMALLER HOOK / UPGRADE!`, 2100);
-      } else if (game.rodOverload > 1.0) {
-        showCallout('HEAVY LOAD!', `${sp.name} (${formatWeightKg(game.weight)}) STRAINS ${rod.short}!`, 1850);
+      } else if (Math.max(game.rodOverload, game.lineOverload) > 1.0) {
+        const weakPart = game.lineOverload >= game.rodOverload ? `${ln.short} LINE` : rod.short;
+        showCallout('HEAVY LOAD!', `${sp.name} (${formatWeightKg(game.weight)}) STRAINS ${weakPart}!`, 1850);
       } else {
         showCallout(
           game.ancientMonster ? 'ANCIENT MONSTER!!' : game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
@@ -397,9 +408,16 @@
       elFightDistRow.style.display = 'flex';
     }
 
-    function snapLine(msg, tip) {
+    function snapLine(msg, tip, loseLine = false) {
       game.isHoldingAction = false;
       game.streak = 0;
+      if (loseLine) {
+        const ln = getCurrentLine();
+        const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)));
+        ln.stockM = Math.max(0, ln.stockM - lostM);
+        tip = `${tip} (LOST ${lostM}m, ${Math.floor(ln.stockM)}m LEFT)`;
+        updateLineUI();
+      }
       saveGame();
       AudioEngine.snap();
       game.screenShake = 0.25;

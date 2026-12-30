@@ -11,6 +11,7 @@
     const DEFAULT_HOOK_OWNED = HOOK_TYPES.map((h) => !!h.owned);
     const DEFAULT_GEAR_OWNED = GEAR.map((g) => !!g.owned);
     const DEFAULT_BAIT_STOCK = BAIT_TYPES.map((b) => b.stock);
+    const DEFAULT_LINE_STOCK = (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => l.stockM) : [];
 
     function syncSelectedBaitUI() {
       lureMeshes.forEach((m, i) => { m.visible = (i === game.selectedBait); });
@@ -58,11 +59,13 @@
         streak: Math.max(0, Math.floor(game.streak)),
         equippedRod: game.equippedRod,
         equippedHook: game.equippedHook,
+        equippedLine: game.equippedLine || 0,
         selectedBait: game.selectedBait,
         rodsOwned: ROD_TYPES.map((r) => !!r.owned),
         hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
         gearOwned: GEAR.map((g) => !!g.owned),
         baitStock: BAIT_TYPES.map((b) => Math.max(0, Math.floor(b.stock))),
+        lineStock: (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => Math.max(0, Math.floor(l.stockM))) : [],
         unlocks: { ...game.unlocks },
         fishLog: game.fishLog
       };
@@ -125,12 +128,29 @@
             }
           });
         }
+        if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES) && Array.isArray(data.lineStock)) {
+          LINE_TYPES.forEach((l, i) => {
+            if (isValidNonNegInt(data.lineStock[i])) {
+              l.stockM = Math.floor(data.lineStock[i]);
+            }
+          });
+        }
 
         const rodIdx = Number.isInteger(data.equippedRod) ? data.equippedRod : -1;
         game.equippedRod = (rodIdx >= 0 && rodIdx < ROD_TYPES.length && ROD_TYPES[rodIdx].owned) ? rodIdx : 0;
 
         const hookIdx = Number.isInteger(data.equippedHook) ? data.equippedHook : -1;
         game.equippedHook = (hookIdx >= 0 && hookIdx < HOOK_TYPES.length && HOOK_TYPES[hookIdx].owned) ? hookIdx : 0;
+
+        if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
+          const lineIdx = Number.isInteger(data.equippedLine) ? data.equippedLine : -1;
+          if (lineIdx >= 0 && lineIdx < LINE_TYPES.length && LINE_TYPES[lineIdx].stockM > 0) {
+            game.equippedLine = lineIdx;
+          } else {
+            const firstAvail = LINE_TYPES.findIndex((l) => l.stockM > 0);
+            game.equippedLine = firstAvail >= 0 ? firstAvail : 0;
+          }
+        }
 
         const baitIdx = Number.isInteger(data.selectedBait) ? data.selectedBait : -1;
         game.selectedBait = (baitIdx >= 0 && baitIdx < BAIT_TYPES.length) ? baitIdx : 0;
@@ -206,6 +226,7 @@
       game.streak = 0;
       game.equippedRod = 0;
       game.equippedHook = 0;
+      game.equippedLine = 0;
       game.selectedBait = 0;
       game.fishLog = {};
       game.unlocks = {};
@@ -214,6 +235,9 @@
       HOOK_TYPES.forEach((h, i) => { h.owned = DEFAULT_HOOK_OWNED[i]; });
       GEAR.forEach((g, i) => { g.owned = DEFAULT_GEAR_OWNED[i]; });
       BAIT_TYPES.forEach((b, i) => { b.stock = DEFAULT_BAIT_STOCK[i]; });
+      if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
+        LINE_TYPES.forEach((l, i) => { l.stockM = DEFAULT_LINE_STOCK[i]; });
+      }
 
       elHudCount.textContent = '0';
       syncSelectedBaitUI();
