@@ -4,6 +4,7 @@
     const EVENT_SETUPS = [
       {
         id: 'panfish_cup',
+        area: 'home_lake',
         name: 'POND PANFISH CUP',
         organizer: 'SUNNY DOCK ANGLERS',
         rodId: 0,
@@ -24,6 +25,7 @@
       },
       {
         id: 'timber_open',
+        area: 'home_lake',
         name: 'TIMBER BASS OPEN',
         organizer: "BASSMASTERS '98",
         rodId: 1,
@@ -44,6 +46,7 @@
       },
       {
         id: 'swamp_classic',
+        area: 'home_lake',
         name: 'SWAMP & ROCKS CLASSIC',
         organizer: 'BAYOU HEAVY TACKLE',
         rodId: 2,
@@ -64,6 +67,7 @@
       },
       {
         id: 'abyss_invitational',
+        area: 'home_lake',
         name: 'ABYSSAL TITANS INVITATIONAL',
         organizer: 'DEEP LAKE SYNDICATE',
         rodId: 4,
@@ -81,6 +85,69 @@
         firstBonus: { BRONZE: 110, SILVER: 200, GOLD: 350 },
         ichAllCatch: 1,
         desc: 'Carbon Surf & L hook — catch ALL 4 targets for +1 ICH!'
+      },
+      {
+        id: 'fjord_ice_classic',
+        area: 'frost_fjord',
+        name: 'ICE SHELF CLASSIC',
+        organizer: 'NORTHERN FJORD GUILD',
+        rodId: 3,
+        hookId: 1,
+        lineId: 2,
+        baits: [1, 2],
+        timeH: 11.0,
+        weatherId: 'CLEAR',
+        pool: ['char', 'redfish', 'pollock', 'haddock', 'lumpfish', 'cod'],
+        tourneySec: 255,
+        ttSec: 75,
+        tourneyTargets: [950, 1750, 2650],
+        ttTargets: [1100, 2150, 3400],
+        payouts: { NONE: 25, BRONZE: 85, SILVER: 165, GOLD: 260 },
+        firstBonus: { BRONZE: 110, SILVER: 210, GOLD: 360 },
+        ichAllCatch: 0,
+        desc: 'Crisp Arctic daylight — Arctic char, redfish & pollock.'
+      },
+      {
+        id: 'fjord_reef_brawl',
+        area: 'frost_fjord',
+        name: 'BASALT REEF BRAWL',
+        organizer: 'IRON WHALERS UNION',
+        rodId: 6,
+        hookId: 2,
+        lineId: 7,
+        baits: [2, 3],
+        timeH: 22.0,
+        weatherId: 'RAIN',
+        pool: ['cod', 'halibut', 'wolffish', 'werewolffish', 'pollock', 'redfish'],
+        tourneySec: 270,
+        ttSec: 80,
+        tourneyTargets: [1600, 2900, 4400],
+        ttTargets: [1900, 3600, 5600],
+        payouts: { NONE: 40, BRONZE: 140, SILVER: 260, GOLD: 420 },
+        firstBonus: { BRONZE: 180, SILVER: 340, GOLD: 600 },
+        ichAllCatch: 0,
+        desc: 'Snowy aurora night — Fjord Steel against heavy reef bruisers.'
+      },
+      {
+        id: 'fjord_leviathan_open',
+        area: 'frost_fjord',
+        name: 'LEVIATHAN TRENCH OPEN',
+        organizer: 'ABYSSAL ARCTIC FLEET',
+        rodId: 8,
+        hookId: 3,
+        lineId: 9,
+        baits: [3, 2],
+        timeH: 23.0,
+        weatherId: 'STORM',
+        pool: ['gshark', 'redwoodshark', 'werewolffish', 'halibut', 'cod', 'wolffish'],
+        tourneySec: 300,
+        ttSec: 90,
+        tourneyTargets: [2800, 5200, 8000],
+        ttTargets: [3200, 6200, 9800],
+        payouts: { NONE: 60, BRONZE: 240, SILVER: 460, GOLD: 750 },
+        firstBonus: { BRONZE: 320, SILVER: 620, GOLD: 1100 },
+        ichAllCatch: 1,
+        desc: 'Leviathan Winch in a blizzard — catch ALL 4 targets for +1 ICH!'
       }
     ];
 
@@ -131,10 +198,12 @@
 
     function captureCampaignSnapshot() {
       return {
+        currentArea: game.currentArea || activeAreaId || 'home_lake',
         equippedRod: game.equippedRod,
         equippedHook: game.equippedHook,
         equippedLine: game.equippedLine,
         selectedBait: game.selectedBait,
+        specialBaitEquipped: Boolean(game.specialBaitEquipped),
         streak: game.streak,
         timeOfDayHours: game.timeOfDayHours,
         weatherId: game.weatherId,
@@ -154,6 +223,7 @@
       game.equippedHook = snap.equippedHook;
       game.equippedLine = snap.equippedLine;
       game.selectedBait = snap.selectedBait;
+      game.specialBaitEquipped = Boolean(snap.specialBaitEquipped);
       game.streak = snap.streak;
       game.timeOfDayHours = snap.timeOfDayHours;
       game.weatherId = snap.weatherId;
@@ -164,6 +234,9 @@
         b.stock = snap.baitStock[i];
         b.tier = snap.baitTier[i];
       });
+      if (snap.currentArea && typeof switchArea === 'function' && activeAreaId !== snap.currentArea) {
+        switchArea(snap.currentArea, { force: true, silent: true, save: false, skipReset: true });
+      }
     }
 
     function updateEventHUD() {
@@ -247,10 +320,15 @@
       if (game.shopOpen) toggleShop(false);
       if (game.encycOpen) toggleEncyclopedia(false);
       if (game.boardOpen) toggleChallengeBoard(false);
+      if (game.travelOpen && typeof toggleTravelModal === 'function') toggleTravelModal(false);
 
       if (game.mode === 'FREE') {
         saveGame();
         campaignSnapshot = captureCampaignSnapshot();
+      }
+
+      if (setup.area && typeof switchArea === 'function' && activeAreaId !== setup.area) {
+        switchArea(setup.area, { force: true, silent: true, save: false, skipReset: true });
       }
 
       const { prizeId, bonusIds } = pickEventTargets(setup.pool);
@@ -258,6 +336,7 @@
       const targets = mode === 'TIME_ATTACK' ? setup.ttTargets : setup.tourneyTargets;
 
       game.mode = mode;
+      game.specialBaitEquipped = false;
       game.eventState = {
         setup,
         prizeId,
@@ -297,6 +376,8 @@
 
       updateEnvUI();
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof updateAreaUI === 'function') updateAreaUI();
+      if (typeof updateSpecialBaitUI === 'function') updateSpecialBaitUI();
       applyRodVisuals();
       syncSelectedBaitUI();
       resetToAim();
@@ -541,6 +622,8 @@
 
       updateEnvUI();
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof updateAreaUI === 'function') updateAreaUI();
+      if (typeof updateSpecialBaitUI === 'function') updateSpecialBaitUI();
       applyRodVisuals();
       syncSelectedBaitUI();
       updateIchtyumUI();
@@ -579,6 +662,7 @@
       if (game.shopOpen) toggleShop(false);
       if (game.encycOpen) toggleEncyclopedia(false);
       if (game.boardOpen) toggleChallengeBoard(false);
+      if (game.travelOpen && typeof toggleTravelModal === 'function') toggleTravelModal(false);
       closeModeSelect();
       const summaryEl = document.getElementById('event-summary-modal');
       if (summaryEl) summaryEl.classList.remove('show');
@@ -588,6 +672,7 @@
       if (!tModal) return;
       document.getElementById('title-cash').textContent = `$${game.cash}`;
       updateIchtyumUI();
+      if (typeof updateAreaUI === 'function') updateAreaUI();
       const speciesCount = (game.fishLog && typeof game.fishLog === 'object') ? Object.keys(game.fishLog).length : 0;
       document.getElementById('title-dex').textContent = `${speciesCount} / ${SPECIES_TABLE.length} SPECIES`;
       document.getElementById('title-streak').textContent = `BEST x${Math.max(game.streak, (game.stats && game.stats.bestStreak) || 0)}`;
@@ -628,6 +713,9 @@
         const baitNames = s.baits.map((id) => BAIT_TYPES[id].premName).join(' / ');
         const missing = getEventMissingGear(s);
         const locked = missing.length > 0;
+        const areaDef = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[s.area]) ? AREA_DEFS[s.area] : null;
+        const areaTag = areaDef ? areaDef.name : 'HOME LAKE';
+        const wLbl = (areaDef && areaDef.weatherLabels && areaDef.weatherLabels[s.weatherId]) || s.weatherId;
 
         const medalShort = { BRONZE: 'BRZ', SILVER: 'SLV', GOLD: 'GLD' };
         const unclaimedBonuses = ['BRONZE', 'SILVER', 'GOLD']
@@ -646,7 +734,7 @@
         card.innerHTML = `
           <div>
             <div class="rod-info-name">${s.name} ${medal !== 'NONE' ? `<span class="medal-pill medal-${medal.toLowerCase()}">${medal}</span>` : ''}</div>
-            <div class="rod-info-stats">${s.organizer} &bull; ${formatEventClock(sec)} &bull; ${s.weatherId}</div>
+            <div class="rod-info-stats">${areaTag} &bull; ${s.organizer} &bull; ${formatEventClock(sec)} &bull; ${wLbl}</div>
             <div class="rod-info-stats" style="color:#63f5ff;">REQ GEAR: ${rodName} &bull; ${hkName} HOOK &bull; ${lnName} (BAITS LOANED: ${baitNames})</div>
             <div class="rod-info-stats" style="color:#ffe059;">BRZ ${targets[0]} / SLV ${targets[1]} / GLD ${targets[2]} &bull; BEST: ${best}</div>
             <div class="rod-info-stats" style="color:#5eff82;">PAY: $${s.payouts.BRONZE} / $${s.payouts.SILVER} / $${s.payouts.GOLD}${ichNote}</div>

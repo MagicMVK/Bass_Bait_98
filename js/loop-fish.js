@@ -204,8 +204,13 @@
         const hk = getCurrentHook();
         const ln = getCurrentLine();
 
-        // Check nearby rare first for clear feedback on weather/time, bait, hook size, or line thickness
-        const nearRare = ambientFish.find((f) => f.spookTimer <= 0 && f.rareBait === game.selectedBait && (posGap(f) < 7.5 || anchorGap(f) < 6.5));
+        // Check nearby rare first for clear feedback on weather/time, bait, hook size, special bait/line, or line thickness
+        const nearRare = ambientFish.find((f) => {
+          if (f.spookTimer > 0 || f.rareBait === undefined) return false;
+          const spR = SPECIES_TABLE[f.speciesIdx];
+          const baitHit = f.rareBait === game.selectedBait || (spR && Array.isArray(spR.favBaits) && spR.favBaits.includes(game.selectedBait));
+          return baitHit && (posGap(f) < 7.5 || anchorGap(f) < 6.5);
+        });
         let chosen = null;
 
         if (nearRare) {
@@ -217,11 +222,17 @@
           } else if (envRare.status === 'ULTRA_RARE' && Math.random() > envRare.mult * 2.2) {
             showCallout('VERY SHY RIGHT NOW!', `${spRare.name} — TRY PEAK TIME / WEATHER`, 1450);
             game.biteTimer = 2.0;
+          } else if (spRare.requiresSpecialBait && !game.castUsedSpecialBait) {
+            showCallout('NEEDS SPECIAL BAIT!', `${spRare.name} WANTS BUTTERED KRILL (SHOP [S])`, 1750);
+            game.biteTimer = 2.4;
+          } else if (spRare.requiresSpecialLine && ln.specialTag !== spRare.requiresSpecialLine) {
+            showCallout('NEEDS SPECIAL LINE!', `${spRare.name} REQUIRES SUCTION-BRAID (SHOP [S])`, 1750);
+            game.biteTimer = 2.4;
           } else if (!game.castUsedPremium) {
             showCallout('NEEDS PREMIUM BAIT!', `${spRare.name} IGNORED FREE BAIT`, 1350);
             game.biteTimer = 2.4;
           } else if (spRare.hooks ? !spRare.hooks.includes(hk.id) : hk.id < spRare.minHook) {
-            const needTxt = spRare.hooks ? `NEEDS ${spRare.hooks.map((h) => HOOK_TYPES[h].code).join('/')} HOOK!` : (spRare.minHook === 2 ? 'NEEDS L HOOK!' : 'NEEDS M/L HOOK!');
+            const needTxt = spRare.hooks ? `NEEDS ${spRare.hooks.map((h) => HOOK_TYPES[h].code).join('/')} HOOK!` : (spRare.minHook >= 3 ? 'NEEDS XL HOOK!' : (spRare.minHook === 2 ? 'NEEDS L HOOK!' : 'NEEDS M/L HOOK!'));
             showCallout('WRONG HOOK SIZE!', `${spRare.name} — ${needTxt}`, 1500);
             game.biteTimer = 2.4;
           } else if (spRare.wrKg < ln.avoidBelowKg) {
@@ -245,7 +256,7 @@
           const depthOk = envActive.filter((f) => !(getSpeciesBehavior(SPECIES_TABLE[f.speciesIdx]).depthBand === 'BOTTOM' && game.selectedBait === 1));
           const hookOk = depthOk.filter((f) => {
             const sp = SPECIES_TABLE[f.speciesIdx];
-            return sp.hooks ? sp.hooks.includes(hk.id) : !((hk.id === 0 && sp.sizeClass === 2) || (hk.id === 1 && sp.wrKg > 40) || (hk.id === 2 && sp.sizeClass === 0));
+            return sp.hooks ? sp.hooks.includes(hk.id) : !((hk.id === 0 && sp.sizeClass >= 2) || (hk.id === 1 && sp.wrKg > 40) || (hk.id >= 2 && sp.sizeClass === 0));
           });
           const baitOk = hookOk.filter((f) => !SPECIES_TABLE[f.speciesIdx].picky || game.castUsedPremium);
           const lineOk = baitOk.filter((f) => SPECIES_TABLE[f.speciesIdx].wrKg >= ln.avoidBelowKg);
@@ -264,9 +275,10 @@
               const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, baitId);
               let score = posGap(f) * 1.45;
               if (sp.favBaits.includes(baitId)) score -= 6.0;
-              if (hk.id === 0) score += (sp.sizeClass === 0 ? -2.5 : (sp.sizeClass === 2 ? 4 : 0));
+              if (hk.id === 0) score += (sp.sizeClass === 0 ? -2.5 : (sp.sizeClass >= 2 ? 4 : 0));
               else if (hk.id === 1 && sp.sizeClass === 1) score -= 2.5;
               else if (hk.id === 2 && sp.sizeClass === 2) score -= 2.5;
+              else if (hk.id === 3 && sp.sizeClass >= 3) score -= 3.5;
               if (sp.hooks && sp.hooks.includes(hk.id) && (hk.id === sp.hooks[0] || sp.hooks.length === 1)) {
                 score -= 2.5;
               }

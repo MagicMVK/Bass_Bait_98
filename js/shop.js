@@ -60,14 +60,15 @@
         const isEq = game.equippedLine === ln.id;
         const canEquip = ln.stockM >= 12;
         const card = document.createElement('div');
-        card.className = 'rod-card' + (isEq ? ' equipped' : '');
+        card.className = 'rod-card' + (isEq ? ' equipped' : (ln.specialTag ? ' ich-card' : ''));
         const eqHtml = canEquip
           ? `<button class="${isEq ? 'rod-buy-btn equipped' : 'rod-buy-btn owned'}" data-line-equip="${ln.id}" style="min-width:74px;padding:6px 6px;">${isEq ? 'EQUIPPED' : 'EQUIP'}</button>`
           : '';
         const buyDisabled = game.cash < ln.price;
+        const nameStyle = ln.specialTag ? 'color:#63f5ff;' : '';
         card.innerHTML = `
           <div>
-            <div class="rod-info-name">${ln.name} (LEFT: ${Math.floor(ln.stockM)}m)</div>
+            <div class="rod-info-name" style="${nameStyle}">${ln.name} (LEFT: ${Math.floor(ln.stockM)}m)</div>
             <div class="rod-info-stats">${ln.desc}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch;">
@@ -108,10 +109,39 @@
         elShopList.appendChild(card);
       });
 
+      // 3a. Frost Fjord Specialty Bait (Buttered Krill)
+      if (typeof SPECIAL_BAIT !== 'undefined') {
+        const spStock = game.specialBaitStock || 0;
+        const spEq = Boolean(game.specialBaitEquipped && spStock > 0);
+        const spHdr = document.createElement('div');
+        spHdr.className = 'shop-sec-title';
+        spHdr.style.color = '#ffe059';
+        spHdr.textContent = 'FJORD SPECIALTY BAIT';
+        elShopList.appendChild(spHdr);
+
+        const spCard = document.createElement('div');
+        spCard.className = 'rod-card ich-card' + (spEq ? ' equipped' : '');
+        const spEqBtn = spStock > 0
+          ? `<button class="rod-buy-btn ${spEq ? 'equipped' : 'owned'}" data-special-equip="1" style="min-width:74px;padding:6px 6px;">${spEq ? 'ACTIVE' : 'EQUIP'}</button>`
+          : '';
+        spCard.innerHTML = `
+          <div>
+            <div class="rod-info-name" style="color:#ffe059;">★ ${SPECIAL_BAIT.name} (OWNED: ${spStock})</div>
+            <div class="rod-info-stats">${SPECIAL_BAIT.desc}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch;">
+            ${spEqBtn}
+            <button class="rod-buy-btn" data-special-buy="1" ${game.cash < SPECIAL_BAIT.packPrice ? 'disabled' : ''} style="min-width:74px;padding:6px 6px;">+${SPECIAL_BAIT.packQty} ($${SPECIAL_BAIT.packPrice})</button>
+          </div>
+        `;
+        elShopList.appendChild(spCard);
+      }
+
       // 3b. Ichtyum Area Upgrades (Per Area: T2/T3 Baits + Small Fryer)
+      const areaName = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[game.currentArea]) ? AREA_DEFS[game.currentArea].name : 'HOME LAKE';
       const ichHdr = document.createElement('div');
       ichHdr.className = 'shop-sec-title ich-sec';
-      ichHdr.textContent = 'ICHTYUM AREA UPGRADES (HOME LAKE — PER AREA)';
+      ichHdr.textContent = `ICHTYUM AREA UPGRADES (${areaName} — PER AREA)`;
       elShopList.appendChild(ichHdr);
 
       BAIT_TYPES.forEach((b) => {
@@ -300,6 +330,33 @@
         });
       });
 
+      const spBuyBtn = elShopList.querySelector('button[data-special-buy]');
+      if (spBuyBtn && typeof SPECIAL_BAIT !== 'undefined') {
+        spBuyBtn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
+          if (game.cash >= SPECIAL_BAIT.packPrice) {
+            const hadNone = (game.specialBaitStock || 0) <= 0;
+            game.cash -= SPECIAL_BAIT.packPrice;
+            game.specialBaitStock = (game.specialBaitStock || 0) + SPECIAL_BAIT.packQty;
+            if (hadNone) game.specialBaitEquipped = true;
+            applyRodVisuals();
+            if (typeof updateSpecialBaitUI === 'function') updateSpecialBaitUI();
+            saveGame();
+            AudioEngine.catchFanfare();
+            renderShop();
+          }
+        });
+      }
+
+      const spEqBtn = elShopList.querySelector('button[data-special-equip]');
+      if (spEqBtn && typeof toggleSpecialBait === 'function') {
+        spEqBtn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
+          toggleSpecialBait();
+          renderShop();
+        });
+      }
+
       elShopList.querySelectorAll('button[data-bait-upgrade]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const b = BAIT_TYPES[Number(btn.dataset.baitUpgrade)];
@@ -389,6 +446,9 @@
         }
         if (game.modeSelectOpen && typeof closeModeSelect === 'function') {
           closeModeSelect();
+        }
+        if (game.travelOpen && typeof toggleTravelModal === 'function') {
+          toggleTravelModal(false);
         }
       }
       game.shopOpen = next;

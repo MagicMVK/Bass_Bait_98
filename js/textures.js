@@ -1,6 +1,26 @@
     // =========================================================================
     // 2. PS1 VISUAL SETTINGS & PROCEDURAL PIXEL-ART TEXTURE FACTORY
     // =========================================================================
+    const AREA_DEFS = {
+      home_lake: {
+        id: 'home_lake',
+        name: 'HOME LAKE',
+        short: 'LAKE',
+        subtitle: 'Warm Freshwater Bass & Abyss Pond',
+        maxDepth: 12.5,
+        weatherLabels: { CLEAR: 'CLEAR', OVERCAST: 'CLOUDY', RAIN: 'RAIN', STORM: 'STORM' }
+      },
+      frost_fjord: {
+        id: 'frost_fjord',
+        name: 'FROST FJORD',
+        short: 'FJORD',
+        subtitle: 'Freezing Arctic Fjord & Leviathan Trench',
+        maxDepth: 22.0,
+        weatherLabels: { CLEAR: 'CRISP', OVERCAST: 'FOGGY', RAIN: 'SNOW', STORM: 'BLIZZARD' }
+      }
+    };
+    let activeAreaId = 'home_lake';
+
     const ps1State = {
       lowres: true,
       jitter: true,
@@ -161,3 +181,88 @@
         ctx.stroke();
       });
     });
+
+    // --- Frost Fjord Arctic Pixel Textures ---
+    const fjordWaterTex = makePixelTexture(64, 64, (ctx, w, h) => {
+      ctx.fillStyle = '#104466';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        for (let x = 0; x < w; x += 8) {
+          const offset = (y % 8 === 0) ? 0 : 4;
+          const m = (x + y * 5) % 24;
+          ctx.fillStyle = m === 0 ? '#d4f2ff' : m < 8 ? '#48b8e0' : '#0b2e47';
+          ctx.fillRect((x + offset) % w, y, m === 0 ? 4 : 6, 2);
+        }
+      }
+    }, 16, 16);
+
+    const fjordBedTex = makePixelTexture(64, 64, (ctx, w, h) => {
+      ctx.fillStyle = '#4c5866';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        for (let x = 0; x < w; x += 4) {
+          const r = (x * 13 + y * 29) % 7;
+          ctx.fillStyle = r === 0 ? '#36404c' : r === 1 ? '#6e7e91' : '#44505e';
+          ctx.fillRect(x, y, 3, 3);
+        }
+      }
+    }, 12, 12);
+
+    const fjordCliffTex = makePixelTexture(64, 64, (ctx, w, h) => {
+      ctx.fillStyle = '#2b3440';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const n = (x * 7 + y * 19) % 9;
+          ctx.fillStyle = n === 0 ? '#c9dce8' : n < 3 ? '#1e2630' : n < 6 ? '#3a4656' : '#2f3a48';
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+    });
+
+    const iceTex = makePixelTexture(32, 32, (ctx, w, h) => {
+      ctx.fillStyle = '#bfeaff';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        for (let x = 0; x < w; x += 4) {
+          const r = (x * 11 + y * 17) % 5;
+          ctx.fillStyle = r === 0 ? '#e8f8ff' : r === 1 ? '#7ec8eb' : '#d2f2ff';
+          ctx.fillRect(x, y, 4, 4);
+        }
+      }
+      ctx.strokeStyle = '#62a9cf';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(4, 2); ctx.lineTo(14, 18); ctx.lineTo(28, 12);
+      ctx.stroke();
+    });
+
+    const kelpTex = makePixelTexture(32, 32, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const fronds = [
+        [6, 32, 9, 4, '#2d4724'], [13, 32, 11, 2, '#5e5624'],
+        [20, 32, 22, 6, '#3a5429'], [26, 32, 24, 10, '#4c4620']
+      ];
+      fronds.forEach(([x0, y0, x1, y1, col]) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo((x0 + x1) * 0.5 + 4, 17, x1, y1);
+        ctx.stroke();
+        ctx.fillStyle = '#75682a';
+        ctx.fillRect(x1 - 1, y1 + 4, 3, 2);
+      });
+    });
+
+    const fjordBoatTex = makePixelTexture(64, 64, (ctx, w, h) => {
+      ctx.fillStyle = '#e8f0f7';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ff6a1a';
+      ctx.fillRect(0, 18, w, 12);
+      ctx.fillStyle = '#182b42';
+      ctx.fillRect(0, 30, w, 34);
+      ctx.fillStyle = '#63d8ff';
+      ctx.fillRect(0, 14, w, 3);
+    });
+

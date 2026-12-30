@@ -76,6 +76,7 @@
       titleOpen: true,
       modeSelectOpen: false,
       trophyOpen: false,
+      travelOpen: false,
       eventSummaryOpen: false,
       mode: 'FREE',
       eventState: null,
@@ -85,8 +86,17 @@
           baitTiers: [0, 0, 0, 0],
           smallFryer: false,
           smallFryerEnabled: true
+        },
+        frost_fjord: {
+          baitTiers: [0, 0, 0, 0],
+          smallFryer: false,
+          smallFryerEnabled: true
         }
       },
+      specialBaitStock: 0,
+      specialBaitEquipped: false,
+      castUsedSpecialBait: false,
+      suctionAnchored: false,
       castBaitBoostTier: 0,
       castBaitName: '',
       castUsedTier2: false,
@@ -293,6 +303,12 @@
       lastClearRepeat = chosen === 'CLEAR' ? lastClearRepeat + 1 : 0;
       return chosen;
     }
+    function getAreaWeatherLabel(weatherId) {
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[activeAreaId]) ? AREA_DEFS[activeAreaId] : null;
+      if (def && def.weatherLabels && def.weatherLabels[weatherId]) return def.weatherLabels[weatherId];
+      const w = WEATHER_TYPES.find((x) => x.id === weatherId);
+      return w ? w.label : weatherId;
+    }
     function updateEnvUI() {
       const period = getCurrentTimePeriod();
       const weather = getCurrentWeather();
@@ -301,9 +317,46 @@
         elHudTime.style.color = { DAWN: '#ffb88c', DAY: '#7ce8ff', DUSK: '#ffe059', NIGHT: '#a89cff' }[period] || '#ffe059';
       }
       if (elHudWeather) {
-        elHudWeather.textContent = weather.label;
+        elHudWeather.textContent = getAreaWeatherLabel(weather.id);
         elHudWeather.style.color = { CLEAR: '#ffe059', OVERCAST: '#b7c8e0', RAIN: '#63d8ff', STORM: '#ff6b57' }[weather.id] || '#ffe059';
       }
+    }
+    function updateSpecialBaitUI() {
+      const btn = document.getElementById('btn-special-bait');
+      if (!btn) return;
+      const show = (game.mode === 'FREE') && (game.specialBaitStock > 0) && (activeAreaId === 'frost_fjord');
+      btn.style.display = show ? 'flex' : 'none';
+      if (show) {
+        const active = Boolean(game.specialBaitEquipped);
+        btn.classList.toggle('active', active);
+        const lbl = document.getElementById('special-bait-lbl');
+        const cnt = document.getElementById('special-bait-cnt');
+        if (lbl) lbl.textContent = active ? '★ KRILL: ON' : '☆ KRILL: OFF';
+        if (cnt) cnt.textContent = `x${game.specialBaitStock}`;
+      }
+    }
+    function updateAreaUI() {
+      const isFjord = activeAreaId === 'frost_fjord';
+      const titleEl = document.querySelector('.game-title');
+      if (titleEl) titleEl.textContent = isFjord ? "FROST FJORD '98" : "BASS BAIT '98";
+      const travelBtn = document.getElementById('btn-travel');
+      if (travelBtn) travelBtn.textContent = isFjord ? 'MAP: FJORD [V]' : 'MAP: LAKE [V]';
+      const closeShopBtn = document.getElementById('btn-close-shop');
+      if (closeShopBtn) closeShopBtn.textContent = isFjord ? 'BACK TO FJORD [S / ESC]' : 'BACK TO LAKE [S / ESC]';
+      const closeLogBtn = document.getElementById('btn-close-log');
+      if (closeLogBtn) closeLogBtn.textContent = isFjord ? 'BACK TO FJORD [E / ESC]' : 'BACK TO LAKE [E / ESC]';
+      const areaLakeBtn = document.getElementById('btn-area-lake');
+      const areaFjordBtn = document.getElementById('btn-area-fjord');
+      if (areaLakeBtn && areaFjordBtn) {
+        const log = game.fishLog || {};
+        const lakeCnt = SPECIES_TABLE.filter((s) => s.area === 'home_lake' && log[s.id]).length;
+        const fjordCnt = SPECIES_TABLE.filter((s) => s.area === 'frost_fjord' && log[s.id]).length;
+        areaLakeBtn.textContent = `HOME LAKE (${lakeCnt}/15)`;
+        areaFjordBtn.textContent = `FROST FJORD (${fjordCnt}/15)`;
+        areaLakeBtn.classList.toggle('active', !isFjord);
+        areaFjordBtn.classList.toggle('active', isFjord);
+      }
+      updateSpecialBaitUI();
     }
     function advanceTimeAndWeather(hoursDelta = 4) {
       if (game.mode !== 'FREE') {
@@ -323,7 +376,7 @@
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
       if (typeof saveGame === 'function') saveGame();
       AudioEngine.reelClick();
-      showCallout(`${getCurrentTimePeriod()} • ${getCurrentWeather().label}`, `${formatGameClock(game.timeOfDayHours)} — CONDITIONS SHIFTED`, 1400);
+      showCallout(`${getCurrentTimePeriod()} • ${getAreaWeatherLabel(game.weatherId)}`, `${formatGameClock(game.timeOfDayHours)} — CONDITIONS SHIFTED`, 1400);
     }
     function getLureActionLabel(baitId) {
       if (baitId === 1) return 'POP! [W]';
@@ -443,7 +496,7 @@
       }
       const owned = HOOK_TYPES.filter((h) => h.owned);
       if (owned.length <= 1) {
-        showCallout('SMALL HOOK ONLY', 'BUY M & L HOOKS IN SHOP [S]', 1100);
+        showCallout('SMALL HOOK ONLY', 'BUY M, L & XL HOOKS IN SHOP [S]', 1100);
         AudioEngine.reelClick();
         return;
       }
@@ -457,7 +510,11 @@
     }
 
     function clampCastDistance(angle, dist) {
-      while (dist > 3.5 && getLakebedY(Math.sin(angle) * dist, -Math.cos(angle) * dist) > -0.7) {
+      const maxR = activeAreaId === 'frost_fjord' ? 84 : 80;
+      while (dist > 3.5) {
+        const tx = Math.sin(angle) * dist;
+        const tz = -Math.cos(angle) * dist;
+        if (Math.hypot(tx, tz + 12) <= maxR && getLakebedY(tx, tz) <= -0.7) break;
         dist -= 0.5;
       }
       return Math.max(3.5, dist);
@@ -473,4 +530,5 @@
       updateHookUI();
       updateLineUI();
       updateBaitBarUI();
+      updateSpecialBaitUI();
     }

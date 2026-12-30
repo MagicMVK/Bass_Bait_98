@@ -32,7 +32,7 @@
           const isFav = bait.favZones.includes(game.currentZone);
           const ttBiteMult = game.mode === 'TIME_ATTACK' ? 0.62 : 1.0;
           const splashDepth = Math.abs(getLakebedY(game.lurePos.x, game.lurePos.z));
-          const jigSinkGrace = (bait.id === 3 && splashDepth > 3.5) ? 1.0 : 0.0;
+          const jigSinkGrace = (bait.id === 3 && splashDepth > 10.0) ? 1.5 : ((bait.id === 3 && splashDepth > 3.5) ? 1.0 : 0.0);
           game.biteTimer = ((isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0)) + jigSinkGrace) * ttBiteMult;
 
           game.splashPulse = 1.0;
@@ -101,7 +101,8 @@
         } else {
           game.stillTime += dt;
           if (bait.id === 3) {
-            game.lurePos.y = Math.max(floorLimit, game.lurePos.y - bait.sinkRate * dt);
+            const sinkMult = activeAreaId === 'frost_fjord' ? 1.65 : 1.0;
+            game.lurePos.y = Math.max(floorLimit, game.lurePos.y - bait.sinkRate * sinkMult * dt);
           } else if (bait.id === 2) {
             game.lurePos.y = Math.min(0.03, game.lurePos.y + bait.riseRate * dt);
           } else {
@@ -201,7 +202,7 @@
       const probeX = (game.phase === 'AIM' || game.phase === 'CHARGING') ? castReticle.position.x : game.lurePos.x;
       const probeZ = (game.phase === 'AIM' || game.phase === 'CHARGING') ? castReticle.position.z : game.lurePos.z;
       const probeBedY = Math.min(-0.6, getLakebedY(probeX, probeZ));
-      const maxPondDepth = 12.5;
+      const maxPondDepth = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[activeAreaId]) ? AREA_DEFS[activeAreaId].maxDepth : 12.5;
       const bedFraction = Math.min(0.95, Math.abs(probeBedY) / maxPondDepth);
       elDepthBedFill.style.height = `${Math.round((1.0 - bedFraction) * 85 + 10)}%`;
       const lureDepth = Math.max(0, -game.lurePos.y);

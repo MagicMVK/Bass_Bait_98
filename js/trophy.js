@@ -135,7 +135,21 @@
       const strip = document.getElementById('trophy-pills');
       if (!strip) return;
       strip.innerHTML = '';
-      SPECIES_TABLE.forEach((sp) => {
+      const activeSp = SPECIES_TABLE.find((s) => s.id === trophyActiveId);
+      const pillArea = activeSp ? activeSp.area : (activeAreaId || 'home_lake');
+      const areaBtn = (id, label) => {
+        const b = document.createElement('button');
+        b.className = 'trophy-pill caught' + (pillArea === id ? ' active' : '');
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          const first = SPECIES_TABLE.find((s) => s.area === id);
+          if (first) selectTrophySpecies(first.id);
+        });
+        strip.appendChild(b);
+      };
+      areaBtn('home_lake', 'LAKE');
+      areaBtn('frost_fjord', 'FJORD');
+      SPECIES_TABLE.filter((sp) => sp.area === pillArea).forEach((sp) => {
         const caught = Boolean(game.fishLog && game.fishLog[sp.id]);
         const btn = document.createElement('button');
         btn.className = 'trophy-pill' + (sp.id === trophyActiveId ? ' active' : '') + (caught ? ' caught' : '');
@@ -207,11 +221,14 @@
       if (game.shopOpen && typeof toggleShop === 'function') toggleShop(false);
       if (game.encycOpen && typeof toggleEncyclopedia === 'function') toggleEncyclopedia(false);
       if (game.boardOpen && typeof toggleChallengeBoard === 'function') toggleChallengeBoard(false);
+      if (game.travelOpen && typeof toggleTravelModal === 'function') toggleTravelModal(false);
       if (game.modeSelectOpen && typeof closeModeSelect === 'function') closeModeSelect();
 
       ensureTrophyScene();
-      const firstCaught = SPECIES_TABLE.find((s) => game.fishLog && game.fishLog[s.id]);
-      const startId = speciesId || (firstCaught ? firstCaught.id : SPECIES_TABLE[0].id);
+      const areaFirstCaught = SPECIES_TABLE.find((s) => s.area === activeAreaId && game.fishLog && game.fishLog[s.id]);
+      const anyFirstCaught = SPECIES_TABLE.find((s) => game.fishLog && game.fishLog[s.id]);
+      const areaFirst = SPECIES_TABLE.find((s) => s.area === activeAreaId);
+      const startId = speciesId || (areaFirstCaught ? areaFirstCaught.id : (anyFirstCaught ? anyFirstCaught.id : (areaFirst ? areaFirst.id : SPECIES_TABLE[0].id)));
       trophyYaw = Math.PI * 0.48;
       trophyPitch = 0.08;
       trophyLastPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.85;

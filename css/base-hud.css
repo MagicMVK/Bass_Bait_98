@@ -267,6 +267,36 @@
       text-shadow: 0 0 8px rgba(255, 210, 50, 0.85), 0 0 12px rgba(158, 46, 255, 0.6);
     }
 
+    .special-bait-btn {
+      width: 100%;
+      background: rgba(10, 32, 54, 0.92);
+      border: 2px solid #63f5ff;
+      box-shadow: 3px 3px 0 #000;
+      color: #c8f7ff;
+      font-family: 'VT323', monospace;
+      font-size: 16px;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .special-bait-btn.active {
+      background: linear-gradient(180deg, #5e4408 0%, #362504 100%);
+      border-color: #ffe059;
+      color: #ffe059;
+      box-shadow: 0 0 8px rgba(255, 224, 89, 0.45), 3px 3px 0 #000;
+      transform: translateX(3px);
+    }
+
+    .special-bait-btn:active {
+      transform: translate(1px, 1px);
+    }
+
     /* Fish Interest Meter Dock (Shows during WAITING when a fish approaches) */
     .interest-dock {
       position: fixed;
@@ -379,8 +409,22 @@
     }
 
     .env-wait-btn:active,
-    .env-mode-btn:active {
+    .env-mode-btn:active,
+    .env-travel-btn:active {
       transform: translate(1px, 1px);
+    }
+
+    .env-travel-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #1f7a9c 0%, #104263 100%);
+      border: 1px solid #63f5ff;
+      color: #e6fcff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      padding: 5px 2px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      white-space: nowrap;
     }
 
     .ps1-drawer {

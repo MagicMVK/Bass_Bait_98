@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 4;
+    const SAVE_VERSION = 5;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -86,6 +86,7 @@
         version: SAVE_VERSION,
         unit: 'metric',
         savedAt: Date.now(),
+        currentArea: (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[game.currentArea]) ? game.currentArea : 'home_lake',
         cash: Math.max(0, Math.floor(game.cash)),
         ichtyum: Math.max(0, Math.floor(game.ichtyum || 0)),
         caughtCount: Math.max(0, Math.floor(game.caughtCount)),
@@ -94,6 +95,8 @@
         equippedHook: game.equippedHook,
         equippedLine: game.equippedLine || 0,
         selectedBait: game.selectedBait,
+        specialBaitStock: Math.max(0, Math.floor(game.specialBaitStock || 0)),
+        specialBaitEquipped: Boolean(game.specialBaitEquipped && (game.specialBaitStock || 0) > 0),
         rodsOwned: ROD_TYPES.map((r) => !!r.owned),
         hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
         gearOwned: GEAR.map((g) => !!g.owned),
@@ -200,6 +203,13 @@
           smallFryerEnabled: true
         };
       }
+      if (!out.frost_fjord) {
+        out.frost_fjord = {
+          baitTiers: [0, 0, 0, 0],
+          smallFryer: false,
+          smallFryerEnabled: true
+        };
+      }
       return out;
     }
 
@@ -222,6 +232,20 @@
         if (isValidNonNegInt(data.streak)) {
           game.streak = Math.floor(data.streak);
         }
+
+        if (typeof AREA_DEFS !== 'undefined' && typeof data.currentArea === 'string' && AREA_DEFS[data.currentArea]) {
+          game.currentArea = data.currentArea;
+          activeAreaId = data.currentArea;
+        } else {
+          game.currentArea = 'home_lake';
+          activeAreaId = 'home_lake';
+        }
+        if (isValidNonNegInt(data.specialBaitStock)) {
+          game.specialBaitStock = Math.floor(data.specialBaitStock);
+        } else {
+          game.specialBaitStock = 0;
+        }
+        game.specialBaitEquipped = Boolean(data.specialBaitEquipped && game.specialBaitStock > 0);
 
         if (Array.isArray(data.rodsOwned)) {
           ROD_TYPES.forEach((r, i) => {
@@ -260,6 +284,8 @@
           LINE_TYPES.forEach((l, i) => {
             if (isValidNonNegInt(data.lineStock[i])) {
               l.stockM = Math.floor(data.lineStock[i]);
+            } else {
+              l.stockM = DEFAULT_LINE_STOCK[i] || 0;
             }
           });
         }
@@ -439,12 +465,20 @@
       game.equippedHook = 0;
       game.equippedLine = 0;
       game.selectedBait = 0;
+      game.currentArea = 'home_lake';
+      game.specialBaitStock = 0;
+      game.specialBaitEquipped = false;
       game.timeOfDayHours = 17.5;
       game.weatherId = 'CLEAR';
       game.fishLog = {};
       game.unlocks = {};
       game.areaUpgrades = {
         home_lake: {
+          baitTiers: [0, 0, 0, 0],
+          smallFryer: false,
+          smallFryerEnabled: true
+        },
+        frost_fjord: {
           baitTiers: [0, 0, 0, 0],
           smallFryer: false,
           smallFryerEnabled: true
@@ -467,9 +501,14 @@
         LINE_TYPES.forEach((l, i) => { l.stockM = DEFAULT_LINE_STOCK[i]; });
       }
 
+      if (typeof switchArea === 'function') {
+        switchArea('home_lake', { force: true, silent: true, save: false, skipReset: true });
+      }
       elHudCount.textContent = '0';
       if (typeof updateEnvUI === 'function') updateEnvUI();
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof updateAreaUI === 'function') updateAreaUI();
+      if (typeof updateSpecialBaitUI === 'function') updateSpecialBaitUI();
       if (typeof applyEquippedSkins === 'function') applyEquippedSkins();
       if (typeof updateIchtyumUI === 'function') updateIchtyumUI();
       if (typeof updateChallengeBadge === 'function') updateChallengeBadge();

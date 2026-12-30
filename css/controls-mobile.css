@@ -322,9 +322,14 @@
         font-size: 14px;
       }
       .env-wait-btn,
-      .env-mode-btn {
+      .env-mode-btn,
+      .env-travel-btn {
         font-size: 5.5px;
         padding: 4px 1px;
+      }
+      .title-area-btn {
+        font-size: 6.5px;
+        padding: 7px 2px;
       }
       .hud-left-col {
         top: 8px;
@@ -363,6 +368,10 @@
       }
       .bait-btn {
         font-size: 14px;
+        padding: 3px 6px;
+      }
+      .special-bait-btn {
+        font-size: 13px;
         padding: 3px 6px;
       }
       .bait-tag {
@@ -435,6 +444,10 @@
       }
       .bait-btn {
         font-size: 13px;
+        padding: 2px 5px;
+      }
+      .special-bait-btn {
+        font-size: 12px;
         padding: 2px 5px;
       }
       .bait-tag {
