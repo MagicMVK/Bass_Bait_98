@@ -34,7 +34,7 @@
 
       const totalRares = SPECIES_TABLE.filter((sp) => sp.rare).length;
       elEncycProgress.textContent = `${caughtSpecies} / ${SPECIES_TABLE.length} CAUGHT`;
-      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ANCIENTS: ${caughtAncients} • CATCHES: ${game.caughtCount}`;
+      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • CATCHES: ${game.caughtCount}`;
       elEncycGrid.innerHTML = '';
 
       SPECIES_TABLE.forEach((sp) => {
@@ -58,7 +58,7 @@
 
         if (caught) {
           const badge = rec.ancientCount > 0
-            ? `<div class="encyc-badge ancient">ANCIENT x${rec.ancientCount}</div>`
+            ? `<div class="encyc-badge ancient abyssal-gothic">Abyssal x${rec.ancientCount}</div>`
             : rec.monsterCount > 0
               ? `<div class="encyc-badge monster">MONSTER x${rec.monsterCount}</div>`
               : (sp.rare ? `<div class="encyc-badge rare-tag">RARE</div>` : '');
@@ -99,11 +99,19 @@
     }
 
     function toggleEncyclopedia(forceState = null) {
-      if (game.phase === 'FIGHT' || game.phase === 'CASTING') return;
+      if (game.phase === 'FIGHT' || game.phase === 'CASTING' || game.titleOpen || game.eventSummaryOpen) return;
       const next = forceState !== null ? forceState : !game.encycOpen;
-      if (next && game.shopOpen) {
-        game.shopOpen = false;
-        elShopModal.classList.remove('show');
+      if (next) {
+        if (game.shopOpen) {
+          game.shopOpen = false;
+          elShopModal.classList.remove('show');
+        }
+        if (game.boardOpen && typeof toggleChallengeBoard === 'function') {
+          toggleChallengeBoard(false);
+        }
+        if (game.modeSelectOpen && typeof closeModeSelect === 'function') {
+          closeModeSelect();
+        }
       }
       game.encycOpen = next;
       elEncycModal.classList.toggle('show', game.encycOpen);

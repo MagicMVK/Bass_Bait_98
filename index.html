@@ -6,11 +6,11 @@
   <title>BASS BAIT '98 — PS1 3D Arcade Fishing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="css/base-hud.css?v=4.0" />
-  <link rel="stylesheet" href="css/panels.css?v=4.0" />
-  <link rel="stylesheet" href="css/controls-mobile.css?v=4.0" />
+  <link rel="stylesheet" href="css/base-hud.css?v=4.1" />
+  <link rel="stylesheet" href="css/panels.css?v=4.1" />
+  <link rel="stylesheet" href="css/controls-mobile.css?v=4.1" />
 </head>
 <body>
   <div id="game-wrap">
@@ -24,17 +24,19 @@
       <div class="game-title">BASS BAIT '98</div>
       <div class="hud-grid">
         <span class="hud-lbl">CASH:</span><span class="hud-val" id="hud-cash" style="color:#5eff82;">$50</span>
+        <span class="hud-lbl">ICHTYUM:</span><span class="hud-val" id="hud-ichtyum" style="color:#d98aff;">0</span>
         <span class="hud-lbl">ROD:</span><span class="hud-val" id="hud-rod">BAMBOO</span>
         <span class="hud-lbl">HOOK:</span><span class="hud-val" id="hud-hook" style="color:#63f5ff;">S (SMALL)</span>
         <span class="hud-lbl">CATCH:</span><span class="hud-val" id="hud-count">0</span>
         <span class="hud-lbl">LINE:</span><span class="hud-val" id="hud-dist">0.0 m</span>
-        <span class="hud-lbl">SPOOL:</span><span class="hud-val" id="hud-spool" style="color:#ffe059;">0.16mm 100m</span>
+        <span class="hud-lbl">SPOOL:</span><span class="hud-val spool-tap" id="hud-spool" title="Tap to switch line [L]" style="color:#ffe059;">0.16mm 100m</span>
         <span class="hud-lbl">STATE:</span><span class="hud-val" id="hud-state">AIMING</span>
       </div>
       <div class="hud-zone-badge" id="hud-zone">SUNKEN TIMBER</div>
       <div class="hud-quick-row">
         <button class="hud-hook-btn" id="btn-cycle-hook">HOOK: S [H]</button>
         <button class="hud-log-btn" id="btn-open-log">LOG [E]</button>
+        <button class="hud-board-btn" id="btn-open-board">BOARD [C]</button>
         <button class="hud-shop-btn" id="btn-open-shop">SHOP [S]</button>
       </div>
     </section>
@@ -47,6 +49,19 @@
       <button class="bait-btn" data-bait="3"><span id="bait-lbl-3">4. RUSTY JIG</span><span class="bait-tag" id="bait-cnt-3">&infin;</span></button>
     </nav>
   </div>
+
+  <!-- Tournament / Time Attack Live HUD Banner -->
+  <section class="event-hud" id="event-hud">
+    <div class="ev-hud-top">
+      <span class="ev-hud-mode" id="ev-hud-mode">TOURNAMENT</span>
+      <span class="ev-hud-timer" id="ev-hud-timer">4:00</span>
+      <button class="ev-quit-btn" id="btn-ev-quit">QUIT</button>
+    </div>
+    <div class="ev-hud-name" id="ev-hud-name">POND PANFISH CUP</div>
+    <div class="ev-hud-score" id="ev-hud-score">0 PTS (BRZ 450)</div>
+    <div class="ev-hud-prize" id="ev-hud-prize">&#9733; PRIZE: BASS</div>
+    <div class="ev-hud-bonuses" id="ev-hud-bonuses"></div>
+  </section>
 
   <!-- Fish Interest Meter (Visible when a fish investigates your lure) -->
   <div class="interest-dock" id="interest-dock">
@@ -67,7 +82,10 @@
         <span id="hud-time" style="color:#ffe059;">DUSK 17:30</span>
         <span id="hud-weather" style="color:#ffe059;">CLEAR</span>
       </div>
-      <button class="env-wait-btn" id="btn-pass-time">WAIT +4H [T]</button>
+      <div class="env-btn-row">
+        <button class="env-wait-btn" id="btn-pass-time">WAIT +4H [T]</button>
+        <button class="env-mode-btn" id="btn-open-modes">MODES [M]</button>
+      </div>
     </section>
 
     <aside class="ps1-drawer" id="ps1-drawer">
@@ -153,7 +171,7 @@
   </div>
 
   <!-- Controls Hint -->
-  <div class="hint-strip">[A/D or &larr;/&rarr;] Aim / Speed / Pull &bull; [SPACE] Cast / Hold Reel &bull; [W] Jerk / Pop / Hop / Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [T] Wait &bull; [E] Log &bull; [S] Shop</div>
+  <div class="hint-strip">[A/D] Aim/Speed/Pull &bull; [SPACE] Cast/Reel &bull; [W] Jerk/Lift &bull; [X] Bail &bull; [B] Bait &bull; [H] Hook &bull; [L] Line &bull; [T] Wait &bull; [E] Log &bull; [C] Board &bull; [S] Shop &bull; [M] Modes</div>
 
   <!-- Bottom Arcade Controls -->
   <div class="controls-bar" id="controls-bar">
@@ -168,6 +186,7 @@
   <div class="catch-card" id="catch-card">
     <div class="catch-banner">FISH LANDED!!</div>
     <div class="catch-species" id="catch-species">LARGEMOUTH BASS</div>
+    <div class="catch-bonus-note" id="catch-bonus-note" style="display:none;"></div>
     <div class="catch-stats">
       <div><span class="catch-stat-lbl">WEIGHT</span><span class="catch-stat-val" id="catch-weight">1.80 kg</span></div>
       <div><span class="catch-stat-lbl">LENGTH</span><span class="catch-stat-val" id="catch-length">48.0 cm</span></div>
@@ -183,7 +202,10 @@
   <div class="shop-modal" id="shop-modal">
     <div class="shop-header">
       <div class="shop-title">TACKLE SHOP</div>
-      <div class="shop-cash" id="shop-cash">$50</div>
+      <div class="shop-currencies">
+        <span class="shop-cash" id="shop-cash">$50</span>
+        <span class="shop-ich" id="shop-ichtyum">0 ICH</span>
+      </div>
     </div>
     <div class="shop-list" id="shop-list"></div>
     <button class="shop-close-btn" id="btn-close-shop">BACK TO LAKE [S / ESC]</button>
@@ -195,33 +217,106 @@
       <div class="shop-title">FISH LOG</div>
       <div class="encyc-progress" id="encyc-progress">0 / 15 CAUGHT</div>
     </div>
-    <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; ANCIENTS: 0 &bull; CATCHES: 0</div>
+    <div class="encyc-subbar" id="encyc-subbar">RARES: 0 / 3 &bull; ABYSSALS: 0 &bull; CATCHES: 0</div>
     <div class="encyc-grid" id="encyc-grid"></div>
     <button class="shop-close-btn" id="btn-close-log">BACK TO LAKE [E / ESC]</button>
   </div>
 
-  <script src="js/audio.js?v=4.0"></script>
-  <script src="js/textures.js?v=4.0"></script>
-  <script src="js/materials.js?v=4.0"></script>
-  <script src="js/scene.js?v=4.0"></script>
-  <script src="js/terrain.js?v=4.0"></script>
-  <script src="js/scenery.js?v=4.0"></script>
-  <script src="js/angler.js?v=4.0"></script>
-  <script src="js/tackle.js?v=4.0"></script>
-  <script src="js/effects.js?v=4.0"></script>
-  <script src="js/fish-textures.js?v=4.0"></script>
-  <script src="js/fish.js?v=4.0"></script>
-  <script src="js/state.js?v=4.0"></script>
-  <script src="js/save.js?v=4.0"></script>
-  <script src="js/shop.js?v=4.0"></script>
-  <script src="js/encyclopedia.js?v=4.0"></script>
-  <script src="js/actions.js?v=4.0"></script>
-  <script src="js/input.js?v=4.0"></script>
-  <script src="js/loop-world.js?v=4.0"></script>
-  <script src="js/loop-phases.js?v=4.0"></script>
-  <script src="js/loop-fight.js?v=4.0"></script>
-  <script src="js/loop-fish.js?v=4.0"></script>
-  <script src="js/loop-camera.js?v=4.0"></script>
-  <script src="js/main.js?v=4.0"></script>
+  <!-- Permanent Challenge & Bounty Board Modal -->
+  <div class="board-modal" id="board-modal">
+    <div class="shop-header">
+      <div class="shop-title">BOUNTY BOARD</div>
+      <div class="shop-currencies">
+        <span class="encyc-progress" id="board-progress">0 / 53 DONE</span>
+        <span class="shop-ich" id="board-ichtyum">0 ICH</span>
+      </div>
+    </div>
+    <div class="board-tabs" id="board-tabs">
+      <button class="board-tab active" data-tab="ALL">ALL</button>
+      <button class="board-tab" data-tab="STREAK">STREAKS</button>
+      <button class="board-tab" data-tab="CATCH">CATCH</button>
+      <button class="board-tab" data-tab="MONSTER">MONSTERS</button>
+      <button class="board-tab" data-tab="BOUNTY">BOUNTIES</button>
+      <button class="board-tab" data-tab="EVENT">EVENTS</button>
+    </div>
+    <div class="board-list" id="board-list"></div>
+    <div class="board-footer">
+      <button class="rod-buy-btn board-claim-btn" id="btn-claim-all" disabled>ALL CLAIMED</button>
+      <button class="shop-close-btn" id="btn-close-board">BACK [C / ESC]</button>
+    </div>
+  </div>
+
+  <!-- PS1 Title Screen Overlay -->
+  <div class="title-modal" id="title-modal">
+    <div class="title-box">
+      <div class="title-kicker">PS1 3D ARCADE FISHING</div>
+      <h1 class="title-logo">BASS BAIT '98</h1>
+      <div class="title-stats">
+        <span id="title-cash" style="color:#5eff82;">$50</span>
+        <span id="title-ichtyum" style="color:#d98aff;">0 ICH</span>
+        <span id="title-dex" style="color:#63f5ff;">0 / 15 SPECIES</span>
+        <span id="title-streak" style="color:#ffe059;">BEST x0</span>
+      </div>
+      <div class="title-menu">
+        <button class="title-btn title-btn-primary" id="btn-title-free">FREE FISH</button>
+        <button class="title-btn" id="btn-title-tourney">TOURNAMENTS</button>
+        <button class="title-btn" id="btn-title-tt">TIME ATTACK</button>
+        <button class="title-btn title-btn-board" id="btn-title-board">BOUNTY BOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tournament / Time Attack Organizer Setup Modal -->
+  <div class="shop-modal mode-select-modal" id="mode-select-modal">
+    <div class="shop-header">
+      <div class="shop-title" id="mode-select-title">TOURNAMENT SETUPS</div>
+    </div>
+    <div class="mode-note">Organizer supplies loaned rod, hook, line &amp; baits. Campaign gear &amp; streaks stay untouched!</div>
+    <div class="shop-list" id="mode-select-list"></div>
+    <button class="shop-close-btn" id="btn-close-modes">BACK TO TITLE [ESC]</button>
+  </div>
+
+  <!-- Event Results Summary Modal -->
+  <div class="catch-card event-summary-modal" id="event-summary-modal">
+    <div class="ev-sum-title" id="ev-sum-title">EVENT COMPLETE</div>
+    <div class="ev-sum-medal" id="ev-sum-medal">GOLD MEDAL!!</div>
+    <div class="catch-stats">
+      <div><span class="catch-stat-lbl">SCORE</span><span class="catch-stat-val" id="ev-sum-score" style="color:#ffe059;">0 PTS</span></div>
+      <div><span class="catch-stat-lbl">CATCHES</span><span class="catch-stat-val" id="ev-sum-catches">0</span></div>
+      <div><span class="catch-stat-lbl">TARGETS</span><span class="catch-stat-val" id="ev-sum-targets">PRIZE ✗</span></div>
+      <div><span class="catch-stat-lbl">PAYOUT</span><span class="catch-stat-val" id="ev-sum-reward" style="color:#5eff82;">+$0</span></div>
+    </div>
+    <div class="ev-sum-actions">
+      <button class="btn-continue" id="btn-ev-retry">PLAY AGAIN</button>
+      <button class="shop-close-btn" id="btn-ev-back">FREE FISH</button>
+      <button class="shop-close-btn" id="btn-ev-title">TITLE</button>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=4.1"></script>
+  <script src="js/textures.js?v=4.1"></script>
+  <script src="js/materials.js?v=4.1"></script>
+  <script src="js/scene.js?v=4.1"></script>
+  <script src="js/terrain.js?v=4.1"></script>
+  <script src="js/scenery.js?v=4.1"></script>
+  <script src="js/angler.js?v=4.1"></script>
+  <script src="js/tackle.js?v=4.1"></script>
+  <script src="js/effects.js?v=4.1"></script>
+  <script src="js/fish-textures.js?v=4.1"></script>
+  <script src="js/fish.js?v=4.1"></script>
+  <script src="js/state.js?v=4.1"></script>
+  <script src="js/save.js?v=4.1"></script>
+  <script src="js/shop.js?v=4.1"></script>
+  <script src="js/encyclopedia.js?v=4.1"></script>
+  <script src="js/challenges.js?v=4.1"></script>
+  <script src="js/modes.js?v=4.1"></script>
+  <script src="js/actions.js?v=4.1"></script>
+  <script src="js/input.js?v=4.1"></script>
+  <script src="js/loop-world.js?v=4.1"></script>
+  <script src="js/loop-phases.js?v=4.1"></script>
+  <script src="js/loop-fight.js?v=4.1"></script>
+  <script src="js/loop-fish.js?v=4.1"></script>
+  <script src="js/loop-camera.js?v=4.1"></script>
+  <script src="js/main.js?v=4.1"></script>
 </body>
 </html>

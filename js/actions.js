@@ -1,6 +1,7 @@
     let calloutTimeout = null;
-    function showCallout(main, sub = '', ms = 1400) {
+    function showCallout(main, sub = '', ms = 1400, opts = {}) {
       elCalloutMain.textContent = main;
+      elCalloutMain.classList.toggle('abyssal-gothic', !!opts.abyssal);
       elCalloutSub.textContent = sub;
       elCalloutSub.style.display = sub ? 'inline-block' : 'none';
       elCallout.classList.add('show');
@@ -13,6 +14,7 @@
     function hideCallout() {
       if (calloutTimeout) clearTimeout(calloutTimeout);
       elCallout.classList.remove('show');
+      elCalloutMain.classList.remove('abyssal-gothic');
     }
 
     function determinePondZone(x, z) {
@@ -25,6 +27,11 @@
     }
 
     function selectBait(index) {
+      if (game.mode !== 'FREE' && game.eventState && !game.eventState.allowedBaits.includes(index)) {
+        showCallout('BAIT RESTRICTED', 'ORGANIZER SETUP ONLY', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       game.selectedBait = index;
       if (game.phase === 'WAITING') {
         game.hooker = null;
@@ -35,7 +42,7 @@
       document.querySelectorAll('.bait-btn').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.bait) === index);
       });
-      saveGame();
+      if (game.mode === 'FREE') saveGame();
       AudioEngine.reelClick();
       const b = BAIT_TYPES[index];
       showCallout(getActiveBaitLabel(b), b.rhythmHint, 1150);
@@ -67,6 +74,8 @@
       game.fishJumping = false;
       game.fishThrashing = false;
       game.ancientMonster = false;
+      game.tier2Boosted = false;
+      game.tier2Transform = null;
       game.rodOverload = 0;
       game.lineOverload = 0;
       game.fightMove = 'CRUISE';
@@ -91,7 +100,13 @@
       castReticle.visible = true;
       elMeterDock.classList.remove('active');
       elInterestDock.classList.remove('active');
-      elCatchCard.classList.remove('show');
+      elCatchCard.classList.remove('show', 'abyssal-card');
+      const cb = document.querySelector('#catch-card .catch-banner');
+      const cs = document.getElementById('catch-species');
+      if (cb) cb.classList.remove('abyssal-gothic');
+      if (cs) cs.classList.remove('abyssal-gothic');
+      const cNote = document.getElementById('catch-bonus-note');
+      if (cNote) { cNote.style.display = 'none'; cNote.textContent = ''; cNote.className = 'catch-bonus-note'; }
       elControlsBar.style.display = '';
       elRodDirPrompt.classList.remove('active');
       elFightMoveBadge.classList.remove('active');
@@ -142,7 +157,8 @@
       game.castStartPos.y -= 0.4;
 
       const bait = getCurrentBait();
-      game.castUsedPremium = bait.stock > 0;
+      game.castUsedPremium = isBaitCastPremium(bait);
+      game.castUsedTier2 = isBaitCastTier2(bait);
 
       const rod = getCurrentRod();
       const rawDist = (10.5 + game.castPower * 21.5) * rod.castMult;
@@ -293,13 +309,14 @@
     }
 
     function consumeBaitIfPremium() {
+      if (game.mode !== 'FREE') return;
       const bait = getCurrentBait();
-      if (game.castUsedPremium && bait.stock > 0) {
+      if (bait.stock > 0) {
         bait.stock -= 1;
         saveGame();
         updateBaitBarUI();
         if (bait.stock === 0) {
-          showCallout(`OUT OF ${bait.premName}`, `SWITCHED TO FREE ${bait.freeName}`, 1400);
+          showCallout(`OUT OF ${getBaitPaidName(bait)}`, `SWITCHED TO FREE ${getBaitFreeName(bait)}`, 1400);
         }
       }
     }
@@ -313,7 +330,6 @@
       consumeBaitIfPremium();
 
       game.phase = 'FIGHT';
-      AudioEngine.hookHit();
       game.splashPulse = 1.0;
       spawnSplashBurst(game.lurePos, 10);
       game.screenShake = 0.22;
@@ -332,11 +348,16 @@
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
       const ln = getCurrentLine();
-      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln, game.weatherId === 'STORM');
+      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln, game.weatherId === 'STORM', game.castUsedTier2);
       game.weight = roll.weightKg;
       game.lengthCm = roll.lengthCm;
       game.monster = roll.isMonster;
       game.ancientMonster = roll.isAncient;
+      game.tier2Boosted = Boolean(roll.tier2Boosted);
+      game.tier2Transform = roll.tier2Transform || null;
+
+      if (game.ancientMonster) AudioEngine.abyssalFanfare();
+      else AudioEngine.hookHit();
 
       const rod = getCurrentRod();
       const relWeight = Math.max(0.45, game.weight / sp.avgKg);
@@ -385,7 +406,14 @@
       game.fightCamSubmerged = true;
       game.fightCamTimer = 3.8;
 
-      if (game.lineOverload > 1.6 && game.lineOverload >= game.rodOverload) {
+      if (game.ancientMonster) {
+        showCallout(
+          'Abyssal Monster!!',
+          `${sp.name} (${formatWeightKg(game.weight)}) — HOLD ON!!`,
+          2100,
+          { abyssal: true }
+        );
+      } else if (game.lineOverload > 1.6 && game.lineOverload >= game.rodOverload) {
         showCallout('LINE TOO WEAK!!', `${formatWeightKg(game.weight)} vs ${ln.maxKg}kg ${ln.short} LINE — GO EASY OR SPOOL HEAVIER!`, 2100);
       } else if (game.rodOverload > 1.6) {
         showCallout('TOO HEAVY FOR ROD!!', `${formatWeightKg(game.weight)} vs ${rod.maxKg}kg ROD — USE SMALLER HOOK / UPGRADE!`, 2100);
@@ -394,7 +422,7 @@
         showCallout('HEAVY LOAD!', `${sp.name} (${formatWeightKg(game.weight)}) STRAINS ${weakPart}!`, 1850);
       } else {
         showCallout(
-          game.ancientMonster ? 'ANCIENT MONSTER!!' : game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
+          game.monster ? 'MONSTER!!' : (sp.rare ? 'RARE HIT!!' : 'HIT!!'),
           game.lightHookPenalty ? `${sp.name} — LIGHT HOOK! BE GENTLE!` : `${sp.name} (${zone})`,
           1750
         );
@@ -414,15 +442,19 @@
 
     function snapLine(msg, tip, loseLine = false) {
       game.isHoldingAction = false;
-      game.streak = 0;
-      if (loseLine) {
-        const ln = getCurrentLine();
-        const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)));
-        ln.stockM = Math.max(0, ln.stockM - lostM);
-        tip = `${tip} (LOST ${lostM}m, ${Math.floor(ln.stockM)}m LEFT)`;
-        updateLineUI();
+      if (game.mode === 'FREE') {
+        game.streak = 0;
+        if (loseLine) {
+          const ln = getCurrentLine();
+          const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)));
+          ln.stockM = Math.max(0, ln.stockM - lostM);
+          tip = `${tip} (LOST ${lostM}m, ${Math.floor(ln.stockM)}m LEFT)`;
+          updateLineUI();
+        }
+        saveGame();
+      } else {
+        tip = `${tip} (ORGANIZER LINE REPLACED)`;
       }
-      saveGame();
       AudioEngine.snap();
       game.screenShake = 0.25;
       showCallout(msg, tip, 1900);
@@ -438,12 +470,20 @@
       elStaminaRow.style.display = 'none';
       elControlsBar.style.display = 'none';
       hideCallout();
-      AudioEngine.catchFanfare();
-
-      game.streak += 1;
 
       const sp = game.activeSpecies;
       fighterFishGroup.visible = true;
+
+      if (game.mode !== 'FREE' && typeof handleEventCatch === 'function') {
+        handleEventCatch(sp, game.weight, game.lengthCm, game.monster, game.ancientMonster);
+        return;
+      }
+
+      if (game.ancientMonster) AudioEngine.abyssalFanfare();
+      else AudioEngine.catchFanfare();
+
+      game.streak += 1;
+
       const reward = calculateFishPrice(sp, game.weight, {
         isMonster: game.monster,
         isAncient: game.ancientMonster,
@@ -451,17 +491,34 @@
         hasCharm: GEAR[1].owned
       });
 
+      const prevLog = (game.fishLog && game.fishLog[sp.id]) ? game.fishLog[sp.id] : null;
+      let ichtyumGain = 0;
+      if (game.monster && (!prevLog || (prevLog.monsterCount || 0) === 0)) ichtyumGain += 1;
+      if (game.ancientMonster) ichtyumGain += 3;
+
       game.caughtCount += 1;
       game.cash += reward;
+      game.ichtyum = (game.ichtyum || 0) + ichtyumGain;
       const logResult = recordCatchInLog(sp, game.weight, game.lengthCm, game.monster, game.currentZone, game.ancientMonster);
+
+      let newlyReadyChallenges = 0;
+      if (typeof recordCatchChallengeStats === 'function') {
+        newlyReadyChallenges = recordCatchChallengeStats(sp, game.weight, game.monster, game.ancientMonster);
+      }
+
       saveGame();
       elHudCount.textContent = String(game.caughtCount);
       elHudCash.textContent = `$${game.cash}`;
+      updateIchtyumUI();
+      if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
       elHudState.textContent = 'LANDED!';
 
-      const baitName = game.castUsedPremium ? getCurrentBait().premName : getCurrentBait().freeName;
+      const bait = getCurrentBait();
+      const baitName = game.castUsedTier2
+        ? getBaitPaidName(bait)
+        : (game.castUsedPremium ? bait.premName : bait.freeName);
       const bannerText = game.ancientMonster
-        ? 'ANCIENT MONSTER!!'
+        ? 'Abyssal Monster!!'
         : logResult.isNewSpecies
           ? 'NEW SPECIES!!'
           : logResult.isNewBestWeight
@@ -471,13 +528,37 @@
               : game.monster
                 ? 'MONSTER LANDED!!'
                 : 'FISH LANDED!!';
-      document.querySelector('#catch-card .catch-banner').textContent = bannerText;
-      document.getElementById('catch-species').textContent = (game.ancientMonster ? 'ANCIENT MONSTER ' : game.monster ? 'MONSTER ' : '') + sp.name;
+      const elBanner = document.querySelector('#catch-card .catch-banner');
+      const elSpecies = document.getElementById('catch-species');
+      const elNote = document.getElementById('catch-bonus-note');
+      elBanner.textContent = bannerText;
+      elSpecies.textContent = (game.ancientMonster ? 'Abyssal ' : game.monster ? 'MONSTER ' : '') + sp.name;
+      elBanner.classList.toggle('abyssal-gothic', game.ancientMonster);
+      elSpecies.classList.toggle('abyssal-gothic', game.ancientMonster);
+      elCatchCard.classList.toggle('abyssal-card', game.ancientMonster);
+
       document.getElementById('catch-weight').textContent = formatWeightKg(game.weight);
       document.getElementById('catch-length').textContent = `${game.lengthCm.toFixed(1)} cm`;
       document.getElementById('catch-zone').textContent = game.currentZone;
       document.getElementById('catch-tackle').textContent = `${baitName.split(' ')[0]} / ${getCurrentHook().code}`;
       document.getElementById('catch-streak').textContent = `x${game.streak}${game.streak >= 3 ? ' HOT!' : ''}`;
-      document.getElementById('catch-points').textContent = `+$${reward}`;
+      document.getElementById('catch-points').textContent = ichtyumGain > 0 ? `+$${reward} +${ichtyumGain} ICH` : `+$${reward}`;
+
+      if (elNote) {
+        const notes = [];
+        if (game.tier2Transform === 'ANCIENT') notes.push('TIER-2 → ABYSSAL!');
+        else if (game.tier2Transform === 'MONSTER') notes.push('TIER-2 → MONSTER!');
+        else if (game.tier2Boosted) notes.push('TIER-2 WEIGHT BOOST!');
+        if (ichtyumGain > 0) notes.push(`+${ichtyumGain} ICHTYUM!`);
+        if (newlyReadyChallenges > 0) notes.push(`${newlyReadyChallenges} BOARD REWARD READY [C]!`);
+        if (notes.length > 0) {
+          elNote.textContent = notes.join(' • ');
+          elNote.style.display = 'block';
+          elNote.className = 'catch-bonus-note' + (game.ancientMonster || ichtyumGain > 0 ? ' ich' : '');
+        } else {
+          elNote.style.display = 'none';
+        }
+      }
+
       elCatchCard.classList.add('show');
     }

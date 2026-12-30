@@ -1,4 +1,5 @@
     function updatePhase(dt, t) {
+      if (typeof updateEventTimer === 'function') updateEventTimer(dt);
       // 3. Gameplay Phase State Machine
       if (game.phase === 'CHARGING') {
         game.castPower += game.powerDir * 1.45 * dt;

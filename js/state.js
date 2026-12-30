@@ -68,9 +68,42 @@
       strikeZoom: 0,
 
       caughtCount: 0,
+      ichtyum: 0,
       fishLog: {},
       unlocks: {},
       encycOpen: false,
+      boardOpen: false,
+      titleOpen: true,
+      modeSelectOpen: false,
+      eventSummaryOpen: false,
+      mode: 'FREE',
+      eventState: null,
+      castUsedTier2: false,
+      tier2Boosted: false,
+      tier2Transform: null,
+      ownedSkins: ['bob_classic', 'hook_classic', 'lure_classic'],
+      equippedSkins: { bobber: 'bob_classic', hook: 'hook_classic', lure: 'lure_classic' },
+      claimedChallenges: {},
+      stats: {
+        bestStreak: 0,
+        totalMonsters: 0,
+        totalAncients: 0,
+        heaviestKg: 0,
+        wrBroken: 0,
+        baitsUsed: {},
+        topwaterCatches: 0,
+        nightCatches: 0,
+        rainStormCatches: 0,
+        bountyFlags: {},
+        tourneysPlayed: 0,
+        tourneysGold: {},
+        ttPlayed: 0,
+        ttGold: {},
+        tourneyBest: {},
+        ttBest: {},
+        eventPrizeCatches: 0,
+        eventBonusSweeps: 0
+      },
       liftPull: 0,
       liftCd: 0,
       liftFatigue: 0,
@@ -144,8 +177,25 @@
     function getCurrentHook() { return HOOK_TYPES[game.equippedHook]; }
     function getCurrentLine() { return LINE_TYPES[game.equippedLine] || LINE_TYPES[0]; }
     function getCurrentBait() { return BAIT_TYPES[game.selectedBait]; }
-    function getActiveBaitLabel(bait) { return bait.stock > 0 ? bait.premName : bait.freeName; }
+    function getBaitFreeName(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.premName : bait.freeName; }
+    function getBaitPaidName(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Name : bait.premName; }
+    function getBaitPackPrice(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Price : bait.packPrice; }
+    function getBaitPackQty(bait) { return (bait && (bait.tier || 0) >= 1) ? bait.tier2Qty : bait.packQty; }
+    function getActiveBaitLabel(bait) { return bait.stock > 0 ? getBaitPaidName(bait) : getBaitFreeName(bait); }
+    function isBaitCastPremium(bait) { return Boolean(bait && ((bait.tier || 0) >= 1 || bait.stock > 0)); }
+    function isBaitCastTier2(bait) { return Boolean(bait && (bait.tier || 0) >= 1 && bait.stock > 0); }
     function getRetrieveSpeed() { return RETRIEVE_SPEEDS[game.retrieveSpeed] || RETRIEVE_SPEEDS[1]; }
+    function updateIchtyumUI() {
+      const val = String(Math.max(0, Math.floor(game.ichtyum || 0)));
+      const hudEl = document.getElementById('hud-ichtyum');
+      if (hudEl) hudEl.textContent = val;
+      const shopEl = document.getElementById('shop-ichtyum');
+      if (shopEl) shopEl.textContent = `${val} ICH`;
+      const boardEl = document.getElementById('board-ichtyum');
+      if (boardEl) boardEl.textContent = `${val} ICH`;
+      const titleEl = document.getElementById('title-ichtyum');
+      if (titleEl) titleEl.textContent = `${val} ICH`;
+    }
     function getCurrentTimePeriod() { return getTimePeriodId(game.timeOfDayHours); }
     function getCurrentWeather() { return WEATHER_TYPES.find((w) => w.id === game.weatherId) || WEATHER_TYPES[0]; }
     function formatGameClock(hours) {
@@ -184,6 +234,10 @@
       }
     }
     function advanceTimeAndWeather(hoursDelta = 4) {
+      if (game.mode !== 'FREE') {
+        showCallout('CONDITIONS LOCKED', 'EVENT WEATHER IS FIXED', 1100);
+        return;
+      }
       if (game.phase !== 'AIM') {
         showCallout('FINISH CAST FIRST', 'PASS TIME WHILE AIMING', 1100);
         return;
@@ -219,11 +273,16 @@
     function updateLineUI() {
       const ln = getCurrentLine();
       if (!elHudSpool || !ln) return;
-      elHudSpool.textContent = `${ln.short} ${Math.floor(ln.stockM)}m`;
-      elHudSpool.style.color = ln.stockM < 25 ? '#ff6b57' : '#ffe059';
+      elHudSpool.textContent = game.mode !== 'FREE' ? `${ln.short} EVT` : `${ln.short} ${Math.floor(ln.stockM)}m`;
+      elHudSpool.style.color = (game.mode === 'FREE' && ln.stockM < 25) ? '#ff6b57' : '#ffe059';
     }
 
     function cycleLineType() {
+      if (game.mode !== 'FREE') {
+        showCallout('LINE LOCKED', 'ORGANIZER GEAR IN EVENTS', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       const usable = LINE_TYPES.filter((l) => l.stockM >= 12);
       if (usable.length <= 1) {
         showCallout('ONLY 1 LINE SPOOLED', 'BUY LINES IN SHOP [S]', 1100);
@@ -240,6 +299,7 @@
     }
 
     function ensureUsableLine() {
+      if (game.mode !== 'FREE') return true;
       const cur = getCurrentLine();
       if (cur && cur.stockM >= 12) return true;
       const alt = LINE_TYPES.find((l) => l.stockM >= 12);
@@ -259,17 +319,28 @@
     }
 
     function updateBaitBarUI() {
+      const restricted = game.mode !== 'FREE' && game.eventState && Array.isArray(game.eventState.allowedBaits);
       BAIT_TYPES.forEach((b, i) => {
         const lbl = document.getElementById(`bait-lbl-${i}`);
         const cnt = document.getElementById(`bait-cnt-${i}`);
+        const btn = document.querySelector(`.bait-btn[data-bait="${i}"]`);
+        const allowed = !restricted || game.eventState.allowedBaits.includes(i);
+        const isT1 = (b.tier || 0) >= 1;
+        if (btn) {
+          btn.disabled = !allowed;
+          btn.classList.toggle('event-locked', !allowed);
+        }
         if (b.stock > 0) {
-          lbl.textContent = `${i + 1}. ${b.premName}`;
-          cnt.textContent = `x${b.stock}`;
-          cnt.classList.add('prem');
+          lbl.textContent = `${i + 1}. ${getBaitPaidName(b)}`;
+          cnt.textContent = restricted ? 'LOAN' : `x${b.stock}`;
+          cnt.classList.toggle('prem', !isT1);
+          cnt.classList.toggle('tier2', isT1);
+          cnt.classList.remove('tier1');
         } else {
-          lbl.textContent = `${i + 1}. ${b.freeName}`;
-          cnt.textContent = '∞';
-          cnt.classList.remove('prem');
+          lbl.textContent = `${i + 1}. ${getBaitFreeName(b)}`;
+          cnt.textContent = allowed ? '∞' : 'LOCK';
+          cnt.classList.remove('prem', 'tier2');
+          cnt.classList.toggle('tier1', isT1 && allowed);
         }
       });
     }
@@ -281,6 +352,11 @@
     }
 
     function cycleHookSize() {
+      if (game.mode !== 'FREE') {
+        showCallout('HOOK LOCKED', 'ORGANIZER GEAR IN EVENTS', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       const owned = HOOK_TYPES.filter((h) => h.owned);
       if (owned.length <= 1) {
         showCallout('SMALL HOOK ONLY', 'BUY M & L HOOKS IN SHOP [S]', 1100);
@@ -309,6 +385,7 @@
       rodShaft.scale.set(1, rod.lengthScale, 1);
       elHudRod.textContent = rod.short;
       elHudCash.textContent = `$${game.cash}`;
+      updateIchtyumUI();
       updateHookUI();
       updateLineUI();
       updateBaitBarUI();

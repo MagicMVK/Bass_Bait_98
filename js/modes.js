@@ -1,0 +1,515 @@
+    // =========================================================================
+    // 6e. PHASE 3.4 & 3.5: TOURNAMENTS, TIME ATTACK, TITLE SCREEN & MODE SELECT
+    // =========================================================================
+    const EVENT_SETUPS = [
+      {
+        id: 'panfish_cup',
+        name: 'POND PANFISH CUP',
+        organizer: 'SUNNY DOCK ANGLERS',
+        rodId: 1,
+        hookId: 0,
+        lineId: 1,
+        baits: [0, 1],
+        timeH: 10.5,
+        weatherId: 'CLEAR',
+        pool: ['bluegill', 'crappie', 'perch', 'bass', 'pickerel', 'trout'],
+        tourneySec: 240,
+        ttSec: 100,
+        tourneyTargets: [450, 850, 1350],
+        ttTargets: [350, 700, 1150],
+        payouts: { NONE: [60, 0], BRONZE: [180, 0], SILVER: [320, 1], GOLD: [520, 2] },
+        desc: 'Light fiberglass finesse on a bright calm day.'
+      },
+      {
+        id: 'timber_open',
+        name: 'TIMBER BASS OPEN',
+        organizer: "BASSMASTERS '98",
+        rodId: 2,
+        hookId: 1,
+        lineId: 2,
+        baits: [1, 2],
+        timeH: 6.5,
+        weatherId: 'OVERCAST',
+        pool: ['bass', 'pickerel', 'trout', 'walleye', 'gar', 'goldbass'],
+        tourneySec: 240,
+        ttSec: 105,
+        tourneyTargets: [700, 1300, 2000],
+        ttTargets: [550, 1050, 1650],
+        payouts: { NONE: [80, 0], BRONZE: [260, 0], SILVER: [460, 1], GOLD: [720, 2] },
+        desc: 'Cloudy dawn bite — topwater poppers & diving cranks.'
+      },
+      {
+        id: 'swamp_classic',
+        name: 'SWAMP & ROCKS CLASSIC',
+        organizer: 'BAYOU HEAVY TACKLE',
+        rodId: 3,
+        hookId: 1,
+        lineId: 3,
+        baits: [0, 3],
+        timeH: 18.5,
+        weatherId: 'RAIN',
+        pool: ['carp', 'catfish', 'striper', 'walleye', 'ghostkoi', 'trout'],
+        tourneySec: 270,
+        ttSec: 115,
+        tourneyTargets: [1200, 2200, 3400],
+        ttTargets: [900, 1700, 2600],
+        payouts: { NONE: [100, 0], BRONZE: [360, 1], SILVER: [650, 1], GOLD: [1050, 3] },
+        desc: 'Heavy dusk rain — soak big bottom feeders & stripers.'
+      },
+      {
+        id: 'abyss_invitational',
+        name: 'ABYSSAL TITANS INVITATIONAL',
+        organizer: 'DEEP LAKE SYNDICATE',
+        rodId: 5,
+        hookId: 2,
+        lineId: 4,
+        baits: [3, 0],
+        timeH: 19.5,
+        weatherId: 'RAIN',
+        pool: ['sturgeon', 'oldmoss', 'catfish', 'striper', 'ghostkoi', 'carp'],
+        tourneySec: 270,
+        ttSec: 120,
+        tourneyTargets: [1800, 3200, 4800],
+        ttTargets: [1400, 2500, 3800],
+        payouts: { NONE: [140, 0], BRONZE: [520, 1], SILVER: [920, 2], GOLD: [1500, 4] },
+        desc: 'Legend Rod & L hook — hunt Sturgeon, Koi & Old Moss!'
+      }
+    ];
+
+    let campaignSnapshot = null;
+    let activeModeSelect = 'TOURNEY';
+    let lastEventTickSec = -1;
+
+    function getSpeciesNameShort(id) {
+      const sp = SPECIES_TABLE.find((s) => s.id === id);
+      if (!sp) return id.toUpperCase();
+      return sp.name
+        .replace('LARGEMOUTH ', 'L.M. ')
+        .replace('SMALLMOUTH ', 'S.M. ')
+        .replace('RAINBOW ', 'R. ')
+        .replace('CHANNEL ', 'CH. ')
+        .replace('COPPER ', '')
+        .replace('YELLOW ', 'Y. ')
+        .replace('BLACK ', 'BK. ')
+        .replace('LONGNOSE ', 'L.N. ')
+        .replace('MIRROR ', 'M. ')
+        .replace('TROPHY ', '')
+        .replace('LAKE ', '');
+    }
+
+    function formatEventClock(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getEventMedal(score, targets) {
+      if (score >= targets[2]) return 'GOLD';
+      if (score >= targets[1]) return 'SILVER';
+      if (score >= targets[0]) return 'BRONZE';
+      return 'NONE';
+    }
+
+    function pickEventTargets(pool) {
+      const arr = [...pool];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return { prizeId: arr[0], bonusIds: arr.slice(1, 4) };
+    }
+
+    function captureCampaignSnapshot() {
+      return {
+        equippedRod: game.equippedRod,
+        equippedHook: game.equippedHook,
+        equippedLine: game.equippedLine,
+        selectedBait: game.selectedBait,
+        streak: game.streak,
+        timeOfDayHours: game.timeOfDayHours,
+        weatherId: game.weatherId,
+        rodsOwned: ROD_TYPES.map((r) => !!r.owned),
+        hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
+        lineStock: LINE_TYPES.map((l) => l.stockM),
+        baitStock: BAIT_TYPES.map((b) => b.stock),
+        baitTier: BAIT_TYPES.map((b) => b.tier || 0)
+      };
+    }
+
+    function restoreCampaignSnapshot() {
+      if (!campaignSnapshot) return;
+      const snap = campaignSnapshot;
+      campaignSnapshot = null;
+      game.equippedRod = snap.equippedRod;
+      game.equippedHook = snap.equippedHook;
+      game.equippedLine = snap.equippedLine;
+      game.selectedBait = snap.selectedBait;
+      game.streak = snap.streak;
+      game.timeOfDayHours = snap.timeOfDayHours;
+      game.weatherId = snap.weatherId;
+      ROD_TYPES.forEach((r, i) => { r.owned = snap.rodsOwned[i]; });
+      HOOK_TYPES.forEach((h, i) => { h.owned = snap.hooksOwned[i]; });
+      LINE_TYPES.forEach((l, i) => { l.stockM = snap.lineStock[i]; });
+      BAIT_TYPES.forEach((b, i) => {
+        b.stock = snap.baitStock[i];
+        b.tier = snap.baitTier[i];
+      });
+    }
+
+    function updateEventHUD() {
+      const hud = document.getElementById('event-hud');
+      if (!hud) return;
+      if (game.mode === 'FREE' || !game.eventState) {
+        hud.classList.remove('active');
+        return;
+      }
+      const ev = game.eventState;
+      hud.classList.add('active');
+      document.getElementById('ev-hud-mode').textContent = game.mode === 'TIME_ATTACK' ? 'TIME ATTACK' : 'TOURNAMENT';
+      document.getElementById('ev-hud-name').textContent = ev.setup.name;
+
+      const tEl = document.getElementById('ev-hud-timer');
+      tEl.textContent = ev.overtime ? 'OT!' : formatEventClock(ev.timeLeft);
+      tEl.classList.toggle('urgent', ev.overtime || ev.timeLeft <= 15);
+
+      const medal = getEventMedal(ev.score, ev.targets);
+      const nextTarget = medal === 'NONE' ? ev.targets[0] : (medal === 'BRONZE' ? ev.targets[1] : (medal === 'SILVER' ? ev.targets[2] : ev.targets[2]));
+      const nextLbl = medal === 'NONE' ? 'BRZ' : (medal === 'BRONZE' ? 'SLV' : 'GLD');
+      document.getElementById('ev-hud-score').textContent = `${ev.score} PTS (${nextLbl} ${nextTarget})`;
+
+      const prizeEl = document.getElementById('ev-hud-prize');
+      prizeEl.textContent = `${ev.prizeCaught ? '✓ ' : '★ '}PRIZE: ${getSpeciesNameShort(ev.prizeId)}`;
+      prizeEl.classList.toggle('caught', ev.prizeCaught);
+
+      const bonusWrap = document.getElementById('ev-hud-bonuses');
+      bonusWrap.innerHTML = ev.bonusIds.map((id) => {
+        const got = !!ev.bonusCaught[id];
+        return `<span class="ev-bonus-chip${got ? ' caught' : ''}">${got ? '✓ ' : ''}${getSpeciesNameShort(id)}</span>`;
+      }).join('');
+    }
+
+    function startEvent(mode, setupId) {
+      const setup = EVENT_SETUPS.find((s) => s.id === setupId);
+      if (!setup) return;
+      if (mode !== 'TOURNEY' && mode !== 'TIME_ATTACK') return;
+
+      closeTitleScreen();
+      closeModeSelect();
+      const summaryEl = document.getElementById('event-summary-modal');
+      if (summaryEl) summaryEl.classList.remove('show');
+      game.eventSummaryOpen = false;
+      if (game.shopOpen) toggleShop(false);
+      if (game.encycOpen) toggleEncyclopedia(false);
+      if (game.boardOpen) toggleChallengeBoard(false);
+
+      if (game.mode === 'FREE') {
+        saveGame();
+        campaignSnapshot = captureCampaignSnapshot();
+      }
+
+      const { prizeId, bonusIds } = pickEventTargets(setup.pool);
+      const startSec = mode === 'TIME_ATTACK' ? setup.ttSec : setup.tourneySec;
+      const targets = mode === 'TIME_ATTACK' ? setup.ttTargets : setup.tourneyTargets;
+
+      game.mode = mode;
+      game.eventState = {
+        setup,
+        prizeId,
+        bonusIds,
+        prizeCaught: false,
+        bonusCaught: {},
+        sweepAwarded: false,
+        prizeCount: 0,
+        score: 0,
+        catches: 0,
+        biggestKg: 0,
+        timeLeft: startSec,
+        overtime: false,
+        targets,
+        allowedBaits: [...setup.baits]
+      };
+      lastEventTickSec = -1;
+
+      // Apply organizer-loaned gear (strictly isolated — saveGame() is locked while game.mode !== 'FREE')
+      ROD_TYPES[setup.rodId].owned = true;
+      game.equippedRod = setup.rodId;
+      HOOK_TYPES[setup.hookId].owned = true;
+      game.equippedHook = setup.hookId;
+      LINE_TYPES[setup.lineId].stockM = 999;
+      game.equippedLine = setup.lineId;
+      BAIT_TYPES.forEach((b, i) => {
+        b.tier = 0;
+        b.stock = setup.baits.includes(i) ? 99 : 0;
+      });
+      game.selectedBait = setup.baits[0];
+      game.timeOfDayHours = setup.timeH;
+      game.weatherId = setup.weatherId;
+
+      updateEnvUI();
+      if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      applyRodVisuals();
+      syncSelectedBaitUI();
+      resetToAim();
+      updateEventHUD();
+      AudioEngine.eventStart();
+      showCallout(
+        mode === 'TIME_ATTACK' ? 'TIME ATTACK!' : 'TOURNAMENT!',
+        `${setup.name} — PRIZE: ${getSpeciesNameShort(prizeId)}`,
+        1900
+      );
+    }
+
+    function updateEventTimer(dt) {
+      if (game.mode === 'FREE' || !game.eventState || game.eventSummaryOpen) return;
+      if (game.phase === 'CATCH' || game.titleOpen || game.modeSelectOpen || game.boardOpen) return;
+      const ev = game.eventState;
+      if (ev.overtime) {
+        updateEventHUD();
+        return;
+      }
+      ev.timeLeft = Math.max(0, ev.timeLeft - dt);
+      const ceilSec = Math.ceil(ev.timeLeft);
+      if (ceilSec <= 10 && ceilSec > 0 && ceilSec !== lastEventTickSec) {
+        lastEventTickSec = ceilSec;
+        AudioEngine.timerTick();
+      }
+      updateEventHUD();
+      if (ev.timeLeft <= 0) {
+        if (game.phase === 'FIGHT') {
+          ev.overtime = true;
+          showCallout('OVERTIME!!', 'LAND THIS FINAL FISH!', 1700);
+          updateEventHUD();
+        } else {
+          finishEvent(false);
+        }
+      }
+    }
+
+    function handleEventCatch(sp, weightKg, lengthCm, isMonster, isAncient) {
+      const ev = game.eventState;
+      if (!ev) return;
+
+      const basePts = Math.max(60, Math.round(110 + Math.pow(Math.max(0.1, weightKg), 0.72) * 85));
+      const tierMult = isAncient ? 2.5 : (isMonster ? 1.5 : 1.0);
+      let pts = Math.round(basePts * tierMult);
+      let timeBonus = 0;
+      const notes = [];
+
+      if (sp.id === ev.prizeId) {
+        pts = Math.round(pts * 2.5) + 250;
+        ev.prizeCaught = true;
+        ev.prizeCount += 1;
+        timeBonus += 32;
+        notes.push('★ PRIZE FISH!');
+      } else if (ev.bonusIds.includes(sp.id)) {
+        const firstBonus = !ev.bonusCaught[sp.id];
+        ev.bonusCaught[sp.id] = true;
+        pts = Math.round(pts * 1.5) + (firstBonus ? 120 : 60);
+        timeBonus += firstBonus ? 20 : 12;
+        notes.push(firstBonus ? 'BONUS FISH!' : 'BONUS REPEAT');
+        if (!ev.sweepAwarded && ev.bonusIds.every((id) => ev.bonusCaught[id])) {
+          ev.sweepAwarded = true;
+          pts += 400;
+          timeBonus += 20;
+          notes.push('BONUS SWEEP +400!');
+        }
+      } else {
+        timeBonus += Math.min(24, Math.max(10, Math.round(10 + weightKg * 0.45)));
+      }
+
+      ev.score += pts;
+      ev.catches += 1;
+      if (weightKg > ev.biggestKg) ev.biggestKg = weightKg;
+
+      if (game.mode === 'TIME_ATTACK' && !ev.overtime) {
+        ev.timeLeft += timeBonus;
+        AudioEngine.bonusTime();
+        notes.push(`+${timeBonus}s`);
+      } else if (isAncient) {
+        AudioEngine.abyssalFanfare();
+      } else {
+        AudioEngine.catchFanfare();
+      }
+
+      updateEventHUD();
+
+      const elBanner = document.querySelector('#catch-card .catch-banner');
+      const elSpecies = document.getElementById('catch-species');
+      const elNote = document.getElementById('catch-bonus-note');
+      elBanner.textContent = isAncient ? 'Abyssal Monster!!' : (sp.id === ev.prizeId ? 'PRIZE FISH!!' : (ev.bonusIds.includes(sp.id) ? 'BONUS FISH!!' : 'EVENT CATCH!'));
+      elSpecies.textContent = (isAncient ? 'Abyssal ' : isMonster ? 'MONSTER ' : '') + sp.name;
+      elBanner.classList.toggle('abyssal-gothic', isAncient);
+      elSpecies.classList.toggle('abyssal-gothic', isAncient);
+      elCatchCard.classList.toggle('abyssal-card', isAncient);
+
+      document.getElementById('catch-weight').textContent = formatWeightKg(weightKg);
+      document.getElementById('catch-length').textContent = `${lengthCm.toFixed(1)} cm`;
+      document.getElementById('catch-zone').textContent = game.currentZone;
+      document.getElementById('catch-tackle').textContent = `${getActiveBaitLabel(getCurrentBait()).split(' ')[0]} / ${getCurrentHook().code}`;
+      document.getElementById('catch-streak').textContent = `${ev.catches} CAUGHT`;
+      document.getElementById('catch-points').textContent = `+${pts} PTS`;
+      if (elNote) {
+        if (notes.length > 0) {
+          elNote.textContent = notes.join(' • ');
+          elNote.style.display = 'block';
+          elNote.className = 'catch-bonus-note' + (sp.id === ev.prizeId || isAncient ? ' ich' : '');
+        } else {
+          elNote.style.display = 'none';
+        }
+      }
+      elCatchCard.classList.add('show');
+    }
+
+    function finishEvent(abandoned = false) {
+      const mode = game.mode;
+      const ev = game.eventState;
+      if (mode === 'FREE' || !ev) return;
+
+      const medal = getEventMedal(ev.score, ev.targets);
+      const payoutPair = (abandoned && ev.catches === 0) ? [0, 0] : (ev.setup.payouts[medal] || [0, 0]);
+      const cashGain = payoutPair[0];
+      const ichGain = payoutPair[1];
+
+      // Restore player's untouched Free Fish campaign state
+      restoreCampaignSnapshot();
+      game.mode = 'FREE';
+      game.eventState = null;
+      updateEventHUD();
+
+      // Apply earned event rewards & stats to campaign
+      if (!abandoned || ev.catches > 0) {
+        game.cash += cashGain;
+        game.ichtyum = (game.ichtyum || 0) + ichGain;
+        if (!game.stats) game.stats = makeDefaultStats();
+        const s = game.stats;
+        if (mode === 'TOURNEY') {
+          s.tourneysPlayed = (s.tourneysPlayed || 0) + 1;
+          if (!s.tourneyBest) s.tourneyBest = {};
+          s.tourneyBest[ev.setup.id] = Math.max(s.tourneyBest[ev.setup.id] || 0, ev.score);
+          if (!s.tourneysGold) s.tourneysGold = {};
+          if (medal === 'GOLD') s.tourneysGold[ev.setup.id] = true;
+        } else {
+          s.ttPlayed = (s.ttPlayed || 0) + 1;
+          if (!s.ttBest) s.ttBest = {};
+          s.ttBest[ev.setup.id] = Math.max(s.ttBest[ev.setup.id] || 0, ev.score);
+          if (!s.ttGold) s.ttGold = {};
+          if (medal === 'GOLD') s.ttGold[ev.setup.id] = true;
+        }
+        s.eventPrizeCatches = (s.eventPrizeCatches || 0) + (ev.prizeCount || 0);
+        if (ev.sweepAwarded) s.eventBonusSweeps = (s.eventBonusSweeps || 0) + 1;
+        saveGame();
+      }
+
+      updateEnvUI();
+      if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      applyRodVisuals();
+      syncSelectedBaitUI();
+      updateIchtyumUI();
+      if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
+      resetToAim();
+
+      // Populate Event Summary modal
+      const modal = document.getElementById('event-summary-modal');
+      if (modal) {
+        document.getElementById('ev-sum-title').textContent = `${ev.setup.name} — ${mode === 'TIME_ATTACK' ? 'TIME ATTACK' : 'TOURNEY'}`;
+        const medalEl = document.getElementById('ev-sum-medal');
+        medalEl.textContent = medal === 'NONE' ? (abandoned ? 'EXITED EARLY' : 'NO MEDAL') : `${medal} MEDAL!!`;
+        medalEl.className = `ev-sum-medal medal-${medal.toLowerCase()}`;
+        document.getElementById('ev-sum-score').textContent = `${ev.score} PTS`;
+        document.getElementById('ev-sum-catches').textContent = `${ev.catches} (${formatWeightKg(ev.biggestKg)} BEST)`;
+        document.getElementById('ev-sum-targets').textContent = `${ev.prizeCaught ? 'PRIZE ✓' : 'PRIZE ✗'} • ${Object.keys(ev.bonusCaught).length}/3 BONUS`;
+        document.getElementById('ev-sum-reward').textContent = ichGain > 0 ? `+$${cashGain}  +${ichGain} ICH` : `+$${cashGain}`;
+        const retryBtn = document.getElementById('btn-ev-retry');
+        if (retryBtn) {
+          retryBtn.onclick = () => startEvent(mode, ev.setup.id);
+        }
+        game.eventSummaryOpen = true;
+        modal.classList.add('show');
+      }
+      AudioEngine.eventFinish(medal !== 'NONE');
+    }
+
+    function openTitleScreen() {
+      if (game.mode !== 'FREE') {
+        finishEvent(true);
+        return;
+      }
+      if (game.shopOpen) toggleShop(false);
+      if (game.encycOpen) toggleEncyclopedia(false);
+      if (game.boardOpen) toggleChallengeBoard(false);
+      closeModeSelect();
+      const summaryEl = document.getElementById('event-summary-modal');
+      if (summaryEl) summaryEl.classList.remove('show');
+      game.eventSummaryOpen = false;
+
+      const tModal = document.getElementById('title-modal');
+      if (!tModal) return;
+      document.getElementById('title-cash').textContent = `$${game.cash}`;
+      updateIchtyumUI();
+      const speciesCount = (game.fishLog && typeof game.fishLog === 'object') ? Object.keys(game.fishLog).length : 0;
+      document.getElementById('title-dex').textContent = `${speciesCount} / ${SPECIES_TABLE.length} SPECIES`;
+      document.getElementById('title-streak').textContent = `BEST x${Math.max(game.streak, (game.stats && game.stats.bestStreak) || 0)}`;
+      if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
+
+      game.titleOpen = true;
+      tModal.classList.add('show');
+    }
+
+    function closeTitleScreen() {
+      const tModal = document.getElementById('title-modal');
+      if (tModal) tModal.classList.remove('show');
+      game.titleOpen = false;
+    }
+
+    function openModeSelect(mode = 'TOURNEY') {
+      activeModeSelect = mode;
+      const modal = document.getElementById('mode-select-modal');
+      const listEl = document.getElementById('mode-select-list');
+      const titleEl = document.getElementById('mode-select-title');
+      if (!modal || !listEl) return;
+
+      titleEl.textContent = mode === 'TIME_ATTACK' ? 'TIME ATTACK SETUPS' : 'TOURNAMENT SETUPS';
+      listEl.innerHTML = '';
+
+      EVENT_SETUPS.forEach((s) => {
+        const isTT = mode === 'TIME_ATTACK';
+        const targets = isTT ? s.ttTargets : s.tourneyTargets;
+        const sec = isTT ? s.ttSec : s.tourneySec;
+        const bestMap = isTT ? ((game.stats && game.stats.ttBest) || {}) : ((game.stats && game.stats.tourneyBest) || {});
+        const best = bestMap[s.id] || 0;
+        const medal = getEventMedal(best, targets);
+        const rodName = ROD_TYPES[s.rodId].short;
+        const hkName = HOOK_TYPES[s.hookId].code;
+        const lnName = LINE_TYPES[s.lineId].short;
+        const baitNames = s.baits.map((id) => BAIT_TYPES[id].premName).join(' / ');
+
+        const card = document.createElement('div');
+        card.className = 'rod-card' + (medal === 'GOLD' ? ' equipped' : '');
+        card.innerHTML = `
+          <div>
+            <div class="rod-info-name">${s.name} ${medal !== 'NONE' ? `<span class="medal-pill medal-${medal.toLowerCase()}">${medal}</span>` : ''}</div>
+            <div class="rod-info-stats">${s.organizer} &bull; ${formatEventClock(sec)} &bull; ${s.weatherId}</div>
+            <div class="rod-info-stats" style="color:#63f5ff;">GEAR: ${rodName} &bull; ${hkName} HOOK &bull; ${lnName} &bull; ${baitNames}</div>
+            <div class="rod-info-stats" style="color:#ffe059;">BRZ ${targets[0]} / SLV ${targets[1]} / GLD ${targets[2]} &bull; BEST: ${best}</div>
+          </div>
+          <button class="rod-buy-btn" data-start-setup="${s.id}">PLAY</button>
+        `;
+        listEl.appendChild(card);
+      });
+
+      listEl.querySelectorAll('button[data-start-setup]').forEach((btn) => {
+        btn.addEventListener('click', () => startEvent(activeModeSelect, btn.dataset.startSetup));
+      });
+
+      if (game.titleOpen) closeTitleScreen();
+      game.modeSelectOpen = true;
+      modal.classList.add('show');
+      AudioEngine.reelClick();
+    }
+
+    function closeModeSelect() {
+      const modal = document.getElementById('mode-select-modal');
+      if (modal) modal.classList.remove('show');
+      game.modeSelectOpen = false;
+    }
