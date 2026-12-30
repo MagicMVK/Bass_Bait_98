@@ -16,7 +16,11 @@
       loadGame();
       updateEnvUI();
       applyEnvironmentImmediate();
+      applyEquippedSkins();
       applyRodVisuals();
+      updateIchtyumUI();
+      if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
       resetToAim();
+      if (typeof openTitleScreen === 'function') openTitleScreen();
       animate();
     };

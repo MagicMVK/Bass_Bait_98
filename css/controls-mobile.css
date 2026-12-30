@@ -212,6 +212,12 @@
       display: block;
     }
 
+    .catch-card.abyssal-card {
+      border-color: #c959ff;
+      background: rgba(24, 10, 44, 0.97);
+      box-shadow: 0 0 24px rgba(176, 48, 255, 0.65), 8px 8px 0 #000;
+    }
+
     .catch-banner {
       font-family: 'Press Start 2P', monospace;
       font-size: 16px;
@@ -220,11 +226,37 @@
       margin-bottom: 8px;
     }
 
+    .catch-banner.abyssal-gothic {
+      font-size: 32px;
+      line-height: 1.05;
+    }
+
     .catch-species {
       font-family: 'Press Start 2P', monospace;
       font-size: 13px;
       color: #63f5ff;
       margin-bottom: 8px;
+    }
+
+    .catch-species.abyssal-gothic {
+      font-size: 25px;
+      line-height: 1.05;
+    }
+
+    .catch-bonus-note {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7.5px;
+      color: #ffe059;
+      background: rgba(120, 74, 12, 0.65);
+      border: 1px solid #ffe059;
+      padding: 4px 6px;
+      margin-bottom: 6px;
+    }
+
+    .catch-bonus-note.ich {
+      color: #f0c2ff;
+      background: rgba(94, 18, 150, 0.72);
+      border-color: #d98aff;
     }
 
     .catch-stats {
@@ -289,9 +321,10 @@
       .env-row {
         font-size: 14px;
       }
-      .env-wait-btn {
-        font-size: 6px;
-        padding: 4px 2px;
+      .env-wait-btn,
+      .env-mode-btn {
+        font-size: 5.5px;
+        padding: 4px 1px;
       }
       .hud-left-col {
         top: 8px;
@@ -320,6 +353,7 @@
       }
       .hud-hook-btn,
       .hud-log-btn,
+      .hud-board-btn,
       .hud-shop-btn {
         font-size: 5.5px;
         padding: 5px 1px;
@@ -389,6 +423,7 @@
       }
       .hud-hook-btn,
       .hud-log-btn,
+      .hud-board-btn,
       .hud-shop-btn {
         padding: 4px 1px;
         font-size: 5.5px;

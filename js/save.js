@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 2;
+    const SAVE_VERSION = 3;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -11,7 +11,33 @@
     const DEFAULT_HOOK_OWNED = HOOK_TYPES.map((h) => !!h.owned);
     const DEFAULT_GEAR_OWNED = GEAR.map((g) => !!g.owned);
     const DEFAULT_BAIT_STOCK = BAIT_TYPES.map((b) => b.stock);
+    const DEFAULT_BAIT_TIER = BAIT_TYPES.map((b) => b.tier || 0);
     const DEFAULT_LINE_STOCK = (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => l.stockM) : [];
+    const DEFAULT_OWNED_SKINS = ['bob_classic', 'hook_classic', 'lure_classic'];
+    const DEFAULT_EQUIPPED_SKINS = { bobber: 'bob_classic', hook: 'hook_classic', lure: 'lure_classic' };
+
+    function makeDefaultStats() {
+      return {
+        bestStreak: 0,
+        totalMonsters: 0,
+        totalAncients: 0,
+        heaviestKg: 0,
+        wrBroken: 0,
+        baitsUsed: {},
+        topwaterCatches: 0,
+        nightCatches: 0,
+        rainStormCatches: 0,
+        bountyFlags: {},
+        tourneysPlayed: 0,
+        tourneysGold: {},
+        ttPlayed: 0,
+        ttGold: {},
+        tourneyBest: {},
+        ttBest: {},
+        eventPrizeCatches: 0,
+        eventBonusSweeps: 0
+      };
+    }
 
     function syncSelectedBaitUI() {
       lureMeshes.forEach((m, i) => { m.visible = (i === game.selectedBait); });
@@ -55,6 +81,7 @@
         unit: 'metric',
         savedAt: Date.now(),
         cash: Math.max(0, Math.floor(game.cash)),
+        ichtyum: Math.max(0, Math.floor(game.ichtyum || 0)),
         caughtCount: Math.max(0, Math.floor(game.caughtCount)),
         streak: Math.max(0, Math.floor(game.streak)),
         equippedRod: game.equippedRod,
@@ -65,16 +92,21 @@
         hooksOwned: HOOK_TYPES.map((h) => !!h.owned),
         gearOwned: GEAR.map((g) => !!g.owned),
         baitStock: BAIT_TYPES.map((b) => Math.max(0, Math.floor(b.stock))),
+        baitTiers: BAIT_TYPES.map((b) => Math.max(0, Math.min(1, Math.floor(b.tier || 0)))),
         lineStock: (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) ? LINE_TYPES.map((l) => Math.max(0, Math.floor(l.stockM))) : [],
         timeOfDayHours: typeof game.timeOfDayHours === 'number' && Number.isFinite(game.timeOfDayHours) ? Math.round((((game.timeOfDayHours % 24) + 24) % 24) * 100) / 100 : 17.5,
         weatherId: typeof game.weatherId === 'string' ? game.weatherId : 'CLEAR',
         unlocks: { ...game.unlocks },
+        ownedSkins: Array.isArray(game.ownedSkins) ? [...new Set(game.ownedSkins)] : [...DEFAULT_OWNED_SKINS],
+        equippedSkins: { ...DEFAULT_EQUIPPED_SKINS, ...(game.equippedSkins || {}) },
+        claimedChallenges: { ...(game.claimedChallenges || {}) },
+        stats: game.stats || makeDefaultStats(),
         fishLog: game.fishLog
       };
     }
 
     function saveGame() {
-      if (!saveReady) return false;
+      if (!saveReady || game.mode !== 'FREE') return false;
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
         return true;
@@ -91,6 +123,27 @@
       return val !== null && typeof val === 'object' && !Array.isArray(val);
     }
 
+    function sanitizeBoolMap(obj) {
+      const out = {};
+      if (isPlainObject(obj)) {
+        Object.keys(obj).forEach((k) => {
+          if (obj[k]) out[k] = true;
+        });
+      }
+      return out;
+    }
+
+    function sanitizeNumMap(obj) {
+      const out = {};
+      if (isPlainObject(obj)) {
+        Object.keys(obj).forEach((k) => {
+          const v = Number(obj[k]);
+          if (Number.isFinite(v) && v >= 0) out[k] = v;
+        });
+      }
+      return out;
+    }
+
     function loadGame() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -100,6 +153,9 @@
 
         if (isValidNonNegInt(data.cash)) {
           game.cash = Math.floor(data.cash);
+        }
+        if (isValidNonNegInt(data.ichtyum)) {
+          game.ichtyum = Math.floor(data.ichtyum);
         }
         if (isValidNonNegInt(data.caughtCount)) {
           game.caughtCount = Math.floor(data.caughtCount);
@@ -127,6 +183,13 @@
           BAIT_TYPES.forEach((b, i) => {
             if (isValidNonNegInt(data.baitStock[i])) {
               b.stock = Math.floor(data.baitStock[i]);
+            }
+          });
+        }
+        if (Array.isArray(data.baitTiers)) {
+          BAIT_TYPES.forEach((b, i) => {
+            if (isValidNonNegInt(data.baitTiers[i])) {
+              b.tier = Math.min(1, Math.floor(data.baitTiers[i]));
             }
           });
         }
@@ -168,6 +231,32 @@
         }
         game.unlocks = cleanUnlocks;
 
+        // Skins
+        const validSkinIds = (typeof SKIN_CATALOG !== 'undefined' && Array.isArray(SKIN_CATALOG))
+          ? SKIN_CATALOG.map((s) => s.id)
+          : DEFAULT_OWNED_SKINS;
+        const ownedSet = new Set(DEFAULT_OWNED_SKINS);
+        if (Array.isArray(data.ownedSkins)) {
+          data.ownedSkins.forEach((id) => {
+            if (typeof id === 'string' && validSkinIds.includes(id)) ownedSet.add(id);
+          });
+        }
+        game.ownedSkins = Array.from(ownedSet);
+
+        const eqSkins = { ...DEFAULT_EQUIPPED_SKINS };
+        if (isPlainObject(data.equippedSkins)) {
+          ['bobber', 'hook', 'lure'].forEach((slot) => {
+            const candidate = data.equippedSkins[slot];
+            if (typeof candidate === 'string' && ownedSet.has(candidate)) {
+              eqSkins[slot] = candidate;
+            }
+          });
+        }
+        game.equippedSkins = eqSkins;
+
+        // Challenges
+        game.claimedChallenges = sanitizeBoolMap(data.claimedChallenges);
+
         const needsMetricMigrate = data.unit !== 'metric' && (data.version || 1) < 2;
         const cleanLog = {};
         if (isPlainObject(data.fishLog)) {
@@ -207,6 +296,43 @@
         }
         game.fishLog = cleanLog;
 
+        // Stats (with clean defaults & fallback derivation from v1/v2 fishLog)
+        const baseStats = makeDefaultStats();
+        if (isPlainObject(data.stats)) {
+          const s = data.stats;
+          baseStats.bestStreak = isValidNonNegInt(s.bestStreak) ? Math.floor(s.bestStreak) : game.streak;
+          baseStats.totalMonsters = isValidNonNegInt(s.totalMonsters) ? Math.floor(s.totalMonsters) : 0;
+          baseStats.totalAncients = isValidNonNegInt(s.totalAncients) ? Math.floor(s.totalAncients) : 0;
+          baseStats.heaviestKg = (typeof s.heaviestKg === 'number' && Number.isFinite(s.heaviestKg) && s.heaviestKg >= 0) ? s.heaviestKg : 0;
+          baseStats.wrBroken = isValidNonNegInt(s.wrBroken) ? Math.floor(s.wrBroken) : 0;
+          baseStats.baitsUsed = sanitizeNumMap(s.baitsUsed);
+          baseStats.topwaterCatches = isValidNonNegInt(s.topwaterCatches) ? Math.floor(s.topwaterCatches) : 0;
+          baseStats.nightCatches = isValidNonNegInt(s.nightCatches) ? Math.floor(s.nightCatches) : 0;
+          baseStats.rainStormCatches = isValidNonNegInt(s.rainStormCatches) ? Math.floor(s.rainStormCatches) : 0;
+          baseStats.bountyFlags = sanitizeBoolMap(s.bountyFlags);
+          baseStats.tourneysPlayed = isValidNonNegInt(s.tourneysPlayed) ? Math.floor(s.tourneysPlayed) : 0;
+          baseStats.tourneysGold = sanitizeBoolMap(s.tourneysGold);
+          baseStats.ttPlayed = isValidNonNegInt(s.ttPlayed) ? Math.floor(s.ttPlayed) : 0;
+          baseStats.ttGold = sanitizeBoolMap(s.ttGold);
+          baseStats.tourneyBest = sanitizeNumMap(s.tourneyBest);
+          baseStats.ttBest = sanitizeNumMap(s.ttBest);
+          baseStats.eventPrizeCatches = isValidNonNegInt(s.eventPrizeCatches) ? Math.floor(s.eventPrizeCatches) : 0;
+          baseStats.eventBonusSweeps = isValidNonNegInt(s.eventBonusSweeps) ? Math.floor(s.eventBonusSweeps) : 0;
+        } else {
+          // Backfill from existing fishLog for players upgrading from v1/v2
+          let mons = 0, ancs = 0, heavy = 0;
+          Object.values(cleanLog).forEach((e) => {
+            mons += e.monsterCount || 0;
+            ancs += e.ancientCount || 0;
+            if (e.bestWeight > heavy) heavy = e.bestWeight;
+          });
+          baseStats.bestStreak = game.streak;
+          baseStats.totalMonsters = mons;
+          baseStats.totalAncients = ancs;
+          baseStats.heaviestKg = heavy;
+        }
+        game.stats = baseStats;
+
         if (typeof data.timeOfDayHours === 'number' && Number.isFinite(data.timeOfDayHours) && data.timeOfDayHours >= 0 && data.timeOfDayHours < 24) {
           game.timeOfDayHours = data.timeOfDayHours;
         }
@@ -217,6 +343,9 @@
           game.weatherId = data.weatherId;
         }
         if (typeof updateEnvUI === 'function') updateEnvUI();
+        if (typeof applyEquippedSkins === 'function') applyEquippedSkins();
+        if (typeof updateIchtyumUI === 'function') updateIchtyumUI();
+        if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
 
         elHudCount.textContent = String(game.caughtCount);
         syncSelectedBaitUI();
@@ -229,12 +358,16 @@
     }
 
     function resetSave() {
+      if (game.mode !== 'FREE' && typeof finishEvent === 'function') {
+        finishEvent(true);
+      }
       saveReady = true;
       try {
         localStorage.removeItem(SAVE_KEY);
       } catch (_) {}
 
       game.cash = DEFAULT_CASH;
+      game.ichtyum = 0;
       game.caughtCount = 0;
       game.streak = 0;
       game.equippedRod = 0;
@@ -245,11 +378,18 @@
       game.weatherId = 'CLEAR';
       game.fishLog = {};
       game.unlocks = {};
+      game.ownedSkins = [...DEFAULT_OWNED_SKINS];
+      game.equippedSkins = { ...DEFAULT_EQUIPPED_SKINS };
+      game.claimedChallenges = {};
+      game.stats = makeDefaultStats();
 
       ROD_TYPES.forEach((r, i) => { r.owned = DEFAULT_ROD_OWNED[i]; });
       HOOK_TYPES.forEach((h, i) => { h.owned = DEFAULT_HOOK_OWNED[i]; });
       GEAR.forEach((g, i) => { g.owned = DEFAULT_GEAR_OWNED[i]; });
-      BAIT_TYPES.forEach((b, i) => { b.stock = DEFAULT_BAIT_STOCK[i]; });
+      BAIT_TYPES.forEach((b, i) => {
+        b.stock = DEFAULT_BAIT_STOCK[i];
+        b.tier = DEFAULT_BAIT_TIER[i];
+      });
       if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
         LINE_TYPES.forEach((l, i) => { l.stockM = DEFAULT_LINE_STOCK[i]; });
       }
@@ -257,14 +397,20 @@
       elHudCount.textContent = '0';
       if (typeof updateEnvUI === 'function') updateEnvUI();
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
+      if (typeof applyEquippedSkins === 'function') applyEquippedSkins();
+      if (typeof updateIchtyumUI === 'function') updateIchtyumUI();
+      if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
       syncSelectedBaitUI();
       applyRodVisuals();
       if (game.shopOpen && typeof renderShop === 'function') {
         renderShop();
+      }
+      if (game.boardOpen && typeof renderChallengeBoard === 'function') {
+        renderChallengeBoard();
       }
       resetToAim();
       AudioEngine.reelClick();
       showCallout('SAVE RESET', 'FRESH START — $50 CASH', 1500);
     }
 
-    window.addEventListener('pagehide', () => { if (saveReady) saveGame(); });
+    window.addEventListener('pagehide', () => { if (saveReady && game.mode === 'FREE') saveGame(); });

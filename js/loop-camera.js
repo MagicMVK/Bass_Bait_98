@@ -1,3 +1,10 @@
+    let lureCamFocusFish = null;
+    let lureCamHoldTimer = 0;
+    let lureCamLostTimer = 0;
+    const lureCamDir = new THREE.Vector2(0, -1);
+    let lureCamDirInit = false;
+    let lureCamSide = 1;
+
     function updateCameraAndRender(dt, t) {
       // 6. Wide-Angle Camera Positioning (Orbits around anglerGroup.position) & Strike Zoom
       let isCamUnderwater = false;
@@ -6,7 +13,28 @@
         ? game.aimAngle
         : Math.atan2(game.lurePos.x, -game.lurePos.z);
 
-      if (game.phase === 'FIGHT') {
+      if (game.phase === 'AIM' || game.phase === 'CASTING') {
+        lureCamFocusFish = null;
+        lureCamHoldTimer = 0;
+        lureCamLostTimer = 0;
+        lureCamDirInit = false;
+      }
+
+      if (game.titleOpen) {
+        anglerGroup.visible = true;
+        anglerGroup.rotation.y = Math.sin(t * 0.22) * 0.14;
+        const panAngle = Math.sin(t * 0.18) * 0.42;
+        camPosTarget.set(
+          Math.sin(panAngle) * 7.8,
+          4.2 + Math.sin(t * 0.35) * 0.35,
+          6.8 + Math.cos(panAngle) * 1.4
+        );
+        camLookTarget.set(
+          Math.sin(panAngle * 0.55) * 4.5,
+          0.35,
+          -14.0
+        );
+      } else if (game.phase === 'FIGHT') {
         anglerGroup.visible = true;
         anglerGroup.rotation.y = -aimDirAngle;
         if (game.fightCamSubmerged) {
@@ -37,52 +65,132 @@
         anglerGroup.rotation.y = -aimDirAngle;
         isCamUnderwater = true;
 
-        let focusFish = (game.hooker && game.hooker.mesh && game.hooker.mesh.visible) ? game.hooker : null;
-        if (!focusFish) {
+        const L = game.lurePos;
+        lureCamHoldTimer = Math.max(0, lureCamHoldTimer - dt);
+
+        if (game.hooker && game.hooker.mesh && game.hooker.mesh.visible) {
+          if (lureCamFocusFish !== game.hooker) {
+            lureCamFocusFish = game.hooker;
+            lureCamHoldTimer = 2.0;
+          }
+          lureCamLostTimer = 0;
+        } else {
+          let curD = Infinity;
+          if (lureCamFocusFish) {
+            const validCur = lureCamFocusFish.curious &&
+              lureCamFocusFish.mesh &&
+              lureCamFocusFish.mesh.visible &&
+              (lureCamFocusFish.spookTimer || 0) <= 0;
+            if (validCur) {
+              curD = Math.hypot(
+                lureCamFocusFish.mesh.position.x - L.x,
+                lureCamFocusFish.mesh.position.z - L.z
+              );
+              if (curD >= 14) {
+                lureCamFocusFish = null;
+                curD = Infinity;
+              }
+            } else {
+              lureCamFocusFish = null;
+            }
+          }
+
+          let bestFish = null;
           let bestD = Infinity;
           for (const f of ambientFish) {
-            if (f.curious && f.mesh && f.mesh.visible) {
-              const d = Math.hypot(f.mesh.position.x - game.lurePos.x, f.mesh.position.z - game.lurePos.z);
-              if (d < bestD) { bestD = d; focusFish = f; }
+            if (f.curious && f.mesh && f.mesh.visible && (f.spookTimer || 0) <= 0) {
+              const d = Math.hypot(f.mesh.position.x - L.x, f.mesh.position.z - L.z);
+              if (d < bestD) {
+                bestD = d;
+                bestFish = f;
+              }
+            }
+          }
+
+          if (bestFish && bestD < 14) {
+            if (!lureCamFocusFish || (lureCamHoldTimer <= 0 && bestD < curD * 0.62 - 0.8)) {
+              lureCamFocusFish = bestFish;
+              lureCamHoldTimer = 2.0;
             }
           }
         }
 
-        const L = game.lurePos;
         let framed = false;
-        if (focusFish) {
-          const F = focusFish.mesh.position;
+        if (lureCamFocusFish && lureCamFocusFish.mesh && lureCamFocusFish.mesh.visible) {
+          lureCamLostTimer = 0;
+          const F = lureCamFocusFish.mesh.position;
           const dx = F.x - L.x;
           const dz = F.z - L.z;
           const distXZ = Math.hypot(dx, dz);
-          if (distXZ > 0.35) {
-            const ux = dx / distXZ;
-            const uz = dz / distXZ;
-            const side = focusFish.stalkSide || 1;
-            const px = -uz * side;
-            const pz = ux * side;
-            const camX = L.x - ux * 2.25 + px * 1.55;
-            const camZ = L.z - uz * 2.25 + pz * 1.55;
+
+          if (!lureCamDirInit) {
+            if (distXZ > 1.15) {
+              lureCamDir.set(dx / distXZ, dz / distXZ);
+            } else {
+              const lLen = Math.hypot(L.x, L.z) || 1;
+              lureCamDir.set(L.x / lLen, L.z / lLen);
+            }
+            const px = -lureCamDir.y;
+            const pz = lureCamDir.x;
+            const dot = px * (camera.position.x - L.x) + pz * (camera.position.z - L.z);
+            lureCamSide = dot >= 0 ? 1 : -1;
+            lureCamDirInit = true;
+          } else if (distXZ > 1.15) {
+            const tx = dx / distXZ;
+            const tz = dz / distXZ;
+            const alpha = Math.min(1, 2.2 * dt);
+            lureCamDir.x += (tx - lureCamDir.x) * alpha;
+            lureCamDir.y += (tz - lureCamDir.y) * alpha;
+            if (lureCamDir.lengthSq() > 0.0001) {
+              lureCamDir.normalize();
+            } else {
+              lureCamDir.set(tx, tz);
+            }
+          }
+
+          const px = -lureCamDir.y * lureCamSide;
+          const pz = lureCamDir.x * lureCamSide;
+          const camX = L.x - lureCamDir.x * 2.35 + px * 1.65;
+          const camZ = L.z - lureCamDir.y * 2.35 + pz * 1.65;
+          const camBedY = getLakebedY(camX, camZ);
+          const midY = (L.y + F.y) * 0.5;
+          const desiredCamY = L.y > -0.40 ? Math.min(-0.85, midY - 0.15) : midY + 0.15;
+          camPosTarget.set(
+            camX,
+            Math.max(camBedY + 0.65, Math.min(-0.55, desiredCamY)),
+            camZ
+          );
+
+          const span = Math.min(distXZ, 4.2);
+          const clampedX = distXZ > 0.001 ? L.x + (dx / distXZ) * span : L.x;
+          const clampedZ = distXZ > 0.001 ? L.z + (dz / distXZ) * span : L.z;
+          camLookTarget.set(
+            L.x + (clampedX - L.x) * 0.42,
+            Math.min(-0.04, L.y + (F.y - L.y) * 0.42),
+            L.z + (clampedZ - L.z) * 0.42
+          );
+          framed = true;
+        } else {
+          lureCamLostTimer += dt;
+          if (lureCamLostTimer > 0.75) {
+            lureCamDirInit = false;
+          } else if (lureCamDirInit) {
+            const px = -lureCamDir.y * lureCamSide;
+            const pz = lureCamDir.x * lureCamSide;
+            const camX = L.x - lureCamDir.x * 2.35 + px * 1.65;
+            const camZ = L.z - lureCamDir.y * 2.35 + pz * 1.65;
             const camBedY = getLakebedY(camX, camZ);
-            const midY = (L.y + F.y) * 0.5;
-            const desiredCamY = L.y > -0.40 ? Math.min(-0.85, midY - 0.15) : midY + 0.15;
+            const desiredCamY = L.y > -0.45 ? -1.15 : L.y + 0.25;
             camPosTarget.set(
               camX,
               Math.max(camBedY + 0.65, Math.min(-0.55, desiredCamY)),
               camZ
             );
-            const span = Math.min(distXZ, 4.5);
-            const lookFishX = L.x + ux * span;
-            const lookFishZ = L.z + uz * span;
-            const wFish = distXZ < 3.5 ? 0.48 : 0.58;
-            camLookTarget.set(
-              L.x + (lookFishX - L.x) * wFish,
-              Math.min(-0.04, L.y + (F.y - L.y) * 0.45),
-              L.z + (lookFishZ - L.z) * wFish
-            );
+            camLookTarget.set(L.x, Math.min(-0.08, L.y), L.z);
             framed = true;
           }
         }
+
         if (!framed) {
           const lureAngle = Math.atan2(L.x, -L.z);
           const sideOffset = 2.6;
@@ -138,8 +246,8 @@
         camera.updateProjectionMatrix();
       }
 
-      const posLerp = (isCamUnderwater && game.phase === 'WAITING') ? 4.2 : 5.2;
-      const lookLerp = (isCamUnderwater && game.phase === 'WAITING') ? 5.5 : 6.5;
+      const posLerp = game.titleOpen ? 1.8 : ((isCamUnderwater && game.phase === 'WAITING') ? 2.6 : 5.2);
+      const lookLerp = game.titleOpen ? 2.4 : ((isCamUnderwater && game.phase === 'WAITING') ? 3.8 : 6.5);
       camera.position.lerp(camPosTarget, Math.min(1, posLerp * dt));
       camLookCurrent.lerp(camLookTarget, Math.min(1, lookLerp * dt));
 

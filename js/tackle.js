@@ -38,28 +38,53 @@
     const BAIT_TYPES = [
       {
         id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 45, packQty: 10, stock: 3,
+        tier: 0, upgradeCost: 5, tier2Name: 'ROYAL BLOODWORMS', tier2Price: 120, tier2Qty: 8,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
         rhythmHint: 'SOAK STILL OR [W] LIGHT TAP'
       },
       {
         id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 75, packQty: 6, stock: 2,
+        tier: 0, upgradeCost: 5, tier2Name: 'APEX POPPER', tier2Price: 165, tier2Qty: 6,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
         rhythmHint: '[W] POP + PAUSE ON SURFACE'
       },
       {
         id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 110, packQty: 6, stock: 0,
+        tier: 0, upgradeCost: 5, tier2Name: 'APEX CRANK', tier2Price: 220, tier2Qty: 6,
         favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE'],
         targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
         rhythmHint: 'HOLD REEL TO DIVE / [W] JERK'
       },
       {
         id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 160, packQty: 6, stock: 0,
+        tier: 0, upgradeCost: 5, tier2Name: 'ABYSSAL JIG', tier2Price: 300, tier2Qty: 6,
         favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE'],
         targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
         rhythmHint: 'LET SINK, [W] HOP OR SOAK'
       }
+    ];
+
+    const SKIN_CATALOG = [
+      // Bobber Skins
+      { id: 'bob_classic', slot: 'bobber', name: 'CLASSIC RED/WHT', desc: 'Old reliable dock float', unlockHint: 'DEFAULT', primary: 0xe63a2e, accent: 0xffd21e },
+      { id: 'bob_gold',    slot: 'bobber', name: 'GOLD CROWN',      desc: 'Shining gold tournament float', unlockHint: '10 CATCH STREAK', primary: 0xffc824, accent: 0xfff5a8 },
+      { id: 'bob_neon',    slot: 'bobber', name: 'CYBER NEON',      desc: 'Electric cyan PS1 float', unlockHint: 'SILVER+ IN 2 TIME ATTACKS', primary: 0x16e8ff, accent: 0xff3ee0 },
+      { id: 'bob_abyss',   slot: 'bobber', name: 'ABYSSAL VIOLET',  desc: 'Deep-lake purple orb', unlockHint: 'LAND 1 ABYSSAL MONSTER', primary: 0x8f24ff, accent: 0xe09cff },
+      { id: 'bob_koi',     slot: 'bobber', name: 'GHOST KOI FLOAT', desc: 'Porcelain white & vermilion', unlockHint: 'LOG ALL 3 RARE SPECIES', primary: 0xeef3f7, accent: 0xff5436 },
+      // Hook Skins
+      { id: 'hook_classic', slot: 'hook', name: 'STEEL HOOK',   desc: 'Standard forged steel', unlockHint: 'DEFAULT', primary: 0xd8dee8 },
+      { id: 'hook_gold',    slot: 'hook', name: 'GILDED HOOK',  desc: '24k streak-forged treble', unlockHint: '20 CATCH STREAK', primary: 0xffd233 },
+      { id: 'hook_crimson', slot: 'hook', name: 'BLOODHOOK',    desc: 'Monster hunter crimson steel', unlockHint: 'LAND 5 MONSTERS', primary: 0xd92626 },
+      { id: 'hook_jade',    slot: 'hook', name: 'EMERALD JADE', desc: 'Lucky carved jade hook', unlockHint: 'BONUS SWEEP IN AN EVENT', primary: 0x2de07d },
+      { id: 'hook_void',    slot: 'hook', name: 'OBSIDIAN VOID', desc: 'Dark forged abyssal metal', unlockHint: 'GOLD: SWAMP & ROCKS CLASSIC', primary: 0x4b247a },
+      // Lure Skins
+      { id: 'lure_classic',   slot: 'lure', name: 'CLASSIC LURES', desc: 'Factory Home Lake finish', unlockHint: 'DEFAULT', pop: 0xffd21e, popRim: 0xe82a1a, crank: 0x28c878, stripe: 0x123a22, jigHead: 0xff7a1a, skirtA: 0x7a2fc0, skirtB: 0x1a1030 },
+      { id: 'lure_firetiger', slot: 'lure', name: 'FIRETIGER',     desc: 'Hot chartreuse & tiger bars', unlockHint: 'GOLD: TIMBER BASS OPEN', pop: 0xaaff22, popRim: 0xff5500, crank: 0xc8ff1a, stripe: 0x1b4212, jigHead: 0xff4500, skirtA: 0xc8ff1a, skirtB: 0x1c4a12 },
+      { id: 'lure_chrome',    slot: 'lure', name: 'PS1 CHROME',    desc: 'Mirror-flash retro silver', unlockHint: '50 TOTAL CATCHES', pop: 0xdde8f5, popRim: 0x3b8eff, crank: 0xc2d8eb, stripe: 0x274c78, jigHead: 0x67b7ff, skirtA: 0xdde8f5, skirtB: 0x3b8eff },
+      { id: 'lure_bone',      slot: 'lure', name: 'PHANTOM BONE',  desc: 'Ivory glow predator pack', unlockHint: 'GOLD IN ALL 4 TIME ATTACKS', pop: 0xf4edd2, popRim: 0xc92a2a, crank: 0xe6dec2, stripe: 0x4a3b2e, jigHead: 0xefe7cc, skirtA: 0xd9d0b4, skirtB: 0x5c2020 },
+      { id: 'lure_abyssal',   slot: 'lure', name: 'ABYSSAL PRISM', desc: 'Eldritch violet/magenta finish', unlockHint: 'GOLD: ABYSSAL INVITATIONAL', pop: 0xb642ff, popRim: 0x3df5ff, crank: 0x7928ca, stripe: 0x240b36, jigHead: 0xc855ff, skirtA: 0x9932ff, skirtB: 0x3df5ff }
     ];
 
     const lureGroup = new THREE.Group();
@@ -75,32 +100,78 @@
     function body(g, profile, mat) { const m = add(g, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 12), mat); m.rotation.x = Math.PI / 2; return m; }
     function newLure() { const g = new THREE.Group(); g.visible = lureMeshes.length === 0; lureGroup.add(g); lureMeshes.push(g); return g; }
 
+    const bobberSphereMat = matBobber.clone();
+    const bobberTipMat = paint(0xffd21e);
     const bob = newLure();
-    add(bob, new THREE.SphereGeometry(0.17, 14, 10), matBobber);
-    add(bob, new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), paint(0xffd21e), 0, 0.24);
+    add(bob, new THREE.SphereGeometry(0.17, 14, 10), bobberSphereMat);
+    add(bob, new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), bobberTipMat, 0, 0.24);
     add(bob, new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), steel, 0, -0.3);
     wire(bob, [[0, -0.45, 0], [0.07, -0.52, 0.02], [-0.05, -0.58, 0], [0.06, -0.66, -0.02], [0, -0.72, 0]], 0.028, paint(0xe86a80));
     hook(bob, -0.44, 0);
 
+    const popBodyMat = paint(0xffd21e);
+    const popRimMat = paint(0xe82a1a);
     const pop = newLure();
-    body(pop, [[0.001, -0.24], [0.04, -0.2], [0.085, -0.05], [0.11, 0.14], [0.115, 0.2], [0.07, 0.17], [0.001, 0.15]], paint(0xffd21e));
-    add(pop, new THREE.TorusGeometry(0.095, 0.018, 6, 14), paint(0xe82a1a), 0, 0, 0.2);
+    body(pop, [[0.001, -0.24], [0.04, -0.2], [0.085, -0.05], [0.11, 0.14], [0.115, 0.2], [0.07, 0.17], [0.001, 0.15]], popBodyMat);
+    add(pop, new THREE.TorusGeometry(0.095, 0.018, 6, 14), popRimMat, 0, 0, 0.2);
     eyes(pop, 0.08, 0.045, 0.11); hook(pop, -0.08, 0.02);
-    [-0.04, 0, 0.04].forEach((x) => wire(pop, [[0, 0, -0.23], [x, 0.02, -0.34], [x * 2, 0, -0.43]], 0.012, paint(0xe82a1a)));
+    [-0.04, 0, 0.04].forEach((x) => wire(pop, [[0, 0, -0.23], [x, 0.02, -0.34], [x * 2, 0, -0.43]], 0.012, popRimMat));
 
+    const crankBodyMat = paint(0x28c878);
+    const crankStripeMat = paint(0x123a22);
     const crank = newLure();
-    body(crank, [[0.001, -0.22], [0.04, -0.17], [0.1, -0.02], [0.12, 0.09], [0.08, 0.18], [0.001, 0.22]], paint(0x28c878)).scale.set(0.8, 1, 1.2);
+    body(crank, [[0.001, -0.22], [0.04, -0.17], [0.1, -0.02], [0.12, 0.09], [0.08, 0.18], [0.001, 0.22]], crankBodyMat).scale.set(0.8, 1, 1.2);
     const bill = add(crank, new THREE.CylinderGeometry(0.09, 0.09, 0.012, 12), paint(0xd9f7ff, { transparent: true, opacity: 0.7 }), 0, -0.09, 0.28);
     bill.scale.z = 1.6; bill.rotation.x = 0.5;
-    [-0.09, -0.01, 0.07].forEach((z) => add(crank, new THREE.BoxGeometry(0.175, 0.09, 0.028), paint(0x123a22), 0, 0.05, z));
+    [-0.09, -0.01, 0.07].forEach((z) => add(crank, new THREE.BoxGeometry(0.175, 0.09, 0.028), crankStripeMat, 0, 0.05, z));
     eyes(crank, 0.085, 0.03, 0.15); hook(crank, -0.11, 0.04); hook(crank, -0.06, -0.18);
 
+    const jigHeadMat = paint(0xff7a1a);
+    const jigSkirtMatA = paint(0x7a2fc0);
+    const jigSkirtMatB = paint(0x1a1030);
     const jig = newLure();
-    add(jig, new THREE.SphereGeometry(0.12, 12, 9), paint(0xff7a1a));
+    add(jig, new THREE.SphereGeometry(0.12, 12, 9), jigHeadMat);
     eyes(jig, 0.095, 0.03, 0.06);
     for (let i = 0; i < 14; i++) {
       const a = i / 14 * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
-      wire(jig, [[cx * 0.05, -0.07, cz * 0.05], [cx * 0.13, -0.2, cz * 0.13], [cx * 0.11, -0.36 - (i % 3) * 0.04, cz * 0.11]], 0.011, paint(i % 2 ? 0x7a2fc0 : 0x1a1030));
+      wire(jig, [[cx * 0.05, -0.07, cz * 0.05], [cx * 0.13, -0.2, cz * 0.13], [cx * 0.11, -0.36 - (i % 3) * 0.04, cz * 0.11]], 0.011, i % 2 ? jigSkirtMatA : jigSkirtMatB);
     }
     wire(jig, [[0, -0.05, 0], [0, -0.3, 0], [0, -0.38, 0.09], [0, -0.25, 0.13]], 0.011, steel);
     lureGroup.scale.setScalar(1.35);
+
+    function applyEquippedSkins() {
+      if (typeof game === 'undefined' || !game.equippedSkins) return;
+      const findSkin = (id, fallbackId) => SKIN_CATALOG.find((s) => s.id === id) || SKIN_CATALOG.find((s) => s.id === fallbackId);
+      const bobSkin = findSkin(game.equippedSkins.bobber, 'bob_classic');
+      if (bobSkin) {
+        if (bobSkin.id === 'bob_classic') {
+          bobberSphereMat.map = matBobber.map;
+          bobberSphereMat.color.setHex(0xffffff);
+          bobberSphereMat.emissive.setHex(0x000000);
+          bobberSphereMat.emissiveIntensity = 0;
+        } else {
+          bobberSphereMat.map = null;
+          bobberSphereMat.color.setHex(bobSkin.primary);
+          bobberSphereMat.emissive.setHex(bobSkin.primary);
+          bobberSphereMat.emissiveIntensity = 0.25;
+        }
+        bobberSphereMat.needsUpdate = true;
+        bobberTipMat.color.setHex(bobSkin.accent);
+        bobberTipMat.emissive.setHex(bobSkin.accent);
+      }
+      const hkSkin = findSkin(game.equippedSkins.hook, 'hook_classic');
+      if (hkSkin) {
+        steel.color.setHex(hkSkin.primary);
+        steel.emissive.setHex(hkSkin.primary);
+      }
+      const lureSkin = findSkin(game.equippedSkins.lure, 'lure_classic');
+      if (lureSkin) {
+        popBodyMat.color.setHex(lureSkin.pop); popBodyMat.emissive.setHex(lureSkin.pop);
+        popRimMat.color.setHex(lureSkin.popRim); popRimMat.emissive.setHex(lureSkin.popRim);
+        crankBodyMat.color.setHex(lureSkin.crank); crankBodyMat.emissive.setHex(lureSkin.crank);
+        crankStripeMat.color.setHex(lureSkin.stripe); crankStripeMat.emissive.setHex(lureSkin.stripe);
+        jigHeadMat.color.setHex(lureSkin.jigHead); jigHeadMat.emissive.setHex(lureSkin.jigHead);
+        jigSkirtMatA.color.setHex(lureSkin.skirtA); jigSkirtMatA.emissive.setHex(lureSkin.skirtA);
+        jigSkirtMatB.color.setHex(lureSkin.skirtB); jigSkirtMatB.emissive.setHex(lureSkin.skirtB);
+      }
+    }

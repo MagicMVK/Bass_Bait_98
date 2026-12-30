@@ -19,8 +19,9 @@
       { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 1.70, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
     ];
 
-    const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to WR is a Monster
-    const ANCIENT_HARD_CAP_MULT = 1.20;   // Hard cap at +20% above WR
+    const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to ~104.5% is a Monster
+    const ANCIENT_WR_RATIO = 1.05;        // Abyssal/Ancient Monsters start at >= 105% of WR
+    const ANCIENT_HARD_CAP_MULT = 1.25;   // Hard cap at +25% above WR
     const ANCIENT_LUCKY_CHANCE = 0.0001;  // 0.01% lucky upgrade chance on a Monster catch
     const BASE_PRICE_RATE = 10;           // Global $/weight-unit base rate (easy to tune later)
 
@@ -39,7 +40,7 @@
 
     function getSpeciesHookBounds(sp, hookId, lineObj = null) {
       let minAllowed = sp.minKg;
-      let maxAllowed = sp.wrKg;
+      let maxAllowed = sp.wrKg * 1.045;
       if (sp.hooks && sp.hooks.length === 2) {
         const smallMaxKg = sp.minKg + (sp.avgKg - sp.minKg) * 0.80;
         const bigMinKg = sp.avgKg + (sp.wrKg - sp.avgKg) * 0.30;
@@ -56,7 +57,7 @@
       return { minAllowed, maxAllowed };
     }
 
-    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null, stormBoost = false) {
+    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null, stormBoost = false, usedTier2 = false) {
       const lnMin = Math.log(sp.minKg);
       const lnAvg = Math.log(sp.avgKg);
       const lnWr = Math.log(sp.wrKg);
@@ -64,6 +65,10 @@
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
       const zShift = (hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0);
       const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
+
+      const monsterWrCap = sp.wrKg * 1.045;
+      const monsterThresh = sp.wrKg * MONSTER_WR_RATIO;
+      const ancientThresh = sp.wrKg * ANCIENT_WR_RATIO;
 
       let w = null;
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -74,9 +79,9 @@
         if (cand < sp.minKg) {
           cand = sp.minKg + Math.random() * 0.05 * (sp.avgKg - sp.minKg);
         }
-        // WR soft cap
+        // Allow Monsters to naturally push past WR up to +4.5%
         if (cand > sp.wrKg) {
-          cand = sp.wrKg * (0.97 + 0.03 * Math.random());
+          cand = Math.min(monsterWrCap, sp.wrKg * (0.98 + 0.065 * Math.random()));
         }
         if (cand >= minAllowed && cand <= maxAllowed) {
           w = cand;
@@ -92,19 +97,51 @@
       let weightKg = Math.round(w * 1000) / 1000;
       if (weightKg < minAllowed) weightKg = Math.ceil(minAllowed * 1000) / 1000;
       if (weightKg > maxAllowed) weightKg = Math.floor(maxAllowed * 1000) / 1000;
-      if (weightKg > sp.wrKg) weightKg = sp.wrKg;
-      const isMonster = weightKg >= sp.wrKg * MONSTER_WR_RATIO;
+      if (weightKg > monsterWrCap) weightKg = Math.floor(monsterWrCap * 1000) / 1000;
+      let isMonster = weightKg >= monsterThresh;
       let isAncient = false;
       const ancientChance = ANCIENT_LUCKY_CHANCE + Math.max(0, ancientSetupChance || 0);
       if (isMonster && Math.random() < ancientChance) {
         isAncient = true;
-        const bonusFrac = 0.20 * Math.pow(Math.random(), 1.35);
-        const rawAnc = Math.min(sp.wrKg * ANCIENT_HARD_CAP_MULT, Math.max(sp.wrKg + 0.01, sp.wrKg * (1 + bonusFrac)));
-        weightKg = Math.min(Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000, Math.round(rawAnc * 1000) / 1000);
+        const rawAnc = sp.wrKg * (ANCIENT_WR_RATIO + (ANCIENT_HARD_CAP_MULT - ANCIENT_WR_RATIO) * Math.pow(Math.random(), 1.30));
+        weightKg = Math.min(Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000, Math.max(Math.ceil(ancientThresh * 1000) / 1000, Math.round(rawAnc * 1000) / 1000));
+      }
+
+      // Tier-2 Paid Bait Boost (+5-8% weight bump & Monster/Abyssal upgrade rolls)
+      let tier2Boosted = false;
+      let tier2Transform = null;
+      if (usedTier2 && Math.random() < 0.70) {
+        tier2Boosted = true;
+        const bump = 1.05 + Math.random() * 0.03;
+        const bumpedW = Math.round(weightKg * bump * 1000) / 1000;
+        if (!isMonster && !isAncient) {
+          if (bumpedW >= monsterThresh) {
+            if (Math.random() < 0.25) {
+              isMonster = true;
+              weightKg = Math.min(Math.floor(monsterWrCap * 1000) / 1000, bumpedW);
+              tier2Transform = 'MONSTER';
+            } else {
+              weightKg = Math.max(weightKg, Math.floor((monsterThresh - 0.01) * 1000) / 1000);
+            }
+          } else {
+            weightKg = bumpedW;
+          }
+        } else if (isMonster && !isAncient) {
+          if (Math.random() < (1 / 3)) {
+            isAncient = true;
+            const targetAnc = bumpedW >= ancientThresh
+              ? bumpedW
+              : Math.round(sp.wrKg * (ANCIENT_WR_RATIO + Math.random() * 0.08) * 1000) / 1000;
+            weightKg = Math.min(Math.floor(sp.wrKg * ANCIENT_HARD_CAP_MULT * 1000) / 1000, Math.max(Math.ceil(ancientThresh * 1000) / 1000, targetAnc));
+            tier2Transform = 'ANCIENT';
+          } else {
+            weightKg = Math.min(Math.floor((ancientThresh - 0.01) * 1000) / 1000, bumpedW);
+          }
+        }
       }
 
       const lengthCm = Math.round(sp.avgCm * Math.cbrt(weightKg / sp.avgKg) * (0.97 + Math.random() * 0.06) * 10) / 10;
-      return { weightKg, lengthCm, isMonster, isAncient };
+      return { weightKg, lengthCm, isMonster, isAncient, tier2Boosted, tier2Transform };
     }
 
     function calculateFishPrice(sp, weightKg, opts = {}) {
@@ -709,20 +746,31 @@
       const tex = loadPhotoFishTex(id, data.src);
       const g = new THREE.Group();
 
-      // Helper: interpolate body midline height yMid at any u inside bodyEnv
+      // Helper: interpolate body envelope bounds (matching the 3D body mesh) at any u
       const env = data.bodyEnv;
-      function sampleMidY(u) {
+      function sampleEnvBounds(u) {
+        const clampedU = Math.max(env[0][0], Math.min(env[env.length - 1][0], u));
+        let vt = env[env.length - 1][1];
+        let vb = env[env.length - 1][2];
         for (let i = 0; i < env.length - 1; i++) {
           const a = env[i], b = env[i + 1];
-          if (u >= a[0] && u <= b[0]) {
-            const t = (u - a[0]) / ((b[0] - a[0]) || 1);
-            const vt = a[1] + (b[1] - a[1]) * t;
-            const vb = a[2] + (b[2] - a[2]) * t;
-            return ((vt + vb) * 0.5 - 0.5) * H_tex;
+          if (clampedU >= a[0] && clampedU <= b[0]) {
+            const t = (clampedU - a[0]) / ((b[0] - a[0]) || 1);
+            vt = a[1] + (b[1] - a[1]) * t;
+            vb = a[2] + (b[2] - a[2]) * t;
+            break;
           }
         }
-        const last = env[env.length - 1];
-        return ((last[1] + last[2]) * 0.5 - 0.5) * H_tex;
+        const yMid = ((vt + vb) * 0.5 - 0.5) * H_tex;
+        const yRad = Math.max(0.008, (vt - vb) * 0.5) * H_tex;
+        const yTop = yMid + yRad;
+        const yBot = yMid - yRad * (isFlatBelly ? 0.93 : 1.0);
+        return {
+          yTop,
+          yBot,
+          vTop: Math.min(0.99, Math.max(0.01, yTop / H_tex + 0.5)),
+          vBot: Math.min(0.99, Math.max(0.01, yBot / H_tex + 0.5))
+        };
       }
 
       // 1. Sculpted 3D body mesh lofted along fitted fleshy-body envelope + closed snout cap
@@ -743,8 +791,8 @@
           } else {
             const dc = -c;
             if (isFlatBelly) {
-              y = yMid + Math.max(-yRad * 0.80, c * yRad);
-              xScale = 1.0 + 0.12 * dc;
+              y = yMid + Math.max(-yRad * 0.93, c * yRad);
+              xScale = 1.0 + 0.14 * dc;
             } else {
               xScale = 1.0 - 0.08 * dc;
             }
@@ -793,53 +841,66 @@
       bodyMesh.frustumCulled = false;
       g.add(bodyMesh);
 
-      // 2. Seamless alpha-cutout dorsal/anal/pelvic/barbel fin plane (NO snout/chin sliver!)
+      // 2. Two exterior alpha-cutout fin strips (dorsal & ventral) — ZERO plane through the body core
       const finMat = createPS1Lambert({
         map: tex,
         transparent: true,
-        alphaTest: 0.45,
+        alphaTest: 0.48,
         depthWrite: true,
+        polygonOffset: true,
+        polygonOffsetFactor: 1.5,
+        polygonOffsetUnits: 1.5,
         side: THREE.DoubleSide,
         emissive: 0xffffff,
         emissiveIntensity: 0.25
       });
       finMat.emissiveMap = tex;
 
-      // Build explicit u stations including sharp cutoff steps at uDorsalEnd & uVentralEnd
       const uEnd = 0.99;
-      const uSet = new Set();
-      for (let i = 0; i <= 14; i++) {
-        uSet.add(Number((uSplit + (uEnd - uSplit) * (i / 14)).toFixed(4)));
-      }
-      if (uDorsalEnd > uSplit && uDorsalEnd < uEnd) {
-        uSet.add(Number(uDorsalEnd.toFixed(4)));
-        uSet.add(Number(Math.min(uEnd, uDorsalEnd + 0.004).toFixed(4)));
-      }
-      if (uVentralEnd > uSplit && uVentralEnd < uEnd) {
-        uSet.add(Number(uVentralEnd.toFixed(4)));
-        uSet.add(Number(Math.min(uEnd, uVentralEnd + 0.004).toFixed(4)));
-      }
-      const uList = Array.from(uSet).sort((a, b) => a - b);
-
       const fPos = [], fUv = [], fNorm = [], fIdx = [];
-      uList.forEach((u) => {
-        const z = (u - 0.5) * L;
-        const midY = sampleMidY(u);
-        const botY = (u <= uVentralEnd) ? -0.5 * H_tex : midY;
-        const botV = (u <= uVentralEnd) ? 0.0 : Math.min(0.99, Math.max(0.01, midY / H_tex + 0.5));
-        const topY = (u <= uDorsalEnd) ? 0.5 * H_tex : midY;
-        const topV = (u <= uDorsalEnd) ? 1.0 : Math.min(0.99, Math.max(0.01, midY / H_tex + 0.5));
-        fPos.push(0, botY, z);
-        fUv.push(u, botV);
-        fNorm.push(0.841, 0.541, 0);
-        fPos.push(0, topY, z);
-        fUv.push(u, topV);
-        fNorm.push(0.841, 0.541, 0);
-      });
-      for (let i = 0; i < uList.length - 1; i++) {
-        const a = i * 2;
-        fIdx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+      const envStations = env.map((s) => s[0]);
+
+      function addExteriorFinStrip(uMax, isDorsal) {
+        const clampedMax = Math.min(uEnd, uMax);
+        if (clampedMax <= uSplit + 0.002) return;
+        const uSet = new Set([Number(uSplit.toFixed(4)), Number(clampedMax.toFixed(4))]);
+        envStations.forEach((eu) => {
+          if (eu > uSplit && eu < clampedMax) uSet.add(Number(eu.toFixed(4)));
+        });
+        const uList = Array.from(uSet).sort((a, b) => a - b);
+        const baseVert = fPos.length / 3;
+        uList.forEach((u) => {
+          const z = (u - 0.5) * L;
+          const bounds = sampleEnvBounds(u);
+          if (isDorsal) {
+            const yRoot = Math.max(-0.5 * H_tex, bounds.yTop - 0.018 * H_tex);
+            const vRoot = Math.min(0.99, Math.max(0.01, yRoot / H_tex + 0.5));
+            fPos.push(0, yRoot, z);
+            fUv.push(u, vRoot);
+            fNorm.push(0.841, 0.541, 0);
+            fPos.push(0, 0.5 * H_tex, z);
+            fUv.push(u, 1.0);
+            fNorm.push(0.841, 0.541, 0);
+          } else {
+            const yRoot = Math.min(0.5 * H_tex, bounds.yBot + 0.018 * H_tex);
+            const vRoot = Math.min(0.99, Math.max(0.01, yRoot / H_tex + 0.5));
+            fPos.push(0, -0.5 * H_tex, z);
+            fUv.push(u, 0.0);
+            fNorm.push(0.841, 0.541, 0);
+            fPos.push(0, yRoot, z);
+            fUv.push(u, vRoot);
+            fNorm.push(0.841, 0.541, 0);
+          }
+        });
+        for (let i = 0; i < uList.length - 1; i++) {
+          const a = baseVert + i * 2;
+          fIdx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+        }
       }
+
+      addExteriorFinStrip(uDorsalEnd, true);
+      addExteriorFinStrip(uVentralEnd, false);
+
       const finPlaneGeo = new THREE.BufferGeometry();
       const finPosAttr = new THREE.Float32BufferAttribute(fPos, 3);
       finPosAttr.setUsage(THREE.DynamicDrawUsage);
@@ -851,25 +912,30 @@
       finPlaneMesh.frustumCulled = false;
       g.add(finPlaneMesh);
 
-      // 3. Animated alpha-cutout caudal tail fin on tailPivot with slight wrist overlap & matched normals
+      // 3. Animated alpha-cutout caudal tail fin on tailPivot fitted tightly to the tail wrist
       const tailPivot = new THREE.Group();
       const splitZ = (uSplit - 0.5) * L;
       tailPivot.position.set(0, 0, splitZ);
-      const tEndU = Math.min(0.95, uSplit + 0.045);
+      const tEndU = Math.min(0.95, uSplit + 0.008);
+      const wrist = sampleEnvBounds(tEndU);
+      const wristBotY = wrist.yBot + 0.012 * H_tex;
+      const wristTopY = wrist.yTop - 0.012 * H_tex;
+      const wristBotV = Math.min(0.99, Math.max(0.01, wristBotY / H_tex + 0.5));
+      const wristTopV = Math.min(0.99, Math.max(0.01, wristTopY / H_tex + 0.5));
       const tZ0 = (0 - 0.5) * L - splitZ;
       const tZ1 = (tEndU - 0.5) * L - splitZ;
       const tailGeo = new THREE.BufferGeometry();
       tailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
         0, -0.5 * H_tex, tZ0,
         0,  0.5 * H_tex, tZ0,
-        0, -0.5 * H_tex, tZ1,
-        0,  0.5 * H_tex, tZ1
+        0, wristBotY, tZ1,
+        0, wristTopY, tZ1
       ], 3));
       tailGeo.setAttribute('uv', new THREE.Float32BufferAttribute([
         0, 0,
         0, 1,
-        tEndU, 0,
-        tEndU, 1
+        tEndU, wristBotV,
+        tEndU, wristTopV
       ], 2));
       tailGeo.setAttribute('normal', new THREE.Float32BufferAttribute([
         0.841, 0.541, 0,

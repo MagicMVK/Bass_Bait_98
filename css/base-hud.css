@@ -103,6 +103,12 @@
       text-align: right;
     }
 
+    .spool-tap {
+      pointer-events: auto;
+      cursor: pointer;
+      text-decoration: underline dotted rgba(255, 224, 89, 0.55);
+    }
+
     .hud-zone-badge {
       margin-top: 6px;
       padding: 3px 6px;
@@ -116,7 +122,7 @@
 
     .hud-quick-row {
       display: grid;
-      grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      grid-template-columns: 1fr 1fr;
       gap: 4px;
       margin-top: 6px;
     }
@@ -151,6 +157,26 @@
       white-space: nowrap;
     }
 
+    .hud-board-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #9d3ee0 0%, #4d177a 100%);
+      border: 2px solid #d98aff;
+      box-shadow: 2px 2px 0 #000;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 6px 2px;
+      cursor: pointer;
+      pointer-events: auto;
+      text-shadow: 1px 1px 0 #000;
+      white-space: nowrap;
+    }
+
+    .hud-board-btn.has-ready {
+      border-color: #ffe059;
+      box-shadow: 0 0 8px rgba(217, 138, 255, 0.85), 2px 2px 0 #000;
+    }
+
     .hud-shop-btn {
       width: 100%;
       background: linear-gradient(180deg, #3ad46d 0%, #1c853f 100%);
@@ -168,6 +194,7 @@
 
     .hud-hook-btn:active,
     .hud-log-btn:active,
+    .hud-board-btn:active,
     .hud-shop-btn:active {
       transform: translate(1px, 1px);
     }
@@ -210,6 +237,12 @@
       transform: translateX(3px);
     }
 
+    .bait-btn.event-locked {
+      opacity: 0.36;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
     .bait-tag {
       font-size: 13px;
       color: #63f5ff;
@@ -218,6 +251,15 @@
 
     .bait-tag.prem {
       color: #5eff82;
+    }
+
+    .bait-tag.tier1 {
+      color: #ffe059;
+    }
+
+    .bait-tag.tier2 {
+      color: #e19cff;
+      text-shadow: 0 0 6px #9e2eff;
     }
 
     /* Fish Interest Meter Dock (Shows during WAITING when a fish approaches) */
@@ -306,20 +348,33 @@
       letter-spacing: 0.4px;
     }
 
-    .env-wait-btn {
+    .env-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .env-wait-btn,
+    .env-mode-btn {
       width: 100%;
       background: linear-gradient(180deg, #2b4c8c 0%, #172b59 100%);
       border: 1px solid #ffe059;
       color: #fff6d6;
       font-family: 'Press Start 2P', monospace;
-      font-size: 7px;
-      padding: 5px 4px;
+      font-size: 6.5px;
+      padding: 5px 2px;
       cursor: pointer;
       box-shadow: 2px 2px 0 #000;
       white-space: nowrap;
     }
 
-    .env-wait-btn:active {
+    .env-mode-btn {
+      background: linear-gradient(180deg, #8732c7 0%, #481575 100%);
+      border-color: #d98aff;
+    }
+
+    .env-wait-btn:active,
+    .env-mode-btn:active {
       transform: translate(1px, 1px);
     }
 

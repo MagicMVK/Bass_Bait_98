@@ -148,6 +148,38 @@
         catchFanfare() {
           const notes = [523.25, 659.25, 783.99, 1046.5];
           notes.forEach((n, i) => setTimeout(() => tone(n, 'square', 0.18, 0.13), i * 110));
+        },
+        ichtyumChime() {
+          const notes = [587.33, 880.0, 1174.66];
+          notes.forEach((n, i) => setTimeout(() => tone(n, 'triangle', 0.24, 0.12), i * 90));
+        },
+        abyssalFanfare() {
+          const notes = [146.83, 174.61, 220.0, 293.66, 349.23, 440.0];
+          notes.forEach((n, i) => setTimeout(() => {
+            tone(n, 'sawtooth', 0.36, 0.10);
+            tone(n * 2, 'triangle', 0.30, 0.06);
+          }, i * 105));
+        },
+        challengeClaim() {
+          const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+          notes.forEach((n, i) => setTimeout(() => tone(n, 'square', 0.14, 0.11), i * 75));
+        },
+        eventStart() {
+          const notes = [440.0, 554.37, 659.25, 880.0];
+          notes.forEach((n, i) => setTimeout(() => tone(n, 'square', 0.14, 0.12), i * 95));
+        },
+        eventFinish(won = true) {
+          const notes = won
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+            : [392.0, 349.23, 311.13, 261.63];
+          notes.forEach((n, i) => setTimeout(() => tone(n, won ? 'square' : 'triangle', 0.22, 0.12), i * 115));
+        },
+        timerTick() {
+          tone(1040, 'square', 0.045, 0.06, 880);
+        },
+        bonusTime() {
+          tone(660, 'triangle', 0.09, 0.11, 990);
+          setTimeout(() => tone(990, 'square', 0.12, 0.09), 70);
         }
       };
     })();

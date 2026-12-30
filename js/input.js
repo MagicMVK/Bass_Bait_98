@@ -3,8 +3,20 @@
     // =========================================================================
     const keys = { left: false, right: false };
 
+    function isAnyOverlayOpen() {
+      return Boolean(game.shopOpen || game.encycOpen || game.boardOpen || game.titleOpen || game.modeSelectOpen || game.eventSummaryOpen);
+    }
+
+    function handleContinueCatch() {
+      if (game.mode !== 'FREE' && game.eventState && game.eventState.overtime) {
+        finishEvent(false);
+        return;
+      }
+      resetToAim();
+    }
+
     function handleActionDown() {
-      if (game.shopOpen || game.encycOpen) return;
+      if (isAnyOverlayOpen()) return;
       AudioEngine.unlock();
       if (game.phase === 'AIM') {
         startCastCharge();
@@ -17,7 +29,7 @@
       } else if (game.phase === 'FIGHT') {
         game.isHoldingAction = true;
       } else if (game.phase === 'CATCH') {
-        resetToAim();
+        handleContinueCatch();
       }
     }
 
@@ -46,8 +58,10 @@
     function bailOut() {
       if (!['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase)) return;
       game.isHoldingAction = false;
-      game.streak = 0;
-      saveGame();
+      if (game.mode === 'FREE') {
+        game.streak = 0;
+        saveGame();
+      }
       AudioEngine.snap();
       showCallout('BAILED OUT', 'LINE REELED IN', 900);
       resetToAim();
@@ -117,7 +131,7 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (game.phase === 'WAITING' && !e.repeat && !game.shopOpen && !game.encycOpen) {
+      if (game.phase === 'WAITING' && !e.repeat && !isAnyOverlayOpen()) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') { cycleRetrieveSpeed(-1); return; }
         if (e.code === 'ArrowRight' || e.code === 'KeyD') { cycleRetrieveSpeed(1); return; }
       }
@@ -131,11 +145,22 @@
         toggleEncyclopedia();
         return;
       }
+      if (e.code === 'KeyC' && !e.repeat && typeof toggleChallengeBoard === 'function') {
+        toggleChallengeBoard();
+        return;
+      }
+      if (e.code === 'KeyM' && !e.repeat && typeof openTitleScreen === 'function' && game.phase === 'AIM') {
+        if (game.titleOpen) closeTitleScreen();
+        else openTitleScreen();
+        return;
+      }
       if (e.code === 'Escape') {
         if (game.shopOpen) { toggleShop(false); return; }
         if (game.encycOpen) { toggleEncyclopedia(false); return; }
+        if (game.boardOpen && typeof toggleChallengeBoard === 'function') { toggleChallengeBoard(false); return; }
+        if (game.modeSelectOpen && typeof closeModeSelect === 'function') { closeModeSelect(); return; }
       }
-      if (game.shopOpen || game.encycOpen) return;
+      if (isAnyOverlayOpen()) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         handleActionDown();
@@ -231,14 +256,94 @@
     canvas.addEventListener('pointercancel', releaseCanvasPointer);
     canvas.addEventListener('lostpointercapture', releaseCanvasPointer);
 
-    document.getElementById('btn-continue').addEventListener('click', resetToAim);
+    document.getElementById('btn-continue').addEventListener('click', handleContinueCatch);
     document.getElementById('btn-open-shop').addEventListener('click', () => toggleShop(true));
     document.getElementById('btn-close-shop').addEventListener('click', () => toggleShop(false));
     document.getElementById('btn-open-log').addEventListener('click', () => toggleEncyclopedia(true));
     document.getElementById('btn-close-log').addEventListener('click', () => toggleEncyclopedia(false));
+    const elBtnBoard = document.getElementById('btn-open-board');
+    if (elBtnBoard) elBtnBoard.addEventListener('click', () => toggleChallengeBoard(true));
+    const elBtnCloseBoard = document.getElementById('btn-close-board');
+    if (elBtnCloseBoard) elBtnCloseBoard.addEventListener('click', () => toggleChallengeBoard(false));
+    const elBtnClaimAll = document.getElementById('btn-claim-all');
+    if (elBtnClaimAll) elBtnClaimAll.addEventListener('click', () => claimAllChallenges());
+    document.querySelectorAll('.board-tab').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => renderChallengeBoard(tabBtn.dataset.tab));
+    });
+    const elHudSpoolTap = document.getElementById('hud-spool');
+    if (elHudSpoolTap) {
+      elHudSpoolTap.addEventListener('click', () => {
+        if (game.phase === 'AIM' || game.phase === 'WAITING') cycleLineType();
+      });
+    }
     const elBtnPassTime = document.getElementById('btn-pass-time');
     if (elBtnPassTime) {
       elBtnPassTime.addEventListener('click', () => advanceTimeAndWeather(4));
+    }
+    const elBtnOpenModes = document.getElementById('btn-open-modes');
+    if (elBtnOpenModes) {
+      elBtnOpenModes.addEventListener('click', () => {
+        if (game.phase === 'AIM' || game.mode !== 'FREE') openTitleScreen();
+        else showCallout('FINISH CAST FIRST', 'SWITCH MODES WHILE AIMING', 1100);
+      });
+    }
+    const elBtnTitleFree = document.getElementById('btn-title-free');
+    if (elBtnTitleFree) {
+      elBtnTitleFree.addEventListener('click', () => {
+        AudioEngine.unlock();
+        closeTitleScreen();
+        AudioEngine.reelClick();
+      });
+    }
+    const elBtnTitleTourney = document.getElementById('btn-title-tourney');
+    if (elBtnTitleTourney) {
+      elBtnTitleTourney.addEventListener('click', () => {
+        AudioEngine.unlock();
+        openModeSelect('TOURNEY');
+      });
+    }
+    const elBtnTitleTT = document.getElementById('btn-title-tt');
+    if (elBtnTitleTT) {
+      elBtnTitleTT.addEventListener('click', () => {
+        AudioEngine.unlock();
+        openModeSelect('TIME_ATTACK');
+      });
+    }
+    const elBtnTitleBoard = document.getElementById('btn-title-board');
+    if (elBtnTitleBoard) {
+      elBtnTitleBoard.addEventListener('click', () => {
+        AudioEngine.unlock();
+        toggleChallengeBoard(true);
+      });
+    }
+    const elBtnCloseModes = document.getElementById('btn-close-modes');
+    if (elBtnCloseModes) {
+      elBtnCloseModes.addEventListener('click', () => {
+        closeModeSelect();
+        openTitleScreen();
+      });
+    }
+    const elBtnEvQuit = document.getElementById('btn-ev-quit');
+    if (elBtnEvQuit) {
+      elBtnEvQuit.addEventListener('click', () => finishEvent(true));
+    }
+    const elBtnEvBack = document.getElementById('btn-ev-back');
+    if (elBtnEvBack) {
+      elBtnEvBack.addEventListener('click', () => {
+        const summaryEl = document.getElementById('event-summary-modal');
+        if (summaryEl) summaryEl.classList.remove('show');
+        game.eventSummaryOpen = false;
+        AudioEngine.reelClick();
+      });
+    }
+    const elBtnEvTitle = document.getElementById('btn-ev-title');
+    if (elBtnEvTitle) {
+      elBtnEvTitle.addEventListener('click', () => {
+        const summaryEl = document.getElementById('event-summary-modal');
+        if (summaryEl) summaryEl.classList.remove('show');
+        game.eventSummaryOpen = false;
+        openTitleScreen();
+      });
     }
     document.querySelectorAll('.bait-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
