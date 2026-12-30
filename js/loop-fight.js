@@ -83,7 +83,8 @@
         const overloadMult = over > 0 ? (1 + over * 1.85) : 1.0;
         const fishPullDamp = overpower > 0 ? Math.max(0.40, 1 - overpower * 0.30) : 1.0;
         const waxLoadMult = hasLineWax ? 0.88 : 1.0;
-        const rawLoad = (pull * game.power * bossPullMult * vigor * lightHookSpike * fishPullDamp * loadWeightFactor * overloadMult + bossExtraLoad + (reeling ? 40 : 0)) * waxLoadMult;
+        const relicTensionMult = (typeof getRelicBonus === 'function') ? getRelicBonus('tensionMult') : 1.0;
+        const rawLoad = (pull * game.power * bossPullMult * vigor * lightHookSpike * fishPullDamp * loadWeightFactor * overloadMult + bossExtraLoad + (reeling ? 40 : 0)) * waxLoadMult * relicTensionMult;
         const load = Math.max(
           reeling ? 30 : 0,
           rawLoad * (isCounterPulling ? 0.78 : wrongWay ? 1.32 : 1) * (0.34 + 0.66 * rod.tensionDamp)
@@ -128,9 +129,10 @@
         const overloadTirePen = over > 0 ? 1 / (1 + over * 1.4) : 1.0;
         const overpowerTireBoost = 1 + Math.min(1.1, overpower * 0.45);
         const waxTireMult = hasLineWax ? 1.15 : 1.0;
+        const relicDrainMult = (typeof getRelicBonus === 'function') ? getRelicBonus('staminaDrainMult') : 1.0;
         const tire = game.tension < 30
           ? -6.0
-          : ((game.tension / 100) * (isCounterPulling ? 12.2 : 6.0) * rod.staminaMult * hookDrainMult * overpowerTireBoost * overloadTirePen * waxTireMult) / (game.power * game.power * (game.staminaScale || 1.0));
+          : ((game.tension / 100) * (isCounterPulling ? 12.2 : 6.0) * rod.staminaMult * hookDrainMult * overpowerTireBoost * overloadTirePen * waxTireMult * relicDrainMult) / (game.power * game.power * (game.staminaScale || 1.0));
         game.fishStamina = Math.max(0, Math.min(100, game.fishStamina - tire * dt));
 
         // Forgiving jump & slack tolerance scaled by rod adequacy & hook holdBonus

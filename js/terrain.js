@@ -619,6 +619,39 @@
           draftAnimProps.push({ mesh: orb, baseY: orb.position.y, phase: i * 1.1, area: areaId, amp: 0.45, spin: 1.0 });
         }
       }
+
+      // Return-later sealed secret landmark for draft zones 3..6
+      const sealCfg = {
+        misty_bayou:    { x: -10, z: -56, ringCol: 0x8ef5ee, crysCol: 0xffd24c, beaconCol: 0x8ae868 },
+        dead_sea:       { x: 10,  z: -58, ringCol: 0xb642ff, crysCol: 0x8ef5ee, beaconCol: 0xd98aff },
+        brine_pool:     { x: -12, z: -60, ringCol: 0xffd24c, crysCol: 0xff4b2b, beaconCol: 0xffd24c },
+        monolith_basin: { x: 12,  z: -62, ringCol: 0xff4b2b, crysCol: 0xffe059, beaconCol: 0xff5a36 }
+      }[areaId];
+      if (sealCfg) {
+        const sBed = getDraftBedY(areaId, sealCfg.x, sealCfg.z);
+        const sGrp = new THREE.Group();
+        sGrp.position.set(sealCfg.x, sBed, sealCfg.z);
+        const sRing = new THREE.Mesh(
+          new THREE.RingGeometry(3.6, 5.2, 10),
+          basic(sealCfg.ringCol, { transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+        );
+        sRing.rotation.x = -Math.PI / 2;
+        sRing.position.y = 0.28;
+        const sCrys = new THREE.Mesh(
+          new THREE.OctahedronGeometry(1.75, 0),
+          basic(sealCfg.crysCol, { transparent: true, opacity: 0.85 })
+        );
+        sCrys.position.set(0, 4.6, 0);
+        const sBeacon = new THREE.Mesh(
+          new THREE.RingGeometry(2.8, 3.6, 8),
+          basic(sealCfg.beaconCol, { transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        sBeacon.rotation.x = -Math.PI / 2;
+        sBeacon.position.y = -sBed + 0.14;
+        sGrp.add(sRing, sCrys, sBeacon);
+        grp.add(sGrp);
+        riftPulseProps.push({ mesh: sCrys, baseY: 4.6, ring: sRing, beacon: sBeacon, phase: sealCfg.x * 0.17, area: areaId });
+      }
     }
     ['misty_bayou', 'dead_sea', 'brine_pool', 'monolith_basin', 'deepsea_trench'].forEach(buildDraftAreaScenery);
 

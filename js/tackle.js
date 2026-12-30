@@ -1,4 +1,4 @@
-    // --- 12 Rods, 5 Hook Sizes, 4 Consumable Baits (+ Special Bait), 12 Lines & 5 Gear Items (incl. 2 Diving Suits) ---
+    // --- 13 Rods, 5 Hook Sizes, 4 Consumable Baits (+ Special Bait), 13 Lines, 8 Gear Items (incl. 2 Suits + 3 Exploration Tools) & 6 Zone Relics ---
     const ROD_TYPES = [
       { id: 0,  name: 'BAMBOO POLE',     short: 'BAMBOO',   price: 0,      owned: true,  castMult: 1.00, reelMult: 1.00, tensionDamp: 1.00, staminaMult: 1.00, dragPower: 0.85,  maxKg: 4.5,     color: 0xc29859, lengthScale: 1.00, desc: 'Cast 30m | Max 4.5kg | Light Drag' },
       { id: 1,  name: 'FIBERGLASS SPIN', short: 'FIBER',    price: 180,    owned: false, castMult: 1.28, reelMult: 1.20, tensionDamp: 0.86, staminaMult: 1.22, dragPower: 1.15,  maxKg: 14.0,    color: 0x3a7be0, lengthScale: 1.08, desc: 'Cast 38m | Max 14kg | Overpowers Panfish' },
@@ -9,9 +9,10 @@
       { id: 6,  name: 'FJORD WHALER',    short: 'WHALER',   price: 12000,  owned: false, castMult: 2.50, reelMult: 2.65, tensionDamp: 0.34, staminaMult: 3.30, dragPower: 4.10,  maxKg: 450.0,   color: 0x4ca6e8, lengthScale: 1.40, desc: 'Cast 80m | Max 450kg | Arctic Drag for Werewolffish & Sharks' },
       { id: 7,  name: 'GLACIER CRANE',   short: 'GLACIER',  price: 26000,  owned: false, castMult: 2.62, reelMult: 3.00, tensionDamp: 0.28, staminaMult: 4.00, dragPower: 5.20,  maxKg: 1150.0,  color: 0x9cf0ff, lengthScale: 1.44, desc: 'Cast 84m | Max 1,150kg | Lands Giant Greenland Sharks' },
       { id: 8,  name: 'LEVIATHAN WINCH', short: 'WINCH',    price: 55000,  owned: false, castMult: 2.75, reelMult: 3.45, tensionDamp: 0.23, staminaMult: 4.90, dragPower: 6.80,  maxKg: 2600.0,  color: 0xc93b2b, lengthScale: 1.48, desc: 'Cast 88m | Max 2,600kg | Forged for the Abyssal Redwood Shark' },
-      { id: 9,  name: 'BRINE HARPOON',   short: 'BRINE',    price: 110000, owned: false, castMult: 2.85, reelMult: 3.85, tensionDamp: 0.19, staminaMult: 5.80, dragPower: 8.50,  maxKg: 4200.0,  color: 0xb642ff, lengthScale: 1.52, desc: 'Cast 91m | Max 4,200kg | Brine Pool & Home Lake Rift' },
-      { id: 10, name: 'MONOLITH COIL',   short: 'MONOLITH', price: 240000, owned: false, castMult: 2.95, reelMult: 4.30, tensionDamp: 0.16, staminaMult: 6.90, dragPower: 11.00, maxKg: 7500.0,  color: 0xffc836, lengthScale: 1.56, desc: 'Cast 94m | Max 7,500kg | Monolith Basin & Obsidian Beasts' },
-      { id: 11, name: 'HADAL DERRICK',   short: 'HADAL',    price: 520000, owned: false, castMult: 3.10, reelMult: 4.85, tensionDamp: 0.13, staminaMult: 8.20, dragPower: 15.00, maxKg: 14000.0, color: 0xff4b2b, lengthScale: 1.60, desc: 'Cast 99m | Max 14,000kg | Deepsea Trench & Fjord Fissure' }
+      { id: 9,  name: 'BRINE HARPOON',   short: 'BRINE',    price: 110000, owned: false, castMult: 2.85, reelMult: 3.85, tensionDamp: 0.19, staminaMult: 5.80, dragPower: 8.50,  maxKg: 4800.0,  color: 0xb642ff, lengthScale: 1.52, desc: 'Cast 91m | Max 4,800kg | Brine Pool & Home Lake Rift' },
+      { id: 10, name: 'MONOLITH COIL',   short: 'MONOLITH', price: 240000, owned: false, castMult: 2.95, reelMult: 4.30, tensionDamp: 0.16, staminaMult: 6.90, dragPower: 11.00, maxKg: 8500.0,  color: 0xffc836, lengthScale: 1.56, desc: 'Cast 94m | Max 8,500kg | Monolith Basin & Obsidian Beasts' },
+      { id: 11, name: 'HADAL DERRICK',   short: 'HADAL',    price: 520000, owned: false, castMult: 3.10, reelMult: 4.85, tensionDamp: 0.13, staminaMult: 8.20, dragPower: 15.00, maxKg: 15000.0, color: 0xff4b2b, lengthScale: 1.60, desc: 'Cast 99m | Max 15,000kg | Deepsea Trench & Fjord Fissure' },
+      { id: 12, name: 'RELIC SOVEREIGN', short: 'RELIC',    price: 950000, owned: false, reqRelics: 3, castMult: 3.22, reelMult: 5.35, tensionDamp: 0.11, staminaMult: 9.50, dragPower: 18.50, maxKg: 22000.0, color: 0xffe059, lengthScale: 1.65, desc: 'Requires 3+ Zone Relics! Cast 103m | Max 22,000kg | Forged from Ancient Relics' }
     ];
 
     const HOOK_TYPES = [
@@ -34,7 +35,8 @@
       { id: 8,  name: 'GLACIER CABLE 1.30mm',   short: '1.30mm',  maxKg: 1100.0,  mm: 1.30, spoolM: 320, stockM: 0,   price: 3200,  fjordPrice: 3200,  fjordOnly: true, returnUnlockSuit: 1, avoidBelowKg: 60.0,  desc: 'Max 1,100kg | 320m | Deep shark cable — Giant Greenland Sharks' },
       { id: 9,  name: 'LEVIATHAN CHAIN 1.75mm', short: '1.75mm',  maxKg: 2600.0,  mm: 1.75, spoolM: 400, stockM: 0,   price: 6800,  fjordPrice: 6800,  fjordOnly: true, returnUnlockSuit: 1, avoidBelowKg: 220.0, desc: 'Max 2,600kg | 400m | Forged titan chain — Redwood Shark Leviathan' },
       { id: 10, name: 'BRINE TETHER 2.20mm',    short: 'TETHER',  maxKg: 5500.0,  mm: 2.20, spoolM: 480, stockM: 0,   price: 14000, fjordPrice: 14000, minTier: 5, returnUnlockSuit: 1, avoidBelowKg: 600.0, desc: 'Max 5,500kg | 480m | Brine Pool, Monolith & Home Lake Rift' },
-      { id: 11, name: 'HADAL TITANIUM 3.00mm',  short: 'HADAL',   maxKg: 14000.0, mm: 3.00, spoolM: 560, stockM: 0,   price: 34000, fjordPrice: 34000, minTier: 7, returnUnlockSuit: 2, avoidBelowKg: 1800.0, desc: 'Max 14,000kg | 560m | Deepsea Trench & Fjord Fissure Leviathans' }
+      { id: 11, name: 'HADAL TITANIUM 3.00mm',  short: 'HADAL',   maxKg: 14000.0, mm: 3.00, spoolM: 560, stockM: 0,   price: 34000, fjordPrice: 34000, minTier: 7, returnUnlockSuit: 2, avoidBelowKg: 1800.0, desc: 'Max 14,000kg | 560m | Deepsea Trench & Fjord Fissure Leviathans' },
+      { id: 12, name: 'RELIC FILAMENT 3.60mm',  short: 'RELIC',   maxKg: 22000.0, mm: 3.60, spoolM: 640, stockM: 0,   price: 62000, fjordPrice: 62000, minTier: 7, reqRelics: 2, avoidBelowKg: 2800.0, desc: 'Max 22,000kg | 640m | Requires 2+ Relics or Trench Suit Mk.II — Apex Secret Bosses' }
     ];
 
     const SPECIAL_BAIT = {
@@ -59,8 +61,20 @@
       { name: 'LUCKY CHARM',        price: 750,    owned: false, desc: '+25% prize money on every catch' },
       { name: 'SHOCK LEADER',       price: 1100,   owned: false, desc: 'Survives peak strain twice as long' },
       { id: 'suit_mk1', name: 'PRESSURE SUIT MK.I',  price: 125000, owned: false, suitLevel: 1, desc: 'Unlocks THE BRINE POOL (Z5), MONOLITH BASIN (Z6) & Home Lake Sunken Rift!' },
-      { id: 'suit_mk2', name: 'HADAL EXOSUIT MK.II', price: 450000, owned: false, suitLevel: 2, reqGearIdx: 3, desc: 'Requires Suit Mk.I! Unlocks DEEPSEA TRENCH (Z7) & Frost Fjord Fissure!' }
+      { id: 'suit_mk2', name: 'HADAL EXOSUIT MK.II', price: 450000, owned: false, suitLevel: 2, reqGearIdx: 3, desc: 'Requires Suit Mk.I! Unlocks DEEPSEA TRENCH (Z7) & Frost Fjord Fissure!' },
+      { id: 'dredge_winch',   name: 'DREDGE ANCHOR',       price: 24000,  owned: false, toolTag: 'dredge',    reqArea: 'misty_bayou',    desc: 'Discovered in Misty Bayou (Z3)! Breaks silt beds — awakens buried secrets in Home Lake!' },
+      { id: 'salt_beacon',    name: 'HALITE SONAR BEACON', price: 68000,  owned: false, toolTag: 'beacon',    reqArea: 'dead_sea',       desc: 'Discovered in Dead Sea (Z4)! Cracks crystal seals — awakens secrets in Frost Fjord & Misty Bayou!' },
+      { id: 'rune_resonator', name: 'RUNE RESONATOR',      price: 285000, owned: false, toolTag: 'resonator', reqArea: 'monolith_basin', reqGearIdx: 3, desc: 'Discovered in Monolith Basin (Z6)! Awakens Relic Altars & Monolith Guardians across Zones 1, 3, 4, 5 & 6!' }
     ];
+
+    const ZONE_RELICS = {
+      home_lake:      { id: 'relic_lake',     area: 'home_lake',      name: 'RELIC OF THE RIFT', color: '#b642ff', bonusI: '+8% Cast & 18% Faster Boils',         bonusII: '+16% Cast & 35% Faster Boils',         statsI: { castMult: 1.08, boilCdMult: 0.82 },          statsII: { castMult: 1.16, boilCdMult: 0.65 } },
+      frost_fjord:    { id: 'relic_fjord',    area: 'frost_fjord',    name: 'CRYO HEART',        color: '#63f5ff', bonusI: '-8% Fight Tension & +15% Spool Size', bonusII: '-16% Fight Tension & +30% Spool Size', statsI: { tensionMult: 0.92, spoolBonus: 0.15 },       statsII: { tensionMult: 0.84, spoolBonus: 0.30 } },
+      misty_bayou:    { id: 'relic_bayou',    area: 'misty_bayou',    name: 'SWAMP ROOT CHARM',  color: '#8ae868', bonusI: '+12% Interest Speed & +1.5m Detect',  bonusII: '+25% Interest Speed & +3.0m Detect',   statsI: { interestMult: 1.12, detectBonus: 1.5 },      statsII: { interestMult: 1.25, detectBonus: 3.0 } },
+      dead_sea:       { id: 'relic_deadsea',  area: 'dead_sea',       name: 'HALITE CROWN',      color: '#8ef5ee', bonusI: '+15% Global Catch Cash',              bonusII: '+30% Global Catch Cash',               statsI: { cashMult: 1.15 },                            statsII: { cashMult: 1.30 } },
+      brine_pool:     { id: 'relic_brine',    area: 'brine_pool',     name: 'HALOCLINE LENS',    color: '#d98aff', bonusI: '+6% Global Weight & Monster Rolls',   bonusII: '+12% Global Weight & Monster Rolls',   statsI: { weightBonus: 0.06 },                         statsII: { weightBonus: 0.12 } },
+      monolith_basin: { id: 'relic_monolith', area: 'monolith_basin', name: 'OBELISK SIGIL',     color: '#ffd24c', bonusI: '+15% Fish Stamina Drain & +1 Abyss ICH', bonusII: '+30% Fish Stamina Drain & +2 Abyss ICH', statsI: { staminaDrainMult: 1.15, abyssalIchBonus: 1 }, statsII: { staminaDrainMult: 1.30, abyssalIchBonus: 2 } }
+    };
 
     const RETRIEVE_SPEEDS = [
       { id: 0, label: 'SLOW', pull: 1.05, crankPull: 1.50, flashRate: 0.08, noiseRate: 0.10, cls: 'spd-slow' },
@@ -120,6 +134,7 @@
       { id: 'bob_koi',     slot: 'bobber', name: 'GHOST KOI FLOAT', desc: 'Porcelain white & vermilion', unlockHint: 'LOG ALL 3 RARE SPECIES', primary: 0xeef3f7, accent: 0xff5436 },
       { id: 'bob_glacier', slot: 'bobber', name: 'GLACIER CRYSTAL', desc: 'Frosted Arctic ice float', unlockHint: 'LOG ALL 15 FROST FJORD SPECIES', primary: 0x9cf0ff, accent: 0xffffff },
       { id: 'bob_master',  slot: 'bobber', name: 'MASTER STAR',     desc: 'Radiant starlight mastery float', unlockHint: 'GOLD MASTERY ON 10 SPECIES', primary: 0xffe059, accent: 0x63f5ff },
+      { id: 'bob_hadal',   slot: 'bobber', name: 'HADAL CORE',      desc: 'Thermal abyss reactor float', unlockHint: 'LOG 12 DEEPSEA TRENCH SPECIES', primary: 0xff4b2b, accent: 0x3df5ff },
       // Hook Skins
       { id: 'hook_classic',   slot: 'hook', name: 'STEEL HOOK',   desc: 'Standard forged steel', unlockHint: 'DEFAULT', primary: 0xd8dee8 },
       { id: 'hook_gold',      slot: 'hook', name: 'GILDED HOOK',  desc: '24k streak-forged treble', unlockHint: '20 CATCH STREAK', primary: 0xffd233 },
@@ -127,6 +142,7 @@
       { id: 'hook_jade',      slot: 'hook', name: 'EMERALD JADE', desc: 'Lucky carved jade hook', unlockHint: 'BONUS SWEEP IN AN EVENT', primary: 0x2de07d },
       { id: 'hook_void',      slot: 'hook', name: 'OBSIDIAN VOID', desc: 'Dark forged abyssal metal', unlockHint: 'GOLD: SWAMP & ROCKS CLASSIC', primary: 0x4b247a },
       { id: 'hook_frostbite', slot: 'hook', name: 'FROSTBITE ICE', desc: 'Cryo-tempered fjord steel', unlockHint: 'LAND A WEREWOLFFISH', primary: 0x7ae6ff },
+      { id: 'hook_relic',     slot: 'hook', name: 'RELIC GOLD',    desc: 'Ancient multi-zone relic treble', unlockHint: 'FORGE 3 ZONE RELICS', primary: 0xffd24c },
       // Lure Skins
       { id: 'lure_classic',   slot: 'lure', name: 'CLASSIC LURES',   desc: 'Factory Home Lake finish', unlockHint: 'DEFAULT', pop: 0xffd21e, popRim: 0xe82a1a, crank: 0x28c878, stripe: 0x123a22, jigHead: 0xff7a1a, skirtA: 0x7a2fc0, skirtB: 0x1a1030 },
       { id: 'lure_firetiger', slot: 'lure', name: 'FIRETIGER',       desc: 'Hot chartreuse & tiger bars', unlockHint: 'GOLD: TIMBER BASS OPEN', pop: 0xaaff22, popRim: 0xff5500, crank: 0xc8ff1a, stripe: 0x1b4212, jigHead: 0xff4500, skirtA: 0xc8ff1a, skirtB: 0x1c4a12 },

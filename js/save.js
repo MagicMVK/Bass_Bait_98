@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 7;
+    const SAVE_VERSION = 8;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load

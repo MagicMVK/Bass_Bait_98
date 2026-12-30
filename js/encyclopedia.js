@@ -46,7 +46,11 @@
       elEncycProgress.textContent = secretList.length > 0
         ? `${caughtCore}/${coreList.length} CORE • ${caughtSecret}/${secretList.length} SEC`
         : `${caughtSpecies} / ${list.length} CAUGHT`;
-      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • TOTAL CATCHES: ${game.caughtCount}`;
+      const relSt = (activeEncycArea !== 'ALL' && typeof getZoneRelicStatus === 'function') ? getZoneRelicStatus(activeEncycArea) : null;
+      const relicSubTxt = (relSt && relSt.relic)
+        ? ` • RELIC: ${relSt.level >= 2 ? `${relSt.relic.name} II` : (relSt.level === 1 ? `${relSt.relic.name} I` : 'DORMANT')}`
+        : '';
+      elEncycSubbar.textContent = `RARES: ${caughtRares} / ${totalRares} • ABYSSALS: ${caughtAncients} • TOTAL CATCHES: ${game.caughtCount}${relicSubTxt}`;
 
       const tabsEl = document.getElementById('encyc-tabs');
       if (tabsEl) {
@@ -83,8 +87,16 @@
             : (b.stock > 0 || sp.picky ? b.premName : b.freeName);
         }).filter(Boolean);
         const specialNote = sp.requiresSpecialBait ? ' • ★ BUTTERED KRILL + SUCTION-BRAID' : '';
+        const reqInfo = sp.secretReturn && typeof getSpeciesRequirementStatus === 'function' ? getSpeciesRequirementStatus(sp) : null;
+        const secretHintTags = [];
+        if (sp.secretReturn) {
+          if (sp.reqSuitLevel >= 2) secretHintTags.push('SUIT MK.II');
+          else if (sp.reqSuitLevel === 1) secretHintTags.push('SUIT MK.I');
+          const rTools = Array.isArray(sp.reqTool) ? sp.reqTool : (sp.reqTool ? [sp.reqTool] : []);
+          rTools.forEach((tk) => secretHintTags.push(tk === 'dredge' ? 'DREDGE' : tk === 'beacon' ? 'BEACON' : tk === 'resonator' ? 'RESONATOR' : String(tk).toUpperCase()));
+        }
         const secretHint = sp.secretReturn
-          ? ` • <span class="secret-tag">SUIT MK.${sp.reqSuitLevel >= 2 ? 'II' : 'I'}</span>`
+          ? ` • ${secretHintTags.map((t) => `<span class="secret-tag">${t}</span>`).join(' ')}`
           : '';
         const mst = (caught && typeof getSpeciesMastery === 'function') ? getSpeciesMastery(sp, rec) : null;
         const masteryHtml = mst

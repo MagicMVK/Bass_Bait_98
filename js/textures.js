@@ -83,7 +83,7 @@
         waterTint: 0x8ef5ee,
         accentColor: '#8ef5ee',
         unlockPrevArea: 'misty_bayou',
-        unlockPrevCoreReq: 6,
+        unlockPrevCoreReq: 10,
         reqSuitLevel: 0,
         weatherLabels: { CLEAR: 'SCORCHING', OVERCAST: 'SALT HAZE', RAIN: 'BRINE MIST', STORM: 'SAND GALE' },
         baitNames: [
@@ -107,7 +107,7 @@
         waterTint: 0xb67aff,
         accentColor: '#d98aff',
         unlockPrevArea: 'dead_sea',
-        unlockPrevCoreReq: 6,
+        unlockPrevCoreReq: 10,
         reqSuitLevel: 1,
         weatherLabels: { CLEAR: 'HALOCLINE', OVERCAST: 'BIOLUME', RAIN: 'BRINE DRIFT', STORM: 'RIFT SURGE' },
         baitNames: [
@@ -131,7 +131,7 @@
         waterTint: 0x6c75d9,
         accentColor: '#ffd24c',
         unlockPrevArea: 'brine_pool',
-        unlockPrevCoreReq: 6,
+        unlockPrevCoreReq: 10,
         reqSuitLevel: 1,
         weatherLabels: { CLEAR: 'STILL VOID', OVERCAST: 'RUNE HAZE', RAIN: 'ASH FALL', STORM: 'OBELISK HUM' },
         baitNames: [
@@ -155,7 +155,7 @@
         waterTint: 0x22386e,
         accentColor: '#ff6e42',
         unlockPrevArea: 'monolith_basin',
-        unlockPrevCoreReq: 6,
+        unlockPrevCoreReq: 10,
         reqSuitLevel: 2,
         weatherLabels: { CLEAR: 'HADAL CALM', OVERCAST: 'VENT PLUME', RAIN: 'MARINE SNOW', STORM: 'THERMAL SURGE' },
         baitNames: [

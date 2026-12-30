@@ -155,6 +155,14 @@
       list.innerHTML = '';
       const log = game.fishLog || {};
       const order = (typeof AREA_ORDER !== 'undefined' && Array.isArray(AREA_ORDER)) ? AREA_ORDER : ['home_lake', 'frost_fjord'];
+      const forgedCnt = (typeof getForgedRelicsCount === 'function') ? getForgedRelicsCount() : 0;
+      const totalRelics = (typeof ZONE_RELICS !== 'undefined') ? Object.keys(ZONE_RELICS).length : 6;
+      const totalReady = (typeof getReadyReturnSecretsCount === 'function') ? getReadyReturnSecretsCount() : 0;
+      const sumBar = document.createElement('div');
+      sumBar.className = 'shop-sec-title ich-sec';
+      sumBar.textContent = `RELICS FORGED: ${forgedCnt} / ${totalRelics}${totalReady > 0 ? ` • ★ ${totalReady} RETURN SECRET${totalReady > 1 ? 'S' : ''} READY` : ''}`;
+      list.appendChild(sumBar);
+
       order.forEach((id) => {
         const def = AREA_DEFS[id];
         if (!def) return;
@@ -174,8 +182,14 @@
         const secretTxt = secretList.length > 0 ? ` &bull; SECRETS: ${caughtSecrets}/${secretList.length}` : '';
         const draftBadge = def.draft ? ' <span class="draft-tag">DRAFT</span>' : '';
         const suitTag = def.reqSuitLevel >= 2 ? ' <span class="secret-tag">SUIT MK.II</span>' : (def.reqSuitLevel === 1 ? ' <span class="secret-tag">SUIT MK.I</span>' : '');
+        const readyHere = (!locked && typeof getReadyReturnSecretsCount === 'function') ? getReadyReturnSecretsCount(id) : 0;
+        const returnBadge = readyHere > 0 ? ` <span class="return-ready-tag">RETURN: ${readyHere} SECRET READY!</span>` : '';
+        const relSt = (typeof getZoneRelicStatus === 'function') ? getZoneRelicStatus(id) : { relic: null, level: 0, activeBonusText: '' };
+        const relicLine = relSt.relic
+          ? `<div class="rod-info-stats relic-pill" style="color:${relSt.level > 0 ? relSt.relic.color : '#8fa6d4'};">${relSt.level >= 2 ? '★★' : (relSt.level === 1 ? '★' : '◇')} ${relSt.relic.name}${relSt.level >= 2 ? ' II' : (relSt.level === 1 ? ' I' : ' (DORMANT)')} &bull; ${relSt.activeBonusText}</div>`
+          : '';
         const card = document.createElement('div');
-        card.className = 'rod-card' + (locked ? ' locked-event' : (isHere ? ' equipped' : ''));
+        card.className = 'rod-card' + (locked ? ' locked-event' : (isHere ? ' equipped' : (readyHere > 0 ? ' ich-card' : '')));
         card.innerHTML = locked
           ? `
           <div>
@@ -187,10 +201,11 @@
           `
           : `
           <div>
-            <div class="rod-info-name" style="color:${def.accentColor || '#ffe059'};">${def.name.replace(' [DRAFT]', '')}${isHere ? ' (CURRENT)' : ''}${draftBadge}${suitTag}</div>
+            <div class="rod-info-name" style="color:${def.accentColor || '#ffe059'};">${def.name.replace(' [DRAFT]', '')}${isHere ? ' (CURRENT)' : ''}${draftBadge}${suitTag}${returnBadge}</div>
             <div class="rod-info-stats">${def.subtitle}</div>
             <div class="rod-info-stats" style="color:#63f5ff;">MAX DEPTH: ${def.maxDepth}m &bull; DEX: ${caughtCore}/${coreList.length} &bull; RARES: ${raresCaught}/${raresCore.length}${secretTxt}</div>
             <div class="rod-info-stats" style="color:#d98aff;">HOOKS: ${hooksOwnedCnt} &bull; BAIT TIERS: ${upCount}/8 &bull; PERKS: ${perkCount}/5</div>
+            ${relicLine}
           </div>
           <button class="rod-buy-btn ${isHere ? 'equipped' : ''}" data-travel-area="${id}" ${isHere ? 'disabled' : ''}>${isHere ? 'HERE' : 'TRAVEL'}</button>
           `;
@@ -740,6 +755,7 @@
 
       const prevLog = (game.fishLog && game.fishLog[sp.id]) ? game.fishLog[sp.id] : null;
       const prevMastery = (typeof getSpeciesMastery === 'function') ? getSpeciesMastery(sp, prevLog) : { tier: 0, cashBonus: 0 };
+      const prevRelicSt = (typeof getZoneRelicStatus === 'function') ? getZoneRelicStatus(sp.area) : { relic: null, level: 0 };
       const order = (typeof AREA_ORDER !== 'undefined' && Array.isArray(AREA_ORDER)) ? AREA_ORDER : ['home_lake', 'frost_fjord'];
       const prevUnlockedSet = new Set(order.filter((id) => (typeof isAreaUnlocked === 'function' ? isAreaUnlocked(id) : true)));
       game.streak += 1;
@@ -753,6 +769,10 @@
       if (prevMastery.cashBonus > 0) {
         reward = Math.round(reward * (1 + prevMastery.cashBonus));
       }
+      if (typeof getRelicBonus === 'function') {
+        const relicCashMult = getRelicBonus('cashMult');
+        if (relicCashMult > 1.0) reward = Math.round(reward * relicCashMult);
+      }
       if (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('trophyBox')) {
         reward = Math.round(reward * 1.30);
       }
@@ -762,7 +782,10 @@
 
       let ichtyumGain = 0;
       if (game.monster && (!prevLog || (prevLog.monsterCount || 0) === 0)) ichtyumGain += 1;
-      if (game.ancientMonster) ichtyumGain += 3;
+      if (game.ancientMonster) {
+        const relicIch = (typeof getRelicBonus === 'function') ? getRelicBonus('abyssalIchBonus') : 0;
+        ichtyumGain += 3 + relicIch;
+      }
 
       game.caughtCount += 1;
       game.cash += reward;
@@ -773,6 +796,8 @@
       const logResult = recordCatchInLog(sp, game.weight, game.lengthCm, game.monster, game.currentZone, game.ancientMonster);
       const newMastery = (typeof getSpeciesMastery === 'function') ? getSpeciesMastery(sp, game.fishLog[sp.id]) : { tier: 0, label: '', stars: '' };
       const masteryUp = newMastery.tier > prevMastery.tier && newMastery.tier >= 2;
+      const newRelicSt = (typeof getZoneRelicStatus === 'function') ? getZoneRelicStatus(sp.area) : { relic: null, level: 0 };
+      const relicUp = Boolean(newRelicSt.relic && newRelicSt.level > prevRelicSt.level);
 
       const newlyUnlockedAreas = [];
       order.forEach((aid) => {
@@ -785,7 +810,7 @@
       const justUnlockedAny = newlyUnlockedAreas.length > 0;
       if (justUnlockedAny && typeof updateAreaUI === 'function') updateAreaUI();
 
-      if (game.ancientMonster || justUnlockedAny) AudioEngine.abyssalFanfare();
+      if (game.ancientMonster || justUnlockedAny || relicUp) AudioEngine.abyssalFanfare();
       else if (masteryUp && typeof AudioEngine.masteryUp === 'function') AudioEngine.masteryUp();
       else AudioEngine.catchFanfare();
 
@@ -806,19 +831,21 @@
       const firstUnlockName = justUnlockedAny && AREA_DEFS[newlyUnlockedAreas[0]] ? AREA_DEFS[newlyUnlockedAreas[0]].name.replace(' [DRAFT]', '') : '';
       const bannerText = game.ancientMonster
         ? 'Abyssal Monster!!'
-        : justUnlockedAny
-          ? `${firstUnlockName} UNLOCKED!!`
-          : game.smallFried
-            ? 'SMALL FRYER!!'
-            : logResult.isNewSpecies
-              ? 'NEW SPECIES!!'
-              : logResult.isNewBestWeight
-                ? 'NEW BIGGEST PB!!'
-                : logResult.isNewSmallestWeight
-                  ? 'NEW SMALLEST PB!!'
-                  : game.monster
-                    ? 'MONSTER LANDED!!'
-                    : 'FISH LANDED!!';
+        : relicUp
+          ? (newRelicSt.level >= 2 ? 'RELIC MASTERED!!' : 'RELIC AWAKENED!!')
+          : justUnlockedAny
+            ? `${firstUnlockName} UNLOCKED!!`
+            : game.smallFried
+              ? 'SMALL FRYER!!'
+              : logResult.isNewSpecies
+                ? 'NEW SPECIES!!'
+                : logResult.isNewBestWeight
+                  ? 'NEW BIGGEST PB!!'
+                  : logResult.isNewSmallestWeight
+                    ? 'NEW SMALLEST PB!!'
+                    : game.monster
+                      ? 'MONSTER LANDED!!'
+                      : 'FISH LANDED!!';
       const elBanner = document.querySelector('#catch-card .catch-banner');
       const elSpecies = document.getElementById('catch-species');
       const elNote = document.getElementById('catch-bonus-note');
@@ -826,7 +853,7 @@
       elSpecies.textContent = (game.ancientMonster ? 'Abyssal ' : game.monster ? 'MONSTER ' : '') + sp.name;
       elBanner.classList.toggle('abyssal-gothic', game.ancientMonster);
       elSpecies.classList.toggle('abyssal-gothic', game.ancientMonster);
-      elCatchCard.classList.toggle('abyssal-card', game.ancientMonster);
+      elCatchCard.classList.toggle('abyssal-card', game.ancientMonster || relicUp);
 
       document.getElementById('catch-weight').textContent = formatWeightKg(game.weight);
       document.getElementById('catch-length').textContent = `${game.lengthCm.toFixed(1)} cm`;
@@ -838,6 +865,7 @@
       if (elNote) {
         const notes = [];
         const tierLbl = `TIER-${game.tierBoostLevel || 2}`;
+        if (relicUp) notes.push(`${newRelicSt.level >= 2 ? 'RELIC MASTERED' : 'RELIC AWAKENED'}: ${newRelicSt.relic.name}! (${newRelicSt.activeBonusText})`);
         if (justUnlockedAny) notes.push(`${firstUnlockName} UNLOCKED! [V]`);
         if (game.castInBoil) notes.push('FEEDING BOIL CATCH!');
         if (masteryUp) notes.push(`MASTERY ${newMastery.stars} ${newMastery.label} (+${Math.round(newMastery.cashBonus * 100)}% $)`);
@@ -850,7 +878,7 @@
         if (notes.length > 0) {
           elNote.textContent = notes.join(' • ');
           elNote.style.display = 'block';
-          elNote.className = 'catch-bonus-note' + (game.ancientMonster || ichtyumGain > 0 || justUnlockedAny ? ' ich' : '');
+          elNote.className = 'catch-bonus-note' + (game.ancientMonster || ichtyumGain > 0 || justUnlockedAny || relicUp ? ' ich' : '');
         } else {
           elNote.style.display = 'none';
         }

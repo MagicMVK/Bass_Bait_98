@@ -148,7 +148,8 @@
       const envReach = env.mult >= 1.25 ? 2.2 : (env.mult <= 0.30 ? -2.0 : 0);
       const scentPerk = (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('chumScent')) ? 2.2 : 0;
       const boilPerk = (typeof game !== 'undefined' && game.castInBoil) ? 3.5 : 0;
-      return Math.max(5.5, beh.sightRange * (fav ? 1.45 : 1.05) + flashReach + scentReach + envReach + scentPerk + boilPerk + (game.castUsedPremium ? 1.5 : 0));
+      const relicDetect = (typeof getRelicBonus === 'function') ? getRelicBonus('detectBonus') : 0;
+      return Math.max(5.5, beh.sightRange * (fav ? 1.45 : 1.05) + flashReach + scentReach + envReach + scentPerk + boilPerk + relicDetect + (game.castUsedPremium ? 1.5 : 0));
     }
 
     const fishMoveTmp = new THREE.Vector3();
@@ -159,6 +160,7 @@
       const timePeriod = getCurrentTimePeriod();
       const weatherId = game.weatherId;
       const posGap = (f) => Math.hypot(f.mesh.position.x - game.lurePos.x, f.mesh.position.z - game.lurePos.z);
+      const reqCheck = (sp) => (typeof getSpeciesRequirementStatus === 'function') ? getSpeciesRequirementStatus(sp) : { met: true, calloutMain: '', calloutSub: '' };
 
       // Drop active hooker if weather/time turned impossible or player reeled way past it
       if (game.phase === 'WAITING' && game.hooker) {
@@ -183,7 +185,7 @@
         for (const f of ambientFish) {
           if (f === game.hooker || f.spookTimer > 0) continue;
           const sp = SPECIES_TABLE[f.speciesIdx];
-          if (sp.reqSuitLevel && typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() < sp.reqSuitLevel) continue;
+          if (!reqCheck(sp).met) continue;
           const beh = getSpeciesBehavior(sp);
           const env = getSpeciesEnvFactor(sp, timePeriod, weatherId);
           if (env.mult <= 0) continue;
@@ -207,12 +209,12 @@
         const hk = getCurrentHook();
         const ln = getCurrentLine();
 
-        // Check nearby rare first for clear feedback on pressure suit, weather/time, bait, hook size, special bait/line, or line thickness
+        // Check nearby rare first for clear feedback on pressure suit, exploration tool, weather/time, bait, hook size, special bait/line, or line thickness
         const nearRare = ambientFish.find((f) => {
           if (f.spookTimer > 0 || f.rareBait === undefined) return false;
           const spR = SPECIES_TABLE[f.speciesIdx];
-          const needsSuit = Boolean(spR && spR.reqSuitLevel && typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() < spR.reqSuitLevel);
-          const baitHit = needsSuit || f.rareBait === game.selectedBait || (spR && Array.isArray(spR.favBaits) && spR.favBaits.includes(game.selectedBait));
+          const needsReq = Boolean(spR && !reqCheck(spR).met);
+          const baitHit = needsReq || f.rareBait === game.selectedBait || (spR && Array.isArray(spR.favBaits) && spR.favBaits.includes(game.selectedBait));
           return baitHit && (posGap(f) < 7.5 || anchorGap(f) < 6.5);
         });
         let chosen = null;
@@ -220,12 +222,9 @@
         if (nearRare) {
           const spRare = SPECIES_TABLE[nearRare.speciesIdx];
           const envRare = getSpeciesEnvFactor(spRare, timePeriod, weatherId);
-          if (spRare.reqSuitLevel && typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() < spRare.reqSuitLevel) {
-            showCallout(
-              'PRESSURE TOO HIGH!',
-              spRare.reqSuitLevel >= 2 ? 'RETURN WITH HADAL EXOSUIT MK.II (ZONE 7)' : 'RETURN WITH PRESSURE SUIT MK.I (ZONE 5+)',
-              2000
-            );
+          const reqRare = reqCheck(spRare);
+          if (!reqRare.met) {
+            showCallout(reqRare.calloutMain, reqRare.calloutSub, 2100);
             game.biteTimer = 2.6;
           } else if (envRare.mult === 0) {
             showCallout('NOT ACTIVE NOW!', envRare.reason, 1600);
@@ -258,7 +257,7 @@
           const nearbyFish = ambientFish.filter((f) => {
             if (f.rareBait !== undefined || f.spookTimer > 0) return false;
             const sp = SPECIES_TABLE[f.speciesIdx];
-            if (sp.reqSuitLevel && typeof getDivingSuitLevel === 'function' && getDivingSuitLevel() < sp.reqSuitLevel) return false;
+            if (!reqCheck(sp).met) return false;
             const beh = getSpeciesBehavior(sp);
             const dm = getLureDepthMatch(sp, game.lurePos.y, lureBedY, game.selectedBait);
             return posGap(f) <= getFishDetectRange(sp, beh, dm);
@@ -449,7 +448,8 @@
           const favMatch = sp.favBaits.includes(game.selectedBait);
           const envInterestMult = Math.max(0.45, Math.min(1.4, envF.mult || 1.0));
           const boilInterestMult = (typeof game !== 'undefined' && game.castInBoil) ? 1.45 : 1.0;
-          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult * ttInterestMult * scentInterestMult * boilInterestMult;
+          const relicInterestMult = (typeof getRelicBonus === 'function') ? getRelicBonus('interestMult') : 1.0;
+          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult * ttInterestMult * scentInterestMult * boilInterestMult * relicInterestMult;
           const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, game.selectedBait);
           const nose = LOOKS[sp.id][4] * 0.5 * f.mesh.scale.x;
           const dx = p.x - game.lurePos.x, dz = p.z - game.lurePos.z;

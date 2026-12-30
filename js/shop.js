@@ -36,16 +36,18 @@
 
       if (activeShopTab === 'RODS') {
         const grid = makeShopSection('RODS (GLOBAL — TRAVEL WITH YOU)');
+        const forgedRelics = (typeof getForgedRelicsCount === 'function') ? getForgedRelicsCount() : 0;
         ROD_TYPES.forEach((rod) => {
           const isEquipped = game.equippedRod === rod.id;
+          const relicsMet = !rod.reqRelics || forgedRelics >= rod.reqRelics;
           const card = document.createElement('div');
-          card.className = 'rod-card' + (isEquipped ? ' equipped' : '');
-          const btnClass = isEquipped ? 'rod-buy-btn equipped' : (rod.owned ? 'rod-buy-btn owned' : 'rod-buy-btn');
-          const btnLabel = isEquipped ? 'EQUIPPED' : (rod.owned ? 'EQUIP' : `BUY $${rod.price}`);
-          const disabled = !rod.owned && game.cash < rod.price;
+          card.className = 'rod-card' + (isEquipped ? ' equipped' : (rod.reqRelics ? ' ich-card' : ''));
+          const btnClass = isEquipped ? 'rod-buy-btn equipped' : (rod.owned ? 'rod-buy-btn owned' : (rod.reqRelics ? 'rod-buy-btn ich-buy-btn' : 'rod-buy-btn'));
+          const btnLabel = isEquipped ? 'EQUIPPED' : (rod.owned ? 'EQUIP' : (!relicsMet ? `NEED ${forgedRelics}/${rod.reqRelics} RELICS` : `BUY $${rod.price}`));
+          const disabled = !rod.owned && (!relicsMet || game.cash < rod.price);
           card.innerHTML = `
             <div>
-              <div class="rod-info-name">${rod.name}</div>
+              <div class="rod-info-name" style="${rod.reqRelics ? 'color:#ffe059;' : ''}">${rod.name}</div>
               <div class="rod-info-stats">${rod.desc}</div>
             </div>
             <button class="${btnClass}" data-rod-id="${rod.id}" ${disabled ? 'disabled' : ''}>${btnLabel}</button>
@@ -55,6 +57,7 @@
       } else if (activeShopTab === 'TACKLE') {
         const suitLv = typeof getDivingSuitLevel === 'function' ? getDivingSuitLevel() : 0;
         const suitNote = ((activeAreaId === 'home_lake' || activeAreaId === 'frost_fjord') && suitLv >= 1) ? ' • SUIT HEAVY TACKLE UNLOCKED' : '';
+        const spoolBonus = (typeof getRelicBonus === 'function') ? getRelicBonus('spoolBonus') : 0;
         const hkGrid = makeShopSection(`${areaName} HOOKS (INDEPENDENT • [H] TO SWITCH)${suitNote}`);
         HOOK_TYPES.filter((hk) => isHookAvailableInArea(hk, activeAreaId)).forEach((hk) => {
           const isEq = game.equippedHook === hk.id;
@@ -75,18 +78,19 @@
           hkGrid.appendChild(card);
         });
 
-        const lnGrid = makeShopSection(`${areaName} LINES (INDEPENDENT SPOOLS • [L] TO SWITCH)`);
+        const lnGrid = makeShopSection(`${areaName} LINES (INDEPENDENT SPOOLS • [L] TO SWITCH)${spoolBonus > 0 ? ` • +${Math.round(spoolBonus * 100)}% SPOOL` : ''}`);
         LINE_TYPES.filter((ln) => isLineAvailableInArea(ln, activeAreaId)).forEach((ln) => {
           const isEq = game.equippedLine === ln.id;
           const canEquip = ln.stockM >= 12;
           const price = getLinePrice(ln, activeAreaId);
+          const buyMeters = Math.round(ln.spoolM * (1 + spoolBonus));
           const card = document.createElement('div');
-          card.className = 'rod-card' + (isEq ? ' equipped' : (ln.specialTag || ln.fjordOnly ? ' ich-card' : ''));
+          card.className = 'rod-card' + (isEq ? ' equipped' : (ln.specialTag || ln.fjordOnly || ln.reqRelics ? ' ich-card' : ''));
           const eqHtml = canEquip
             ? `<button class="${isEq ? 'rod-buy-btn equipped' : 'rod-buy-btn owned'}" data-line-equip="${ln.id}">${isEq ? 'EQUIPPED' : 'EQUIP'}</button>`
             : '';
           const buyDisabled = game.cash < price;
-          const nameStyle = ln.specialTag ? 'color:#63f5ff;' : (ln.fjordOnly ? 'color:#9be8ff;' : '');
+          const nameStyle = ln.specialTag ? 'color:#63f5ff;' : (ln.reqRelics ? 'color:#ffe059;' : (ln.fjordOnly ? 'color:#9be8ff;' : ''));
           card.innerHTML = `
             <div>
               <div class="rod-info-name" style="${nameStyle}">${ln.name} (${Math.floor(ln.stockM)}m)</div>
@@ -94,7 +98,7 @@
             </div>
             <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch;">
               ${eqHtml}
-              <button class="rod-buy-btn" data-line-buy="${ln.id}" ${buyDisabled ? 'disabled' : ''}>+${ln.spoolM}m ($${price})</button>
+              <button class="rod-buy-btn" data-line-buy="${ln.id}" ${buyDisabled ? 'disabled' : ''}>+${buyMeters}m ($${price})</button>
             </div>
           `;
           lnGrid.appendChild(card);
@@ -238,8 +242,34 @@
             sGrid.appendChild(card);
           });
         }
+        const toolItems = GEAR.filter((g) => g.toolTag);
+        if (toolItems.length > 0) {
+          const tGrid = makeShopSection('EXPLORATION TOOLS & BACKTRACKING (GLOBAL)', 'ich-sec');
+          toolItems.forEach((item) => {
+            const areaOk = !item.reqArea || (typeof isAreaUnlocked === 'function' ? isAreaUnlocked(item.reqArea) : true);
+            const reqMet = areaOk && (item.reqGearIdx === undefined || (GEAR[item.reqGearIdx] && GEAR[item.reqGearIdx].owned));
+            const areaLbl = (item.reqArea && typeof AREA_DEFS !== 'undefined' && AREA_DEFS[item.reqArea]) ? AREA_DEFS[item.reqArea].short : 'LATER ZONE';
+            const card = document.createElement('div');
+            card.className = 'rod-card ich-card' + (item.owned ? ' equipped' : '');
+            const btnTxt = item.owned ? 'OWNED' : (!areaOk ? `UNLOCK ${areaLbl}` : (!reqMet ? 'NEED MK.I' : `BUY $${item.price.toLocaleString()}`));
+            card.innerHTML = `<div><div class="rod-info-name" style="color:${item.owned ? '#5eff82' : '#ffe059'};">${item.name}</div><div class="rod-info-stats">${item.desc}</div></div>
+              <button class="rod-buy-btn ${item.owned ? 'equipped' : 'ich-buy-btn'}" ${item.owned || !reqMet || game.cash < item.price ? 'disabled' : ''}>${btnTxt}</button>`;
+            card.querySelector('button').onclick = () => {
+              if (game.phase !== 'AIM' || item.owned || !reqMet || game.cash < item.price) return;
+              game.cash -= item.price; item.owned = true;
+              applyRodVisuals(); saveGame();
+              if (typeof updateAreaUI === 'function') updateAreaUI();
+              if (typeof updateChallengeBadge === 'function') updateChallengeBadge();
+              const readyNow = typeof getReadyReturnSecretsCount === 'function' ? getReadyReturnSecretsCount() : 0;
+              AudioEngine.abyssalFanfare();
+              showCallout(`${item.name} ACQUIRED!`, readyNow > 0 ? `${readyNow} RETURN SECRET${readyNow > 1 ? 'S' : ''} AWAKENED — CHECK MAP [V]!` : 'CHECK WORLD MAP [V]!', 2100);
+              renderShop();
+            };
+            tGrid.appendChild(card);
+          });
+        }
         const gGrid = makeShopSection('GLOBAL GEAR (TRAVEL WITH YOU)');
-        GEAR.filter((g) => !g.suitLevel).forEach((item) => {
+        GEAR.filter((g) => !g.suitLevel && !g.toolTag).forEach((item) => {
           const card = document.createElement('div');
           card.className = 'rod-card' + (item.owned ? ' equipped' : '');
           card.innerHTML = `<div><div class="rod-info-name">${item.name}</div><div class="rod-info-stats">${item.desc}</div></div>
@@ -288,7 +318,7 @@
             saveGame();
             AudioEngine.reelClick();
             renderShop();
-          } else if (game.cash >= rod.price) {
+          } else if (game.cash >= rod.price && (!rod.reqRelics || ((typeof getForgedRelicsCount === 'function' ? getForgedRelicsCount() : 0) >= rod.reqRelics))) {
             game.cash -= rod.price;
             rod.owned = true;
             game.equippedRod = id;
@@ -347,9 +377,10 @@
           const ln = LINE_TYPES[Number(btn.dataset.lineBuy)];
           if (!ln || !isLineAvailableInArea(ln, activeAreaId)) return;
           const price = getLinePrice(ln, activeAreaId);
+          const spoolBonus = (typeof getRelicBonus === 'function') ? getRelicBonus('spoolBonus') : 0;
           if (game.cash >= price) {
             game.cash -= price;
-            ln.stockM += ln.spoolM;
+            ln.stockM += Math.round(ln.spoolM * (1 + spoolBonus));
             game.equippedLine = ln.id;
             syncRuntimeToAreaState(activeAreaId);
             applyRodVisuals();
