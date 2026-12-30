@@ -168,7 +168,7 @@
       bass:     { style: 'AMBUSH_FLASH',     prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'MID',      strikeOnPause: true,  spookThresh: 5.5,  sightRange: 10.5, patrol: 'COVER_HOLD',    aggression: 1.05, biteBonus: 0.05, fightBias: [0.42, 0.24, 0.34], techTip: 'FLASHY JERK / POP + SHORT PAUSE', uncaughtClue: 'AMBUSH — FLASHY JERK + PAUSE' },
       pickerel: { style: 'SLASH_PREDATOR',   prefAction: 'FAST_FLASH',   prefSpeed: 2, depthBand: 'MID',      strikeOnPause: false, spookThresh: 6.5,  sightRange: 11.5, patrol: 'STALK_HOLD',    aggression: 1.22, biteBonus: 0.0,  fightBias: [0.54, 0.14, 0.32], techTip: 'FAST JITTERY RETRIEVE & JERKS',   uncaughtClue: 'PREDATOR — FAST FLASHY MOTION' },
       trout:    { style: 'CRUISER_FLASH',    prefAction: 'STEADY_FLASH', prefSpeed: 1, depthBand: 'MID',      strikeOnPause: false, spookThresh: 2.8,  sightRange: 10.0, patrol: 'CRUISE',        aggression: 0.90, biteBonus: 0.0,  fightBias: [0.50, 0.20, 0.30], techTip: 'MED STEADY REEL + LIGHT FLASH',   uncaughtClue: 'CRUISER — STEADY FLASH' },
-      walleye:  { style: 'BOTTOM_STALK',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.5,  sightRange: 8.5,  patrol: 'BED_PATROL',    aggression: 0.74, biteBonus: 0.10, fightBias: [0.34, 0.46, 0.20], techTip: 'SLOW DEEP REEL / JIG HOP-DROP',   uncaughtClue: 'DEEP BED — SLOW JIG HOPS' },
+      walleye:  { style: 'BOTTOM_STALK',     prefAction: 'SLOW_JIG',     prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.5,  sightRange: 10.2, patrol: 'BED_PATROL',    aggression: 0.74, biteBonus: 0.10, fightBias: [0.34, 0.46, 0.20], techTip: 'JIG HOP-DROP OR SLOW BOTTOM REEL (S/M)', uncaughtClue: 'DEEP BED — SLOW JIG HOPS' },
       carp:     { style: 'SKITTISH_GRAZER',  prefAction: 'DEADSTICK',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 1.65, sightRange: 7.8,  patrol: 'FORAGE',        aggression: 0.48, biteBonus: 0.25, fightBias: [0.46, 0.40, 0.14], techTip: 'DEADSTICK STILL — DO NOT JERK!',  uncaughtClue: 'SHY GRAZER — KEEP STILL' },
       gar:      { style: 'SURFACE_STALKER',  prefAction: 'FLASH_PAUSE',  prefSpeed: 1, depthBand: 'SURFACE',  strikeOnPause: true,  spookThresh: 3.4,  sightRange: 10.5, patrol: 'SURFACE_DRIFT', aggression: 0.88, biteBonus: 0.20, fightBias: [0.46, 0.16, 0.38], techTip: 'TWITCH NEAR TOP, PAUSE TO CLAMP', uncaughtClue: 'STALKS FLASH — PAUSE TO HIT' },
       catfish:  { style: 'SCENT_FORAGER',    prefAction: 'SOAK_SLOW',    prefSpeed: 0, depthBand: 'BOTTOM',   strikeOnPause: true,  spookThresh: 2.2,  sightRange: 9.2,  patrol: 'FORAGE',        aggression: 0.66, biteBonus: 0.25, fightBias: [0.30, 0.56, 0.14], techTip: 'SOAK ON BOTTOM OR SLOW CRAWL',    uncaughtClue: 'SCENT FEEDER — BOTTOM SOAK' },
@@ -1394,7 +1394,7 @@
       [-68, -28,  10, 34, ['bluegill', 'crappie', 'perch', 'bass', 'pickerel', 'bluegill']],
       [-22, 22,   11, 30, ['bass', 'pickerel', 'perch', 'crappie', 'bass']],
       [-22, 22,   30, 43, ['walleye', 'striper', 'catfish', 'trout']],
-      [28, 68,    12, 42, ['walleye', 'trout', 'striper', 'catfish', 'perch']],
+      [28, 68,    12, 42, ['walleye', 'trout', 'striper', 'catfish', 'perch', 'walleye']],
       [74, 112,   10, 40, ['trout', 'perch', 'walleye', 'pickerel', 'crappie']],
       [-25, 25,   44, 60, ['sturgeon', 'striper', 'catfish', 'gar']]
     ];

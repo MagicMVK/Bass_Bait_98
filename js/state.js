@@ -350,6 +350,11 @@
     }
 
     function cycleLineType() {
+      if (game.phase !== 'AIM') {
+        showCallout('LINE IN WATER', 'REEL IN [X] TO SWITCH LINE', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       if (game.mode !== 'FREE') {
         showCallout('LINE LOCKED', 'ORGANIZER GEAR IN EVENTS', 1100);
         AudioEngine.reelClick();
@@ -426,6 +431,11 @@
     }
 
     function cycleHookSize() {
+      if (game.phase !== 'AIM') {
+        showCallout('LINE IN WATER', 'REEL IN [X] TO SWITCH HOOK', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       if (game.mode !== 'FREE') {
         showCallout('HOOK LOCKED', 'ORGANIZER GEAR IN EVENTS', 1100);
         AudioEngine.reelClick();

@@ -117,19 +117,27 @@
         if (baitId === 1) return 'HIGH'; // Floating popper is never on the bottom
         if (baitId === 0) {
           const effHookY = Math.max(bedY + 0.25, lureY - 1.45);
-          return (effHookY - bedY <= 1.75) ? 'GOOD' : 'HIGH';
+          return (effHookY - bedY <= 1.9) ? 'GOOD' : 'HIGH';
         }
         if (lureY >= -0.25) return 'HIGH';
-        return ((lureY - bedY) <= 1.75 || lureY <= -2.6) ? 'GOOD' : 'HIGH';
+        return ((lureY - bedY) <= 2.2 || (baitId === 2 && lureY <= -2.2)) ? 'GOOD' : 'HIGH';
       }
       if (beh.depthBand === 'SURFACE') {
-        return belowSurf <= 1.6 ? 'GOOD' : 'LOW';
+        return belowSurf <= 1.5 ? 'GOOD' : 'LOW';
       }
       if (beh.depthBand === 'SHALLOW') {
-        return belowSurf <= 2.6 ? 'GOOD' : 'LOW';
+        return belowSurf <= 2.4 ? 'GOOD' : 'LOW';
       }
-      const aboveBed = lureY - bedY;
-      return (belowSurf <= 5.5 || aboveBed >= 0.4) ? 'GOOD' : 'LOW';
+      if (beh.depthBand === 'DEEP_MID') {
+        return (belowSurf >= 2.2 && (lureY - bedY) >= 1.3) ? 'GOOD' : (belowSurf < 2.2 ? 'HIGH' : 'LOW');
+      }
+      // MID band
+      if (Math.abs(bedY) <= 2.6) {
+        return belowSurf <= 2.2 ? 'GOOD' : 'LOW';
+      }
+      return (belowSurf >= 0.6 && belowSurf <= 4.2 && (lureY - bedY) >= 1.1)
+        ? 'GOOD'
+        : (belowSurf < 0.6 ? 'HIGH' : 'LOW');
     }
 
     function getFishDetectRange(sp, beh, depthMatch) {
@@ -252,29 +260,65 @@
               const sp = SPECIES_TABLE[f.speciesIdx];
               const beh = getSpeciesBehavior(sp);
               const env = getSpeciesEnvFactor(sp, timePeriod, weatherId);
-              const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, game.selectedBait);
-              let score = posGap(f) * 1.65;
-              if (sp.favBaits.includes(game.selectedBait)) score -= 5.5;
+              const baitId = game.selectedBait;
+              const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, baitId);
+              let score = posGap(f) * 1.45;
+              if (sp.favBaits.includes(baitId)) score -= 6.0;
               if (hk.id === 0) score += (sp.sizeClass === 0 ? -2.5 : (sp.sizeClass === 2 ? 4 : 0));
               else if (hk.id === 1 && sp.sizeClass === 1) score -= 2.5;
               else if (hk.id === 2 && sp.sizeClass === 2) score -= 2.5;
+              if (sp.hooks && sp.hooks.includes(hk.id) && (hk.id === sp.hooks[0] || sp.hooks.length === 1)) {
+                score -= 2.5;
+              }
               if (sp.avgKg < ln.avoidBelowKg) score += 6;
 
-              // Predator flash pull
-              if (['FLASH_PAUSE', 'FAST_FLASH', 'STEADY_FLASH'].includes(beh.prefAction) &&
-                  (game.lureFlash > 0.25 || (game.isHoldingAction && game.retrieveSpeed >= 1))) {
-                score -= 4.5;
-              }
-              // Bottom scent pull (never triggered by floating popper)
-              if (game.selectedBait !== 1 && ['DEADSTICK', 'SOAK_SLOW', 'SLOW_JIG'].includes(beh.prefAction) &&
-                  game.stillTime > 1.2 && depthMatch === 'GOOD') {
-                score -= 4.0;
-              }
-              // Depth match bonus / steep penalty for bottom dwellers when lure is high
-              if (depthMatch === 'GOOD') score -= 3.5;
+              // Strong depth-band separation so bottom/mid/surface fish don't hijack each other
+              if (depthMatch === 'GOOD') score -= 4.5;
               else if (beh.depthBand === 'BOTTOM' && depthMatch === 'HIGH') score += 12;
+              else if (beh.depthBand !== 'BOTTOM' && depthMatch === 'LOW') score += 9.5;
+              else if (beh.depthBand !== 'BOTTOM' && depthMatch === 'HIGH') score += 5.5;
+
+              // Distinct technique-specific presentation locks
+              if (beh.prefAction === 'SLOW_JIG') {
+                if ((baitId === 3 || baitId === 2) && depthMatch === 'GOOD' &&
+                    ((game.postFlashPause > 0 && game.stillTime > 0.2) || (game.isHoldingAction && game.retrieveSpeed === 0))) {
+                  score -= 8.5;
+                } else if (game.isHoldingAction && game.retrieveSpeed === 2) {
+                  score += 4.0;
+                }
+              } else if (beh.prefAction === 'SOAK_SLOW') {
+                if (baitId !== 1 && depthMatch === 'GOOD' && !game.isHoldingAction && game.stillTime >= 2.0 && game.postFlashPause <= 0) {
+                  score -= 7.5;
+                } else if (game.postFlashPause > 0.4 || (game.isHoldingAction && game.retrieveSpeed >= 1)) {
+                  score += 4.5;
+                }
+              } else if (beh.prefAction === 'DEADSTICK') {
+                if (baitId !== 1 && !game.isHoldingAction && game.stillTime >= 1.5 && game.lureNoise < 0.8) {
+                  score -= 8.0;
+                } else if (game.isHoldingAction || game.lureNoise >= 0.8) {
+                  score += 6.0;
+                }
+              } else if (beh.prefAction === 'FLASH_PAUSE') {
+                if (game.postFlashPause > 0 && game.stillTime > 0.2) score -= 7.5;
+                else if (game.lureFlash > 0.3) score -= 4.0;
+              } else if (beh.prefAction === 'FAST_FLASH') {
+                if ((game.isHoldingAction && game.retrieveSpeed === 2) || (game.isHoldingAction && game.lureFlash > 0.35)) {
+                  score -= 7.5;
+                } else if (game.stillTime > 2.2) {
+                  score += 4.0;
+                }
+              } else if (beh.prefAction === 'STEADY_FLASH') {
+                if (game.isHoldingAction && game.retrieveSpeed === 1) score -= 6.5;
+              } else if (beh.prefAction === 'GENTLE') {
+                if (game.stillTime >= 0.4 || (game.isHoldingAction && game.retrieveSpeed === 0)) score -= 5.5;
+              } else if (beh.prefAction === 'SLOW_STEADY') {
+                if ((game.isHoldingAction && game.retrieveSpeed === 0) || game.stillTime >= 0.5) score -= 5.5;
+              } else if (beh.prefAction === 'TWITCH_STOP') {
+                if (game.lureFlash > 0.15 || (game.isHoldingAction && game.retrieveSpeed <= 1)) score -= 5.5;
+              }
+
               // Weather & time of day factor
-              if (env.mult >= 1.25) score -= 5 * (env.mult - 1);
+              if (env.mult >= 1.25) score -= 6 * (env.mult - 1);
               else if (env.status === 'ULTRA_RARE') score += 14;
               else if (env.mult < 0.80) score += 5;
               // Noise penalty for shy fish
@@ -282,7 +326,20 @@
 
               return score;
             };
-            chosen = pool.reduce((best, cur) => scoreFish(cur) < scoreFish(best) ? cur : best);
+            const scored = pool.map((f) => ({ f, score: scoreFish(f) }));
+            let minScore = scored[0].score;
+            for (let i = 1; i < scored.length; i++) {
+              if (scored[i].score < minScore) minScore = scored[i].score;
+            }
+            const finalists = scored.filter((item) => item.score <= minScore + 6.5);
+            const weights = finalists.map((item) => Math.exp(-(item.score - minScore) / 2.2));
+            const totalW = weights.reduce((sum, w) => sum + w, 0);
+            let rollW = Math.random() * totalW;
+            chosen = finalists[0].f;
+            for (let i = 0; i < finalists.length; i++) {
+              rollW -= weights[i];
+              if (rollW <= 0) { chosen = finalists[i].f; break; }
+            }
           } else {
             if (nearbyFish.length === 0) {
               showCallout('NO FISH NEARBY', 'CAST INTO A HABITAT OR REEL CLOSER', 1400);

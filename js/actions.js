@@ -27,17 +27,17 @@
     }
 
     function selectBait(index) {
+      if (game.phase !== 'AIM') {
+        showCallout('LINE IN WATER', 'REEL IN [X] TO SWITCH BAIT', 1100);
+        AudioEngine.reelClick();
+        return;
+      }
       if (game.mode !== 'FREE' && game.eventState && !game.eventState.allowedBaits.includes(index)) {
         showCallout('BAIT RESTRICTED', 'ORGANIZER SETUP ONLY', 1100);
         AudioEngine.reelClick();
         return;
       }
       game.selectedBait = index;
-      if (game.phase === 'WAITING') {
-        game.hooker = null;
-        game.fishInterest = 0;
-        elInterestDock.classList.remove('active');
-      }
       lureMeshes.forEach((m, i) => { m.visible = (i === index); });
       document.querySelectorAll('.bait-btn').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.bait) === index);

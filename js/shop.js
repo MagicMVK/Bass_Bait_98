@@ -211,6 +211,7 @@
 
       elShopList.querySelectorAll('button[data-rod-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
           const id = Number(btn.dataset.rodId);
           const rod = ROD_TYPES[id];
           if (rod.owned) {
@@ -233,6 +234,7 @@
 
       elShopList.querySelectorAll('button[data-hook-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
           const hk = HOOK_TYPES[Number(btn.dataset.hookId)];
           if (hk.owned) {
             game.equippedHook = hk.id;
@@ -254,6 +256,7 @@
 
       elShopList.querySelectorAll('button[data-line-equip]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
           const ln = LINE_TYPES[Number(btn.dataset.lineEquip)];
           if (ln && ln.stockM >= 12) {
             game.equippedLine = ln.id;
@@ -267,6 +270,7 @@
 
       elShopList.querySelectorAll('button[data-line-buy]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (game.phase !== 'AIM') return;
           const ln = LINE_TYPES[Number(btn.dataset.lineBuy)];
           if (ln && game.cash >= ln.price) {
             game.cash -= ln.price;
@@ -361,12 +365,19 @@
     }
 
     function toggleShop(forceState = null) {
-      if (game.phase === 'FIGHT' || game.phase === 'CASTING' || game.titleOpen || game.eventSummaryOpen) return;
+      if (game.titleOpen || game.eventSummaryOpen) return;
       if (game.mode !== 'FREE') {
         showCallout('SHOP LOCKED', 'ORGANIZER GEAR IN EVENTS', 1100);
         return;
       }
       const next = forceState !== null ? forceState : !game.shopOpen;
+      if (next && game.phase !== 'AIM') {
+        if (game.phase === 'WAITING' || game.phase === 'BITE') {
+          showCallout('LINE IN WATER', 'REEL IN [X] TO OPEN SHOP', 1100);
+          AudioEngine.reelClick();
+        }
+        return;
+      }
       if (next) {
         if (game.encycOpen) {
           game.encycOpen = false;
