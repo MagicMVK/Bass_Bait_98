@@ -81,7 +81,8 @@
       const lnWr = Math.log(sp.wrKg);
       const sigmaL = Math.max(0.05, (lnAvg - lnMin) / 2.40);
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
-      const zShift = (hookId === 3 ? 0.36 : hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0);
+      const trophyBoxBonus = (typeof game !== 'undefined' && game.mode === 'FREE' && typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('trophyBox')) ? 0.08 : 0;
+      const zShift = (hookId === 3 ? 0.36 : hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0) + trophyBoxBonus;
       const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
 
       const monsterWrCap = sp.wrKg * 1.045;
@@ -999,28 +1000,34 @@
       }
 
       // 1. Sculpted 3D body mesh lofted along full-depth fleshy-body envelope + closed snout cap
-      const N = 14;
+      const N = 16;
       const pos = [], uv = [], idx = [];
       env.forEach(([u, vTop, vBot, halfW]) => {
         const yMid = ((vTop + vBot) * 0.5 - 0.5) * H_tex;
         const yRad = Math.max(0.008, (vTop - vBot) * 0.5) * H_tex;
         const z = (u - 0.5) * L;
+        const headBlend = Math.min(1, Math.max(0, (u - 0.70) / 0.18));
+        const dorsalPinch = 0.18 * (1 - 0.68 * headBlend);
         for (let k = 0; k <= N; k++) {
           const a = (k / N) * Math.PI * 2;
           const c = Math.cos(a);
           const s = Math.sin(a);
+          const sShaped = headBlend > 0 ? Math.sign(s) * Math.pow(Math.abs(s), 1.0 - 0.16 * headBlend) : s;
           let y = yMid + c * yRad;
           let xScale = 1.0;
           if (c >= 0) {
-            xScale = 1.0 - 0.18 * c;
+            xScale = 1.0 - dorsalPinch * c;
           } else {
             const dc = -c;
             y = yMid + c * yRad * 1.03;
             xScale = isFlatBelly ? (1.0 + 0.16 * dc) : (1.0 - 0.06 * dc);
           }
-          const x = s * halfW * W * 0.5 * xScale;
+          const x = sShaped * halfW * W * 0.5 * xScale;
           pos.push(x, y, z);
-          const uvV = Math.min(vTop - 0.006, Math.max(vBot + 0.006, y / H_tex + 0.5));
+          let uvV = Math.min(vTop - 0.006, Math.max(vBot + 0.006, y / H_tex + 0.5));
+          if (u > 0.75 && (k === 0 || k === N)) {
+            uvV = vTop - 0.004;
+          }
           uv.push(u, Math.min(0.99, Math.max(0.01, uvV)));
         }
       });
@@ -1474,32 +1481,40 @@
     const spot = (deg, d) => ({ x: Math.sin(deg * Math.PI / 180) * d, z: -Math.cos(deg * Math.PI / 180) * d });
     const AREAS = [
       [-112, -72, 10, 40, ['carp', 'gar', 'catfish', 'bluegill', 'carp']],
+      [-110, -72, 38, 66, ['carp', 'gar', 'catfish', 'carp']],
       [-68, -28,  10, 34, ['bluegill', 'crappie', 'perch', 'bass', 'pickerel', 'bluegill']],
+      [-68, -28,  34, 66, ['bass', 'pickerel', 'perch', 'carp', 'gar']],
       [-22, 22,   11, 30, ['bass', 'pickerel', 'perch', 'crappie', 'bass']],
-      [-22, 22,   30, 43, ['walleye', 'striper', 'catfish', 'trout']],
+      [-22, 22,   30, 44, ['walleye', 'striper', 'catfish', 'trout']],
       [28, 68,    12, 42, ['walleye', 'trout', 'striper', 'catfish', 'perch', 'walleye']],
+      [28, 68,    42, 70, ['striper', 'catfish', 'walleye', 'sturgeon']],
       [74, 112,   10, 40, ['trout', 'perch', 'walleye', 'pickerel', 'crappie']],
-      [-25, 25,   44, 60, ['sturgeon', 'striper', 'catfish', 'gar']]
+      [74, 110,   38, 66, ['trout', 'striper', 'walleye', 'catfish']],
+      [-26, 26,   44, 76, ['sturgeon', 'striper', 'catfish', 'gar', 'sturgeon', 'walleye', 'striper']]
     ];
     const RARES = [
       ['goldbass', -52, 27, 1],
       ['ghostkoi', 101, 33, 0],
-      ['oldmoss',    6, 58, 3]
+      ['oldmoss',    6, 62, 3]
     ];
 
     const FJORD_AREAS = [
       [-112, -72, 10, 40, ['haddock', 'lumpfish', 'capelin', 'haddock', 'lumpfish']],
+      [-110, -72, 38, 68, ['haddock', 'lumpfish', 'cod', 'halibut']],
       [-68, -28,  10, 34, ['capelin', 'polarcod', 'mackerel', 'capelin', 'polarcod', 'mackerel']],
+      [-68, -28,  36, 70, ['char', 'mackerel', 'pollock', 'cod', 'halibut']],
       [-22, 22,   10, 29, ['char', 'mackerel', 'capelin', 'polarcod', 'char']],
-      [-22, 22,   29, 44, ['cod', 'redfish', 'halibut', 'wolffish']],
+      [-22, 22,   29, 45, ['cod', 'redfish', 'halibut', 'wolffish']],
       [28, 68,    12, 42, ['cod', 'redfish', 'wolffish', 'char', 'pollock', 'cod']],
+      [28, 68,    42, 72, ['wolffish', 'halibut', 'cod', 'redfish', 'gshark']],
       [74, 112,   10, 40, ['pollock', 'mackerel', 'char', 'redfish', 'pollock']],
-      [-26, 26,   45, 65, ['gshark', 'halibut', 'cod', 'gshark', 'halibut']]
+      [74, 110,   38, 68, ['pollock', 'redfish', 'cod', 'wolffish']],
+      [-28, 28,   45, 78, ['gshark', 'halibut', 'cod', 'gshark', 'halibut', 'wolffish', 'gshark', 'cod']]
     ];
     const FJORD_RARES = [
       ['popcornlump',  -88, 22, 0],
-      ['werewolffish',  48, 34, 3],
-      ['redwoodshark',  -4, 58, 3]
+      ['werewolffish',  48, 36, 3],
+      ['redwoodshark',  -4, 62, 3]
     ];
 
     function buildAreaSpawns(areaDefs, rareDefs) {

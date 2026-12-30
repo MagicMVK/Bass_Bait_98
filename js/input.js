@@ -86,7 +86,7 @@
       const over = Math.max(0, overload - 1.0);
       const effFishPower = game.power * (game.ancientMonster ? 1.30 : game.monster ? 1.15 : 1.0) * (sp.rare ? 1.25 : 1.0);
       const overpower = overload > 1.0 ? 0 : Math.max(0, rodDrag / Math.max(0.4, effFishPower) - 1.20);
-      const overloadLiftDiv = over > 0 ? (1 + over * 1.4) : 1.0;
+      const overloadLiftDiv = over > 0 ? (1 + over * 2.0) : 1.0;
       const overloadTensionExtra = over > 0 ? 18 : 0;
       const opPullMult = 1 + Math.min(0.85, overpower * 0.35);
       const pullResist = (game.fightMove === 'EXHAUSTED')
@@ -97,7 +97,7 @@
       const fat = game.liftFatigue || 0;
       const liftEff = Math.max(0.20, 1.0 - fat * 0.42);
       const spamTensionPen = fat > 0.35 ? Math.round(fat * 14) : 0;
-      const maxLiftTension = (over > 0 || fat > 0.55) ? 99 : 86;
+      const maxLiftTension = (over > 0 || fat > 0.55) ? 99 : 88;
       game.liftFatigue = Math.min(2.5, fat + 1.0);
 
       if (game.suctionAnchored) {
@@ -108,7 +108,7 @@
         game.liftPull = 1.6;
         game.fishDistance = Math.max(0, game.fishDistance - (1.25 * rod.reelMult * opPullMult) / overloadLiftDiv);
         game.fishStamina = Math.max(0, game.fishStamina - (7.5 * rod.staminaMult * liftEff) / denom);
-        game.tension = Math.min(maxLiftTension, game.tension + 10 + overloadTensionExtra);
+        game.tension = Math.min(maxLiftTension, game.tension + 12 + overloadTensionExtra);
         AudioEngine.castWhoosh();
         showCallout('SUCTION BROKEN!', 'PRIED OFF THE ROCKS!', 1050);
       } else if (game.fightMove === 'DEEP_DIVE') {
@@ -116,7 +116,7 @@
         game.liftPull = 1.45;
         game.fishDistance = Math.max(0, game.fishDistance - (1.15 * rod.reelMult * pullResist * opPullMult * liftEff) / overloadLiftDiv);
         game.fishStamina = Math.max(0, game.fishStamina - (5.5 * rod.staminaMult * liftEff) / denom);
-        game.tension = Math.min(maxLiftTension, game.tension + 11 + overloadTensionExtra + spamTensionPen);
+        game.tension = Math.min(maxLiftTension, game.tension + 15 + overloadTensionExtra + spamTensionPen);
         game.moveTimer *= 0.5;
         AudioEngine.castWhoosh();
         const overSub = lineOverload >= rodOverload ? `TOO HEAVY FOR ${ln.short}!` : 'FISH TOO HEAVY FOR ROD!';
@@ -133,7 +133,7 @@
         game.liftPull = 1.1;
         game.fishDistance = Math.max(0, game.fishDistance - (basePull * rod.reelMult * pullResist * opPullMult) / overloadLiftDiv);
         game.fishStamina = Math.max(0, game.fishStamina - (stamBase * rod.staminaMult * liftEff) / denom);
-        game.tension = Math.max(46, Math.min(maxLiftTension, game.tension + 16 + overloadTensionExtra + spamTensionPen));
+        game.tension = Math.max(46, Math.min(maxLiftTension, game.tension + 18 + overloadTensionExtra + spamTensionPen));
         game.slack = 0;
         AudioEngine.castWhoosh();
         const title = fat >= 0.85 ? 'LIFT FATIGUED!' : (wasSlack ? 'SLACK RECOVERED!' : (over > 0 ? 'HEAVY STRAIN!' : (game.fightMove === 'EXHAUSTED' ? 'HEAVY PUMP!' : (overpower >= 0.85 ? 'OVERPOWER PUMP!' : 'ROD PUMP!'))));
@@ -290,7 +290,7 @@
     if (elBtnCloseBoard) elBtnCloseBoard.addEventListener('click', () => toggleChallengeBoard(false));
     const elBtnClaimAll = document.getElementById('btn-claim-all');
     if (elBtnClaimAll) elBtnClaimAll.addEventListener('click', () => claimAllChallenges());
-    document.querySelectorAll('.board-tab').forEach((tabBtn) => {
+    document.querySelectorAll('#board-tabs .board-tab').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => renderChallengeBoard(tabBtn.dataset.tab));
     });
     const elHudSpoolTap = document.getElementById('hud-spool');
@@ -411,6 +411,12 @@
     const elBtnAreaFjord = document.getElementById('btn-area-fjord');
     if (elBtnAreaFjord) {
       elBtnAreaFjord.addEventListener('click', () => {
+        if (typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
+          const cnt = typeof getHomeLakeSpeciesCount === 'function' ? getHomeLakeSpeciesCount() : 0;
+          showCallout('FROST FJORD LOCKED!', `LOG ALL 15 HOME LAKE SPECIES (${cnt}/15)`, 1650);
+          AudioEngine.reelClick();
+          return;
+        }
         switchArea('frost_fjord', { force: true, silent: true });
         if (typeof openTitleScreen === 'function' && game.titleOpen) openTitleScreen();
       });

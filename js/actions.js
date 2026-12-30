@@ -62,6 +62,17 @@
         AudioEngine.reelClick();
         return false;
       }
+      if (!opts.force && areaId === 'frost_fjord' && typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
+        const cnt = typeof getHomeLakeSpeciesCount === 'function' ? getHomeLakeSpeciesCount() : 0;
+        showCallout('FROST FJORD LOCKED!', `LOG ALL 15 HOME LAKE SPECIES (${cnt}/15)`, 1650);
+        AudioEngine.reelClick();
+        return false;
+      }
+      const prevArea = activeAreaId;
+      if (!opts.skipSavePrevArea && game.mode === 'FREE' && prevArea && typeof syncRuntimeToAreaState === 'function') {
+        syncRuntimeToAreaState(prevArea);
+      }
+      if (typeof clearAllFadedOccluders === 'function') clearAllFadedOccluders();
       activeAreaId = areaId;
       game.currentArea = areaId;
       const isFjord = areaId === 'frost_fjord';
@@ -85,7 +96,9 @@
         });
         finderRings = areaFinderRings[areaId] || areaFinderRings.home_lake;
       }
-      if (typeof syncAreaBaitTiersToRuntime === 'function') syncAreaBaitTiersToRuntime();
+      if (typeof syncAreaStateToRuntime === 'function') syncAreaStateToRuntime(areaId);
+      else if (typeof syncAreaBaitTiersToRuntime === 'function') syncAreaBaitTiersToRuntime();
+      if (typeof syncSelectedBaitUI === 'function') syncSelectedBaitUI();
       if (typeof applyEnvironmentImmediate === 'function') applyEnvironmentImmediate();
       if (typeof updateEnvUI === 'function') updateEnvUI();
       if (typeof updateAreaUI === 'function') updateAreaUI();
@@ -102,27 +115,43 @@
     function renderTravelModal() {
       const list = document.getElementById('travel-list');
       if (!list) return;
+      if (game.mode === 'FREE' && typeof syncRuntimeToAreaState === 'function') {
+        syncRuntimeToAreaState(activeAreaId);
+      }
       list.innerHTML = '';
       const log = game.fishLog || {};
+      const lakeCaught = typeof getHomeLakeSpeciesCount === 'function' ? getHomeLakeSpeciesCount() : 0;
       ['home_lake', 'frost_fjord'].forEach((id) => {
         const def = AREA_DEFS[id];
         const isHere = activeAreaId === id;
+        const locked = (id === 'frost_fjord') && (typeof isFjordUnlocked === 'function' && !isFjordUnlocked());
         const speciesList = SPECIES_TABLE.filter((s) => s.area === id);
         const caughtCnt = speciesList.filter((s) => log[s.id]).length;
         const raresCnt = speciesList.filter((s) => s.rare && log[s.id]).length;
-        const areaUp = (game.areaUpgrades && game.areaUpgrades[id]) || { baitTiers: [0, 0, 0, 0], smallFryer: false };
+        const areaUp = typeof getAreaUpgrades === 'function' ? getAreaUpgrades(id) : ((game.areaUpgrades && game.areaUpgrades[id]) || { baitTiers: [0, 0, 0, 0], smallFryer: false });
         const upCount = Array.isArray(areaUp.baitTiers) ? areaUp.baitTiers.reduce((a, b) => a + (b || 0), 0) : 0;
+        const perkCount = ['chumScent', 'sonarPulse', 'lineWax', 'trophyBox', 'smallFryer'].filter((k) => areaUp[k]).length;
+        const hooksOwnedCnt = Array.isArray(areaUp.hooksOwned) ? areaUp.hooksOwned.filter(Boolean).length : 1;
         const card = document.createElement('div');
-        card.className = 'rod-card' + (isHere ? ' equipped' : '');
-        card.innerHTML = `
+        card.className = 'rod-card' + (locked ? ' locked-event' : (isHere ? ' equipped' : ''));
+        card.innerHTML = locked
+          ? `
+          <div>
+            <div class="rod-info-name" style="color:#9eb4d6;">&#128274; ${def.name} (LOCKED)</div>
+            <div class="rod-info-stats">${def.subtitle}</div>
+            <div class="rod-info-stats" style="color:#ff9c8a;">LOCKED &mdash; CATCH ALL 15 HOME LAKE SPECIES (${lakeCaught}/15)</div>
+          </div>
+          <button class="rod-buy-btn" disabled>LOCKED</button>
+          `
+          : `
           <div>
             <div class="rod-info-name">${def.name}${isHere ? ' (CURRENT)' : ''}</div>
             <div class="rod-info-stats">${def.subtitle}</div>
             <div class="rod-info-stats" style="color:#63f5ff;">MAX DEPTH: ${def.maxDepth}m &bull; DEX: ${caughtCnt}/${speciesList.length} &bull; RARES: ${raresCnt}/3</div>
-            <div class="rod-info-stats" style="color:#d98aff;">AREA UPGRADES: ${upCount}/8 BAIT TIERS &bull; FRYER: ${areaUp.smallFryer ? 'OWNED' : 'NO'}</div>
+            <div class="rod-info-stats" style="color:#d98aff;">HOOKS: ${hooksOwnedCnt} &bull; BAIT TIERS: ${upCount}/8 &bull; PERKS: ${perkCount}/5</div>
           </div>
           <button class="rod-buy-btn ${isHere ? 'equipped' : ''}" data-travel-area="${id}" ${isHere ? 'disabled' : ''}>${isHere ? 'HERE' : 'TRAVEL'}</button>
-        `;
+          `;
         list.appendChild(card);
       });
       list.querySelectorAll('button[data-travel-area]:not(:disabled)').forEach((btn) => {
@@ -171,6 +200,7 @@
         return;
       }
       game.selectedBait = index;
+      if (game.mode === 'FREE' && typeof syncRuntimeToAreaState === 'function') syncRuntimeToAreaState(activeAreaId);
       lureMeshes.forEach((m, i) => { m.visible = (i === index); });
       document.querySelectorAll('.bait-btn').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.bait) === index);
@@ -440,7 +470,8 @@
       const spH = game.hooker ? SPECIES_TABLE[game.hooker.speciesIdx] : null;
       const beh = spH ? getSpeciesBehavior(spH) : null;
       const baseWin = hk.id === 0 ? 2.0 : (hk.id === 1 ? 1.8 : 1.75);
-      game.biteWindow = baseWin + (beh ? beh.biteBonus : 0);
+      const sonarBonus = (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('sonarPulse')) ? 0.45 : 0;
+      game.biteWindow = baseWin + sonarBonus + (beh ? beh.biteBonus : 0);
       game.splashPulse = 1.0;
       elInterestDock.classList.remove('active');
       AudioEngine.biteAlert();
@@ -476,8 +507,8 @@
       if (!hasSmallFryer() || isMonster || isAncient || sp.rare || sp.sizeClass >= 3) return false;
       if (weightKg > (rod.maxKg || 5) * 0.45 || weightKg > (ln.maxKg || 4.5) * 0.65) return false;
       if (sp.sizeClass === 0 && rod.id >= 1) return true;
-      if (sp.sizeClass === 1 && rod.dragPower / Math.max(0.4, game.power) >= 1.75 && weightKg <= (rod.maxKg || 5) * 0.30) return true;
-      if (sp.sizeClass === 2 && rod.dragPower / Math.max(0.4, game.power) >= 2.20 && weightKg <= (rod.maxKg || 5) * 0.25) return true;
+      if (sp.sizeClass === 1 && rod.dragPower / Math.max(0.4, game.power) >= 1.85 && weightKg <= (rod.maxKg || 5) * 0.25) return true;
+      if (sp.sizeClass === 2 && rod.dragPower / Math.max(0.4, game.power) >= 2.35 && weightKg <= (rod.maxKg || 5) * 0.20) return true;
       return false;
     }
 
@@ -567,9 +598,9 @@
       game.strain = game.slack = game.jumpStrain = 0;
       game.fishRunDir = Math.random() < 0.5 ? -1 : 1;
       game.runDirTimer = 2.0;
-      game.tension = 34;
+      game.tension = 42;
       game.fightMove = 'CRUISE';
-      game.moveTimer = 1.7;
+      game.moveTimer = 0.65;
       game.fishThrashing = false;
       game.fishJumping = false;
       game.jumpTimer = 0;
@@ -618,8 +649,13 @@
         game.streak = 0;
         if (loseLine) {
           const ln = getCurrentLine();
-          const lostM = Math.min(ln.stockM, Math.max(5, Math.ceil(game.fishDistance || 10)) + Math.max(0, extraLostM || 0));
+          let rawLoss = Math.max(5, Math.ceil(game.fishDistance || 10)) + Math.max(0, extraLostM || 0);
+          if (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('lineWax')) {
+            rawLoss = Math.max(4, Math.round(rawLoss * 0.65));
+          }
+          const lostM = Math.min(ln.stockM, rawLoss);
           ln.stockM = Math.max(0, ln.stockM - lostM);
+          if (typeof syncRuntimeToAreaState === 'function') syncRuntimeToAreaState(activeAreaId);
           tip = `${tip} (LOST ${lostM}m, ${Math.floor(ln.stockM)}m LEFT)`;
           updateLineUI();
         }
@@ -658,9 +694,7 @@
         return;
       }
 
-      if (game.ancientMonster) AudioEngine.abyssalFanfare();
-      else AudioEngine.catchFanfare();
-
+      const wasFjordUnlocked = (typeof isFjordUnlocked === 'function') ? isFjordUnlocked() : true;
       game.streak += 1;
 
       let reward = calculateFishPrice(sp, game.weight, {
@@ -669,6 +703,9 @@
         streak: game.streak,
         hasCharm: GEAR[1].owned
       });
+      if (typeof hasAreaUpgrade === 'function' && hasAreaUpgrade('trophyBox')) {
+        reward = Math.round(reward * 1.30);
+      }
       if (game.smallFried) {
         reward = Math.max(1, Math.round(reward * 0.5));
       }
@@ -682,6 +719,17 @@
       game.cash += reward;
       game.ichtyum = (game.ichtyum || 0) + ichtyumGain;
       const logResult = recordCatchInLog(sp, game.weight, game.lengthCm, game.monster, game.currentZone, game.ancientMonster);
+
+      let justUnlockedFjord = false;
+      if (!wasFjordUnlocked && typeof isFjordUnlocked === 'function' && isFjordUnlocked()) {
+        if (!game.unlocks) game.unlocks = {};
+        game.unlocks.frost_fjord = true;
+        justUnlockedFjord = true;
+        if (typeof updateAreaUI === 'function') updateAreaUI();
+      }
+
+      if (game.ancientMonster || justUnlockedFjord) AudioEngine.abyssalFanfare();
+      else AudioEngine.catchFanfare();
 
       let newlyReadyChallenges = 0;
       if (typeof recordCatchChallengeStats === 'function') {
@@ -699,17 +747,19 @@
       const baitName = game.castBaitName || getActiveBaitLabel(bait);
       const bannerText = game.ancientMonster
         ? 'Abyssal Monster!!'
-        : game.smallFried
-          ? 'SMALL FRYER!!'
-          : logResult.isNewSpecies
-            ? 'NEW SPECIES!!'
-            : logResult.isNewBestWeight
-              ? 'NEW BIGGEST PB!!'
-              : logResult.isNewSmallestWeight
-                ? 'NEW SMALLEST PB!!'
-                : game.monster
-                  ? 'MONSTER LANDED!!'
-                  : 'FISH LANDED!!';
+        : justUnlockedFjord
+          ? 'FROST FJORD UNLOCKED!!'
+          : game.smallFried
+            ? 'SMALL FRYER!!'
+            : logResult.isNewSpecies
+              ? 'NEW SPECIES!!'
+              : logResult.isNewBestWeight
+                ? 'NEW BIGGEST PB!!'
+                : logResult.isNewSmallestWeight
+                  ? 'NEW SMALLEST PB!!'
+                  : game.monster
+                    ? 'MONSTER LANDED!!'
+                    : 'FISH LANDED!!';
       const elBanner = document.querySelector('#catch-card .catch-banner');
       const elSpecies = document.getElementById('catch-species');
       const elNote = document.getElementById('catch-bonus-note');
@@ -729,6 +779,7 @@
       if (elNote) {
         const notes = [];
         const tierLbl = `TIER-${game.tierBoostLevel || 2}`;
+        if (justUnlockedFjord) notes.push('FROST FJORD UNLOCKED! [V]');
         if (game.smallFried) notes.push('SMALL FRYER (-20% WT, 50% $)');
         if (game.tier2Transform === 'ANCIENT') notes.push(`${tierLbl} → ABYSSAL!`);
         else if (game.tier2Transform === 'MONSTER') notes.push(`${tierLbl} → MONSTER!`);
@@ -738,7 +789,7 @@
         if (notes.length > 0) {
           elNote.textContent = notes.join(' • ');
           elNote.style.display = 'block';
-          elNote.className = 'catch-bonus-note' + (game.ancientMonster || ichtyumGain > 0 ? ' ich' : '');
+          elNote.className = 'catch-bonus-note' + (game.ancientMonster || ichtyumGain > 0 || justUnlockedFjord ? ' ich' : '');
         } else {
           elNote.style.display = 'none';
         }

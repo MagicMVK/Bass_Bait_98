@@ -12,23 +12,23 @@
     ];
 
     const HOOK_TYPES = [
-      { id: 0, code: 'S',  name: 'S (SMALL)',  price: 0,    owned: true,  holdBonus: 0.90, desc: 'Panfish & small/med S/M fish; blocks heavy M/L & L species' },
-      { id: 1, code: 'M',  name: 'M (MEDIUM)', price: 85,   owned: false, holdBonus: 1.15, desc: 'Med/big S/M fish & small/med M/L fish; skips panfish & Abyss' },
-      { id: 2, code: 'L',  name: 'L (LARGE)',  price: 380,  owned: false, holdBonus: 1.40, desc: 'Big M/L trophies, Sturgeon, Old Moss, Cod & Halibut' },
-      { id: 3, code: 'XL', name: 'XL (TITAN)', price: 1850, owned: false, holdBonus: 1.65, desc: 'Forged shark hook — Werewolffish, Greenland & Redwood Sharks' }
+      { id: 0, code: 'S',  name: 'S (SMALL)',  fjordName: 'S (ICE SMALL)',  price: 0,    fjordPrice: 0,     owned: true,  holdBonus: 0.90, desc: 'Panfish & small/med S/M fish; blocks heavy M/L & L species' },
+      { id: 1, code: 'M',  name: 'M (MEDIUM)', fjordName: 'M (FROST MED)',  price: 85,   fjordPrice: 1200,  owned: false, holdBonus: 1.15, desc: 'Med/big S/M fish & small/med M/L fish; skips panfish & Abyss' },
+      { id: 2, code: 'L',  name: 'L (LARGE)',  fjordName: 'L (WHALER LRG)', price: 380,  fjordPrice: 4800,  owned: false, holdBonus: 1.40, desc: 'Big M/L trophies, Sturgeon, Old Moss, Cod & Halibut' },
+      { id: 3, code: 'XL', name: 'XL (TITAN)', fjordName: 'XL (TITAN)',     price: 1850, fjordPrice: 16500, owned: false, fjordOnly: true, holdBonus: 1.65, desc: 'Forged shark hook — Werewolffish, Greenland & Redwood Sharks' }
     ];
 
     const LINE_TYPES = [
-      { id: 0, name: 'MONO 0.16mm',           short: '0.16mm',  maxKg: 4.5,    mm: 0.16, spoolM: 100, stockM: 100, price: 20,   avoidBelowKg: 0,     desc: 'Max 4.5kg | 100m | Invisible to all fish' },
-      { id: 1, name: 'FLUORO 0.24mm',         short: '0.24mm',  maxKg: 12.0,   mm: 0.24, spoolM: 120, stockM: 0,   price: 45,   avoidBelowKg: 0.35,  desc: 'Max 12kg | 120m | Low vis, skips tiny <350g' },
-      { id: 2, name: 'MONO 0.32mm',           short: '0.32mm',  maxKg: 25.0,   mm: 0.32, spoolM: 140, stockM: 0,   price: 90,   avoidBelowKg: 1.2,   desc: 'Max 25kg | 140m | Thick — panfish wary' },
-      { id: 3, name: 'BRAID 0.42mm',          short: '0.42mm',  maxKg: 48.0,   mm: 0.42, spoolM: 160, stockM: 0,   price: 180,  avoidBelowKg: 3.5,   desc: 'Max 48kg | 160m | Heavy — skips panfish' },
-      { id: 4, name: 'HEAVY BRAID 0.55mm',    short: '0.55mm',  maxKg: 90.0,   mm: 0.55, spoolM: 180, stockM: 0,   price: 360,  avoidBelowKg: 10.0,  desc: 'Max 90kg | 180m | Very thick — targets big fish' },
-      { id: 5, name: 'ABYSS WIRE 0.75mm',     short: '0.75mm',  maxKg: 160.0,  mm: 0.75, spoolM: 220, stockM: 0,   price: 720,  avoidBelowKg: 25.0,  desc: 'Max 160kg | 220m | Heavy cable — giants only' },
-      { id: 6, name: 'SUCTION-BRAID 0.34mm',  short: 'SUCTION', maxKg: 32.0,   mm: 0.34, spoolM: 150, stockM: 0,   price: 420,  avoidBelowKg: 0.8,   specialTag: 'popcorn', desc: 'SPECIAL LINE | Max 32kg | 150m | Required to hook & pry Popcorn Lumpfish' },
-      { id: 7, name: 'FJORD STEEL 0.95mm',    short: '0.95mm',  maxKg: 420.0,  mm: 0.95, spoolM: 260, stockM: 0,   price: 1450, avoidBelowKg: 18.0,  desc: 'Max 420kg | 260m | Anti-fray steel — Werewolffish & Greenland Shark' },
-      { id: 8, name: 'GLACIER CABLE 1.30mm',  short: '1.30mm',  maxKg: 1100.0, mm: 1.30, spoolM: 320, stockM: 0,   price: 3200, avoidBelowKg: 60.0,  desc: 'Max 1,100kg | 320m | Deep shark cable — Giant Greenland Sharks' },
-      { id: 9, name: 'LEVIATHAN CHAIN 1.75mm',short: '1.75mm',  maxKg: 2600.0, mm: 1.75, spoolM: 400, stockM: 0,   price: 6800, avoidBelowKg: 220.0, desc: 'Max 2,600kg | 400m | Forged titan chain — Redwood Shark Leviathan' }
+      { id: 0, name: 'MONO 0.16mm',            short: '0.16mm',  maxKg: 4.5,    mm: 0.16, spoolM: 100, stockM: 100, price: 20,   fjordPrice: 35,   avoidBelowKg: 0,     desc: 'Max 4.5kg | 100m | Invisible to all fish' },
+      { id: 1, name: 'FLUORO 0.24mm',          short: '0.24mm',  maxKg: 12.0,   mm: 0.24, spoolM: 120, stockM: 0,   price: 45,   fjordPrice: 75,   avoidBelowKg: 0.35,  desc: 'Max 12kg | 120m | Low vis, skips tiny <350g' },
+      { id: 2, name: 'MONO 0.32mm',            short: '0.32mm',  maxKg: 25.0,   mm: 0.32, spoolM: 140, stockM: 0,   price: 90,   fjordPrice: 140,  avoidBelowKg: 1.2,   desc: 'Max 25kg | 140m | Thick — panfish wary' },
+      { id: 3, name: 'BRAID 0.42mm',           short: '0.42mm',  maxKg: 48.0,   mm: 0.42, spoolM: 160, stockM: 0,   price: 180,  fjordPrice: 280,  avoidBelowKg: 3.5,   desc: 'Max 48kg | 160m | Heavy — skips panfish' },
+      { id: 4, name: 'HEAVY BRAID 0.55mm',     short: '0.55mm',  maxKg: 90.0,   mm: 0.55, spoolM: 180, stockM: 0,   price: 360,  fjordPrice: 540,  avoidBelowKg: 10.0,  desc: 'Max 90kg | 180m | Very thick — targets big fish' },
+      { id: 5, name: 'ABYSS WIRE 0.75mm',      short: '0.75mm',  maxKg: 160.0,  mm: 0.75, spoolM: 220, stockM: 0,   price: 720,  fjordPrice: 1080, avoidBelowKg: 25.0,  desc: 'Max 160kg | 220m | Heavy cable — giants only' },
+      { id: 6, name: 'SUCTION-BRAID 0.34mm',   short: 'SUCTION', maxKg: 32.0,   mm: 0.34, spoolM: 150, stockM: 0,   price: 420,  fjordPrice: 420,  fjordOnly: true, avoidBelowKg: 0.8,   specialTag: 'popcorn', desc: 'SPECIAL LINE | Max 32kg | 150m | Required to hook & pry Popcorn Lumpfish' },
+      { id: 7, name: 'FJORD STEEL 0.95mm',     short: '0.95mm',  maxKg: 420.0,  mm: 0.95, spoolM: 260, stockM: 0,   price: 1450, fjordPrice: 1450, fjordOnly: true, avoidBelowKg: 18.0,  desc: 'Max 420kg | 260m | Anti-fray steel — Werewolffish & Greenland Shark' },
+      { id: 8, name: 'GLACIER CABLE 1.30mm',   short: '1.30mm',  maxKg: 1100.0, mm: 1.30, spoolM: 320, stockM: 0,   price: 3200, fjordPrice: 3200, fjordOnly: true, avoidBelowKg: 60.0,  desc: 'Max 1,100kg | 320m | Deep shark cable — Giant Greenland Sharks' },
+      { id: 9, name: 'LEVIATHAN CHAIN 1.75mm', short: '1.75mm',  maxKg: 2600.0, mm: 1.75, spoolM: 400, stockM: 0,   price: 6800, fjordPrice: 6800, fjordOnly: true, avoidBelowKg: 220.0, desc: 'Max 2,600kg | 400m | Forged titan chain — Redwood Shark Leviathan' }
     ];
 
     const SPECIAL_BAIT = {
@@ -40,6 +40,13 @@
     };
 
     const SMALL_FRYER_COST = 50;
+
+    const AREA_ICH_UPGRADES = [
+      { key: 'chumScent',  name: 'SCENT DISPENSER',   cost: 10, desc: 'Per-area! +25% fish interest build & +2.2m lure detection range.' },
+      { key: 'sonarPulse', name: 'DEEP SONAR',        cost: 16, desc: 'Per-area! Reveals species & depth band on Interest Meter + +0.45s bite window.' },
+      { key: 'lineWax',    name: 'CRYO-WAXED GUIDES', cost: 22, desc: 'Per-area! -12% fight tension, +15% stamina drain & 35% less line lost on snap.' },
+      { key: 'trophyBox',  name: 'TROPHY ICEBOX',     cost: 30, desc: 'Per-area! +30% cash payout & higher weight rolls in this area.' }
+    ];
 
     const GEAR = [
       { name: 'FISH FINDER',  price: 320,  owned: false, desc: 'Marks rare fish spots on the water' },
@@ -58,6 +65,8 @@
         id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 45, packQty: 10, stock: 3,
         tier: 0, upgradeCost: 5, tier2Name: 'BLOODWORMS', tier2Price: 120, tier2Qty: 8,
         tier3Cost: 15, tier3Name: 'ABYSSAL WORMS', tier3Price: 320, tier3Qty: 6,
+        fjordNames: ['SALT CRUST', 'SAND SHRIMP', 'ICE WORMS', 'ABYSSAL SHRIMP'],
+        fjordPrices: [70, 180, 460],
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE', 'ICE SHELF', 'KELP COVE'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
         rhythmHint: 'SOAK STILL OR [W] LIGHT TAP'
@@ -66,6 +75,8 @@
         id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 75, packQty: 6, stock: 2,
         tier: 0, upgradeCost: 5, tier2Name: 'SILVER POPPER', tier2Price: 165, tier2Qty: 6,
         tier3Cost: 15, tier3Name: 'GOLD POPPER', tier3Price: 440, tier3Qty: 5,
+        fjordNames: ['DRIFTWOOD PLUG', 'FJORD POPPER', 'FROST POPPER', 'AURORA POPPER'],
+        fjordPrices: [115, 245, 620],
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER', 'ICE SHELF', 'GLACIER RUNOFF'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
         rhythmHint: '[W] POP + PAUSE ON SURFACE'
@@ -74,6 +85,8 @@
         id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 110, packQty: 6, stock: 0,
         tier: 0, upgradeCost: 5, tier2Name: 'SILVER CRANK', tier2Price: 220, tier2Qty: 6,
         tier3Cost: 15, tier3Name: 'GOLD CRANK', tier3Price: 580, tier3Qty: 5,
+        fjordNames: ['NICKEL SPOON', 'ICE CRANK', 'GLACIER CRANK', 'TITAN CRANK'],
+        fjordPrices: [165, 325, 820],
         favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE', 'GLACIER RUNOFF', 'FROST NARROWS', 'BASALT REEF'],
         targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
         rhythmHint: 'HOLD REEL TO DIVE / [W] JERK'
@@ -82,6 +95,8 @@
         id: 3, freeName: 'RUSTY JIG', premName: 'PRO JIG', packPrice: 160, packQty: 6, stock: 0,
         tier: 0, upgradeCost: 5, tier2Name: 'TROPHY JIG', tier2Price: 300, tier2Qty: 6,
         tier3Cost: 15, tier3Name: 'ABYSSAL JIG', tier3Price: 780, tier3Qty: 5,
+        fjordNames: ['LEAD JIG', 'FJORD JIG', 'WHALER JIG', 'TRENCH JIG'],
+        fjordPrices: [240, 440, 1100],
         favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE', 'KELP COVE', 'BASALT REEF', 'FJORD TRENCH'],
         targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
         rhythmHint: 'LET SINK, [W] HOP OR SOAK'

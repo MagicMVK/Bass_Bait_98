@@ -190,6 +190,30 @@
               sg.group.rotation.z = Math.sin(t * 1.45 * Math.min(1.5, wMult) + sg.phase) * sg.amp * Math.min(1.7, wMult);
             }
           }
+          if (typeof fjordLighthouseBeacon !== 'undefined') {
+            fjordLighthouseBeacon.rotation.y = t * 0.72;
+          }
+          if (typeof fjordAuroraGroup !== 'undefined' && typeof auroraRibbons !== 'undefined') {
+            const periodNow = getCurrentTimePeriod();
+            const targetOp = periodNow === 'NIGHT' ? 0.34 : (periodNow === 'DUSK' ? 0.14 : 0.0);
+            fjordAuroraGroup.visible = targetOp > 0.01 || (auroraRibbons[0] && auroraRibbons[0].mesh.material.opacity > 0.01);
+            if (fjordAuroraGroup.visible) {
+              for (let i = 0; i < auroraRibbons.length; i++) {
+                const ar = auroraRibbons[i];
+                ar.mesh.material.opacity += (targetOp - ar.mesh.material.opacity) * Math.min(1, 2.0 * dt);
+                const posA = ar.mesh.geometry.attributes.position;
+                const base = ar.baseArr;
+                for (let v = 0; v < posA.count; v++) {
+                  const bx = base[v * 3];
+                  const by = base[v * 3 + 1];
+                  const bz = base[v * 3 + 2];
+                  posA.setZ(v, bz + Math.sin(bx * 0.06 + t * 0.65 + ar.phase) * 7.5);
+                  posA.setY(v, by + Math.cos(bx * 0.05 + t * 0.45 + ar.phase) * 2.2);
+                }
+                posA.needsUpdate = true;
+              }
+            }
+          }
         } else {
           boatGroup.position.y = 0.14 + Math.sin(t * 1.8) * 0.06 * wMult;
           boatGroup.rotation.z = Math.sin(t * 1.4) * 0.04 * wMult;
@@ -198,6 +222,25 @@
           for (let i = 0; i < swayingGrasses.length; i++) {
             const sg = swayingGrasses[i];
             sg.group.rotation.z = Math.sin(t * 1.6 * Math.min(1.5, wMult) + sg.phase) * sg.amp * Math.min(1.7, wMult);
+          }
+          if (typeof homeFireflies !== 'undefined' && typeof fireflyMat !== 'undefined' && typeof fireflyBase !== 'undefined') {
+            const periodNow = getCurrentTimePeriod();
+            const ffTargetOp = periodNow === 'NIGHT' ? 0.88 : (periodNow === 'DUSK' ? 0.52 : 0.0);
+            fireflyMat.opacity += (ffTargetOp - fireflyMat.opacity) * Math.min(1, 2.0 * dt);
+            homeFireflies.visible = fireflyMat.opacity > 0.02;
+            if (homeFireflies.visible) {
+              const fPos = homeFireflies.geometry.attributes.position;
+              for (let i = 0; i < fireflyBase.length; i++) {
+                const fb = fireflyBase[i];
+                fPos.setXYZ(
+                  i,
+                  fb.x + Math.sin(t * fb.spd * 0.55 + fb.phase) * 1.1,
+                  fb.y + Math.sin(t * fb.spd + fb.phase * 1.7) * 0.45,
+                  fb.z + Math.cos(t * fb.spd * 0.45 + fb.phase) * 1.0
+                );
+              }
+              fPos.needsUpdate = true;
+            }
           }
         }
       }

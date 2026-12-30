@@ -2,7 +2,7 @@
     // 6b. LOCALSTORAGE SAVE SYSTEM & FISH LOG (DEFENSIVE, TRY/CATCH WRAPPED)
     // =========================================================================
     const SAVE_KEY = 'bass_bait_98_save_v1';
-    const SAVE_VERSION = 5;
+    const SAVE_VERSION = 6;
     let saveReady = false;
 
     // Snapshot initial defaults right after tackle.js and state.js load
@@ -78,10 +78,7 @@
     }
 
     function buildSavePayload() {
-      const areaUp = getCurrentAreaUpgrades();
-      BAIT_TYPES.forEach((b, i) => {
-        areaUp.baitTiers[i] = Math.max(0, Math.min(2, Math.floor(b.tier || 0)));
-      });
+      syncRuntimeToAreaState(activeAreaId);
       return {
         version: SAVE_VERSION,
         unit: 'metric',
@@ -170,45 +167,120 @@
       return out;
     }
 
-    function sanitizeAreaUpgrades(rawObj, fallbackBaitTiers) {
-      const out = {};
+    function sanitizeSingleAreaState(a, areaId) {
+      const def = makeDefaultAreaState(areaId);
       const clampTier = (v) => Math.max(0, Math.min(2, Math.floor(Number(v) || 0)));
+      const out = { ...def };
+      if (!isPlainObject(a)) return out;
+      if (Array.isArray(a.baitTiers)) {
+        for (let i = 0; i < BAIT_TYPES.length; i++) out.baitTiers[i] = clampTier(a.baitTiers[i]);
+      }
+      if (Array.isArray(a.baitStock)) {
+        for (let i = 0; i < BAIT_TYPES.length; i++) {
+          if (isValidNonNegInt(a.baitStock[i])) out.baitStock[i] = Math.floor(a.baitStock[i]);
+        }
+      }
+      if (Array.isArray(a.hooksOwned)) {
+        for (let i = 0; i < HOOK_TYPES.length; i++) {
+          out.hooksOwned[i] = (i === 0) ? true : Boolean(a.hooksOwned[i]);
+        }
+      }
+      if (Array.isArray(a.lineStock)) {
+        for (let i = 0; i < LINE_TYPES.length; i++) {
+          if (isValidNonNegInt(a.lineStock[i])) out.lineStock[i] = Math.floor(a.lineStock[i]);
+        }
+      }
+      out.equippedHook = (Number.isInteger(a.equippedHook) && a.equippedHook >= 0 && a.equippedHook < HOOK_TYPES.length && out.hooksOwned[a.equippedHook]) ? a.equippedHook : 0;
+      out.equippedLine = (Number.isInteger(a.equippedLine) && a.equippedLine >= 0 && a.equippedLine < LINE_TYPES.length && out.lineStock[a.equippedLine] > 0) ? a.equippedLine : 0;
+      out.selectedBait = (Number.isInteger(a.selectedBait) && a.selectedBait >= 0 && a.selectedBait < BAIT_TYPES.length) ? a.selectedBait : 0;
+      out.specialBaitStock = isValidNonNegInt(a.specialBaitStock) ? Math.floor(a.specialBaitStock) : 0;
+      out.specialBaitEquipped = Boolean(a.specialBaitEquipped && out.specialBaitStock > 0);
+      out.smallFryer = Boolean(a.smallFryer);
+      out.smallFryerEnabled = a.smallFryerEnabled === undefined ? true : Boolean(a.smallFryerEnabled);
+      out.chumScent = Boolean(a.chumScent);
+      out.sonarPulse = Boolean(a.sonarPulse);
+      out.lineWax = Boolean(a.lineWax);
+      out.trophyBox = Boolean(a.trophyBox);
+      return out;
+    }
+
+    function sanitizeAreaUpgrades(rawObj, legacyData = null) {
+      const out = {};
+      const legacyVer = legacyData ? (Number(legacyData.version) || 1) : SAVE_VERSION;
+      const isLegacy = legacyData && legacyVer < 6;
       if (isPlainObject(rawObj)) {
         Object.keys(rawObj).forEach((areaId) => {
-          const a = rawObj[areaId];
-          if (!isPlainObject(a)) return;
-          const tiers = [0, 0, 0, 0];
-          if (Array.isArray(a.baitTiers)) {
-            for (let i = 0; i < BAIT_TYPES.length; i++) {
-              tiers[i] = clampTier(a.baitTiers[i]);
-            }
-          }
-          out[areaId] = {
-            baitTiers: tiers,
-            smallFryer: Boolean(a.smallFryer),
-            smallFryerEnabled: a.smallFryerEnabled === undefined ? true : Boolean(a.smallFryerEnabled)
-          };
+          if (!isPlainObject(rawObj[areaId])) return;
+          out[areaId] = sanitizeSingleAreaState(rawObj[areaId], areaId);
         });
       }
       if (!out.home_lake) {
-        const tiers = [0, 0, 0, 0];
-        if (Array.isArray(fallbackBaitTiers)) {
-          for (let i = 0; i < BAIT_TYPES.length; i++) {
-            tiers[i] = clampTier(fallbackBaitTiers[i]);
-          }
-        }
-        out.home_lake = {
-          baitTiers: tiers,
-          smallFryer: false,
-          smallFryerEnabled: true
-        };
+        out.home_lake = makeDefaultAreaState('home_lake');
       }
       if (!out.frost_fjord) {
-        out.frost_fjord = {
-          baitTiers: [0, 0, 0, 0],
-          smallFryer: false,
-          smallFryerEnabled: true
-        };
+        out.frost_fjord = makeDefaultAreaState('frost_fjord');
+      }
+
+      if (isLegacy) {
+        const hl = out.home_lake;
+        const ff = out.frost_fjord;
+        // Migrate legacy global bait/hook/line fields into home_lake
+        if (Array.isArray(legacyData.baitTiers) && !(isPlainObject(rawObj) && isPlainObject(rawObj.home_lake) && Array.isArray(rawObj.home_lake.baitTiers))) {
+          for (let i = 0; i < BAIT_TYPES.length; i++) {
+            if (isValidNonNegInt(legacyData.baitTiers[i])) hl.baitTiers[i] = Math.min(2, Math.floor(legacyData.baitTiers[i]));
+          }
+        }
+        if (Array.isArray(legacyData.baitStock)) {
+          for (let i = 0; i < BAIT_TYPES.length; i++) {
+            if (isValidNonNegInt(legacyData.baitStock[i])) hl.baitStock[i] = Math.floor(legacyData.baitStock[i]);
+          }
+        }
+        if (Array.isArray(legacyData.hooksOwned)) {
+          for (let i = 0; i < HOOK_TYPES.length; i++) {
+            const own = (i === 0) ? true : Boolean(legacyData.hooksOwned[i]);
+            if (HOOK_TYPES[i] && HOOK_TYPES[i].fjordOnly) {
+              hl.hooksOwned[i] = false;
+              ff.hooksOwned[i] = own;
+            } else {
+              hl.hooksOwned[i] = own;
+            }
+          }
+        }
+        if (Array.isArray(legacyData.lineStock)) {
+          for (let i = 0; i < LINE_TYPES.length; i++) {
+            const val = isValidNonNegInt(legacyData.lineStock[i]) ? Math.floor(legacyData.lineStock[i]) : (DEFAULT_LINE_STOCK[i] || 0);
+            if (LINE_TYPES[i] && LINE_TYPES[i].fjordOnly) {
+              hl.lineStock[i] = 0;
+              ff.lineStock[i] = val;
+            } else {
+              hl.lineStock[i] = val;
+            }
+          }
+        }
+        if (Number.isInteger(legacyData.equippedHook) && legacyData.equippedHook >= 0 && legacyData.equippedHook < HOOK_TYPES.length) {
+          if (HOOK_TYPES[legacyData.equippedHook] && HOOK_TYPES[legacyData.equippedHook].fjordOnly) {
+            ff.equippedHook = ff.hooksOwned[legacyData.equippedHook] ? legacyData.equippedHook : 0;
+            hl.equippedHook = 0;
+          } else {
+            hl.equippedHook = hl.hooksOwned[legacyData.equippedHook] ? legacyData.equippedHook : 0;
+          }
+        }
+        if (Number.isInteger(legacyData.equippedLine) && legacyData.equippedLine >= 0 && legacyData.equippedLine < LINE_TYPES.length) {
+          if (LINE_TYPES[legacyData.equippedLine] && LINE_TYPES[legacyData.equippedLine].fjordOnly) {
+            ff.equippedLine = ff.lineStock[legacyData.equippedLine] > 0 ? legacyData.equippedLine : 0;
+            hl.equippedLine = 0;
+          } else {
+            hl.equippedLine = hl.lineStock[legacyData.equippedLine] > 0 ? legacyData.equippedLine : 0;
+          }
+        }
+        if (Number.isInteger(legacyData.selectedBait) && legacyData.selectedBait >= 0 && legacyData.selectedBait < BAIT_TYPES.length) {
+          hl.selectedBait = legacyData.selectedBait;
+        }
+        // Preserve legacy special bait strictly in frost_fjord
+        if (isValidNonNegInt(legacyData.specialBaitStock)) {
+          ff.specialBaitStock = Math.floor(legacyData.specialBaitStock);
+          ff.specialBaitEquipped = Boolean(legacyData.specialBaitEquipped && ff.specialBaitStock > 0);
+        }
       }
       return out;
     }
@@ -240,21 +312,10 @@
           game.currentArea = 'home_lake';
           activeAreaId = 'home_lake';
         }
-        if (isValidNonNegInt(data.specialBaitStock)) {
-          game.specialBaitStock = Math.floor(data.specialBaitStock);
-        } else {
-          game.specialBaitStock = 0;
-        }
-        game.specialBaitEquipped = Boolean(data.specialBaitEquipped && game.specialBaitStock > 0);
 
         if (Array.isArray(data.rodsOwned)) {
           ROD_TYPES.forEach((r, i) => {
             r.owned = (i === 0) ? true : Boolean(data.rodsOwned[i]);
-          });
-        }
-        if (Array.isArray(data.hooksOwned)) {
-          HOOK_TYPES.forEach((h, i) => {
-            h.owned = (i === 0) ? true : Boolean(data.hooksOwned[i]);
           });
         }
         if (Array.isArray(data.gearOwned)) {
@@ -262,52 +323,11 @@
             g.owned = Boolean(data.gearOwned[i]);
           });
         }
-        if (Array.isArray(data.baitStock)) {
-          BAIT_TYPES.forEach((b, i) => {
-            if (isValidNonNegInt(data.baitStock[i])) {
-              b.stock = Math.floor(data.baitStock[i]);
-            }
-          });
-        }
-        const loadedBaitTiers = [0, 0, 0, 0];
-        if (Array.isArray(data.baitTiers)) {
-          BAIT_TYPES.forEach((b, i) => {
-            if (isValidNonNegInt(data.baitTiers[i])) {
-              loadedBaitTiers[i] = Math.min(2, Math.floor(data.baitTiers[i]));
-              b.tier = loadedBaitTiers[i];
-            }
-          });
-        }
-        game.areaUpgrades = sanitizeAreaUpgrades(data.areaUpgrades, loadedBaitTiers);
-        syncAreaBaitTiersToRuntime();
-        if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES) && Array.isArray(data.lineStock)) {
-          LINE_TYPES.forEach((l, i) => {
-            if (isValidNonNegInt(data.lineStock[i])) {
-              l.stockM = Math.floor(data.lineStock[i]);
-            } else {
-              l.stockM = DEFAULT_LINE_STOCK[i] || 0;
-            }
-          });
-        }
 
         const rodIdx = Number.isInteger(data.equippedRod) ? data.equippedRod : -1;
         game.equippedRod = (rodIdx >= 0 && rodIdx < ROD_TYPES.length && ROD_TYPES[rodIdx].owned) ? rodIdx : 0;
 
-        const hookIdx = Number.isInteger(data.equippedHook) ? data.equippedHook : -1;
-        game.equippedHook = (hookIdx >= 0 && hookIdx < HOOK_TYPES.length && HOOK_TYPES[hookIdx].owned) ? hookIdx : 0;
-
-        if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
-          const lineIdx = Number.isInteger(data.equippedLine) ? data.equippedLine : -1;
-          if (lineIdx >= 0 && lineIdx < LINE_TYPES.length && LINE_TYPES[lineIdx].stockM > 0) {
-            game.equippedLine = lineIdx;
-          } else {
-            const firstAvail = LINE_TYPES.findIndex((l) => l.stockM > 0);
-            game.equippedLine = firstAvail >= 0 ? firstAvail : 0;
-          }
-        }
-
-        const baitIdx = Number.isInteger(data.selectedBait) ? data.selectedBait : -1;
-        game.selectedBait = (baitIdx >= 0 && baitIdx < BAIT_TYPES.length) ? baitIdx : 0;
+        game.areaUpgrades = sanitizeAreaUpgrades(data.areaUpgrades, data);
 
         const cleanUnlocks = {};
         if (isPlainObject(data.unlocks)) {
@@ -433,6 +453,12 @@
         if (typeof data.weatherId === 'string' && validWeathers.includes(data.weatherId)) {
           game.weatherId = data.weatherId;
         }
+        if (game.currentArea === 'frost_fjord' && typeof isFjordUnlocked === 'function' && !isFjordUnlocked()) {
+          game.currentArea = 'home_lake';
+          activeAreaId = 'home_lake';
+        }
+        syncAreaStateToRuntime(game.currentArea);
+
         if (typeof updateEnvUI === 'function') updateEnvUI();
         if (typeof applyEquippedSkins === 'function') applyEquippedSkins();
         if (typeof updateIchtyumUI === 'function') updateIchtyumUI();
@@ -466,6 +492,7 @@
       game.equippedLine = 0;
       game.selectedBait = 0;
       game.currentArea = 'home_lake';
+      activeAreaId = 'home_lake';
       game.specialBaitStock = 0;
       game.specialBaitEquipped = false;
       game.timeOfDayHours = 17.5;
@@ -473,16 +500,8 @@
       game.fishLog = {};
       game.unlocks = {};
       game.areaUpgrades = {
-        home_lake: {
-          baitTiers: [0, 0, 0, 0],
-          smallFryer: false,
-          smallFryerEnabled: true
-        },
-        frost_fjord: {
-          baitTiers: [0, 0, 0, 0],
-          smallFryer: false,
-          smallFryerEnabled: true
-        }
+        home_lake: makeDefaultAreaState('home_lake'),
+        frost_fjord: makeDefaultAreaState('frost_fjord')
       };
       game.ownedSkins = [...DEFAULT_OWNED_SKINS];
       game.equippedSkins = { ...DEFAULT_EQUIPPED_SKINS };
@@ -496,13 +515,13 @@
         b.stock = DEFAULT_BAIT_STOCK[i];
         b.tier = DEFAULT_BAIT_TIER[i];
       });
-      syncAreaBaitTiersToRuntime();
       if (typeof LINE_TYPES !== 'undefined' && Array.isArray(LINE_TYPES)) {
         LINE_TYPES.forEach((l, i) => { l.stockM = DEFAULT_LINE_STOCK[i]; });
       }
+      syncAreaStateToRuntime('home_lake');
 
       if (typeof switchArea === 'function') {
-        switchArea('home_lake', { force: true, silent: true, save: false, skipReset: true });
+        switchArea('home_lake', { force: true, silent: true, save: false, skipReset: true, skipSavePrevArea: true });
       }
       elHudCount.textContent = '0';
       if (typeof updateEnvUI === 'function') updateEnvUI();
