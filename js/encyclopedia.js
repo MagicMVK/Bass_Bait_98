@@ -78,6 +78,7 @@
             <div class="encyc-clue">FAV: ${favNames.join(' / ')} &bull; HOOK: ${hookLbl} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
             ${envInfo ? `<div class="encyc-clue">PEAK: ${envInfo.peakTip}${statusTxt}</div>` : ''}
             <div class="encyc-tech">TECH: ${beh.techTip}</div>
+            <button class="encyc-3d-btn" data-view-3d="${sp.id}">3D VIEW</button>
           `;
         } else {
           const baitClue = sp.picky ? 'PREM BAIT' : 'ANY BAIT';
@@ -95,6 +96,12 @@
           `;
         }
         elEncycGrid.appendChild(card);
+      });
+
+      elEncycGrid.querySelectorAll('button[data-view-3d]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (typeof openTrophyRoom === 'function') openTrophyRoom(btn.dataset.view3d);
+        });
       });
     }
 

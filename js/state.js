@@ -75,6 +75,7 @@
       boardOpen: false,
       titleOpen: true,
       modeSelectOpen: false,
+      trophyOpen: false,
       eventSummaryOpen: false,
       mode: 'FREE',
       eventState: null,

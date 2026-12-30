@@ -453,7 +453,14 @@
         }
         saveGame();
       } else {
-        tip = `${tip} (ORGANIZER LINE REPLACED)`;
+        if (game.mode === 'TIME_ATTACK' && game.eventState) {
+          game.eventState.combo = 1.0;
+          game.eventState.comboTimer = 0;
+          if (typeof updateEventHUD === 'function') updateEventHUD();
+          tip = `${tip} (COMBO LOST • LINE REPLACED)`;
+        } else {
+          tip = `${tip} (ORGANIZER LINE REPLACED)`;
+        }
       }
       AudioEngine.snap();
       game.screenShake = 0.25;

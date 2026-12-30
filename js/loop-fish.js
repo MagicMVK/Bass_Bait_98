@@ -6,7 +6,9 @@
     const lineDirTmp = new THREE.Vector3();
     const linePerpTmp = new THREE.Vector3();
     const linePtTmp = new THREE.Vector3();
+    const lineEndTmp = new THREE.Vector3();
     let lineSprayCooldown = 0;
+    let aiFrame = 0;
 
     function updateLine(dt, t) {
       // 4. Update Splash Ring & Dynamic 16-Segment 3D Fishing Line (Ends at fish mouth during BITE/FIGHT)
@@ -24,7 +26,7 @@
       rodTipMarker.getWorldPosition(lineStart);
       const biter = game.phase === 'FIGHT' ? fighterFishGroup : (game.phase === 'BITE' && game.hooker ? game.hooker.mesh : null);
       lureGroup.visible = !biter && game.phase !== 'CATCH';
-      const lineEnd = game.lurePos.clone();
+      const lineEnd = lineEndTmp.copy(game.lurePos);
       if (biter) {
         const sp = SPECIES_TABLE[game.phase === 'FIGHT' ? SPECIES_TABLE.indexOf(game.activeSpecies) : game.hooker.speciesIdx];
         lineEnd.set(0, -0.04, LOOKS[sp.id][4] * 0.49).multiply(biter.scale).applyQuaternion(biter.quaternion).add(biter.position);
@@ -332,9 +334,19 @@
       }
 
       let spookedNow = false;
-      ambientFish.forEach((f) => {
+      aiFrame = (aiFrame + 1) & 0xffff;
+      const ttInterestMult = game.mode === 'TIME_ATTACK' ? 1.35 : 1.0;
+      ambientFish.forEach((f, fIdx) => {
         if (f.spookTimer > 0) f.spookTimer = Math.max(0, f.spookTimer - dt);
         if (f.reactionBoost > 0) f.reactionBoost = Math.max(0, f.reactionBoost - dt);
+
+        const hunting = f === game.hooker && luring && !spookedNow;
+        // Throttle patrol AI of off-screen, non-hunting, non-curious fish to every 4th frame
+        let effDt = dt;
+        if (!hunting && !f.curious && f.spookTimer <= 0 && !f.inViewport) {
+          if ((aiFrame & 3) !== (fIdx & 3)) return;
+          effDt = dt * 4;
+        }
 
         const sp = SPECIES_TABLE[f.speciesIdx];
         const beh = getSpeciesBehavior(sp);
@@ -347,12 +359,11 @@
         let gx, gy, gz, speed = 1.6;
         let targetPitch = 0;
         let tailFreq = 7;
-        const hunting = f === game.hooker && luring && !spookedNow;
 
         if (hunting) {
           const favMatch = sp.favBaits.includes(game.selectedBait);
           const envInterestMult = Math.max(0.45, Math.min(1.4, envF.mult || 1.0));
-          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult;
+          const matchMult = (favMatch ? 1.35 : 0.68) * (game.castUsedPremium ? 1.25 : 1.0) * envInterestMult * ttInterestMult;
           const depthMatch = getLureDepthMatch(sp, game.lurePos.y, lureBedY, game.selectedBait);
           const nose = LOOKS[sp.id][4] * 0.5 * f.mesh.scale.x;
           const dx = p.x - game.lurePos.x, dz = p.z - game.lurePos.z;
@@ -619,7 +630,7 @@
         const len = Math.hypot(vx, vy, vz);
         if (len > 0.001) {
           fishMoveTmp.set(vx, vy, vz);
-          p.addScaledVector(fishMoveTmp, Math.min(1, speed * dt / len));
+          p.addScaledVector(fishMoveTmp, Math.min(1, speed * effDt / len));
         }
         p.y = Math.min(p.y, (hunting || f.curious) ? huntCeiling : patrolCeiling);
         clampAwayFromScenery(p);
@@ -627,8 +638,10 @@
         const hx = (hunting || (f.curious && f.spookTimer <= 0)) ? game.lurePos.x - p.x : p.x - ox;
         const hz = (hunting || (f.curious && f.spookTimer <= 0)) ? game.lurePos.z - p.z : p.z - oz;
         if (Math.hypot(hx, hz) > 0.0005) f.heading = Math.atan2(hx, hz);
-        f.pitch += (targetPitch - f.pitch) * Math.min(1, 6 * dt);
+        f.pitch += (targetPitch - f.pitch) * Math.min(1, 6 * effDt);
         f.mesh.rotation.set(f.pitch, f.heading, 0);
-        f.mesh.userData.tailPivot.rotation.y = Math.sin(t * tailFreq + f.phase) * (f.spookTimer > 0 ? 0.52 : 0.32);
+        if (f.mesh.visible) {
+          f.mesh.userData.tailPivot.rotation.y = Math.sin(t * tailFreq + f.phase) * (f.spookTimer > 0 ? 0.52 : 0.32);
+        }
       });
     }

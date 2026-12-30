@@ -6,61 +6,64 @@
         id: 'panfish_cup',
         name: 'POND PANFISH CUP',
         organizer: 'SUNNY DOCK ANGLERS',
-        rodId: 1,
+        rodId: 0,
         hookId: 0,
-        lineId: 1,
+        lineId: 0,
         baits: [0, 1],
         timeH: 10.5,
         weatherId: 'CLEAR',
         pool: ['bluegill', 'crappie', 'perch', 'bass', 'pickerel', 'trout'],
         tourneySec: 240,
-        ttSec: 100,
-        tourneyTargets: [450, 850, 1350],
-        ttTargets: [350, 700, 1150],
-        payouts: { NONE: [60, 0], BRONZE: [180, 0], SILVER: [320, 1], GOLD: [520, 2] },
-        desc: 'Light fiberglass finesse on a bright calm day.'
+        ttSec: 65,
+        tourneyTargets: [500, 950, 1450],
+        ttTargets: [500, 1050, 1700],
+        payouts: { NONE: 15, BRONZE: 45, SILVER: 85, GOLD: 135 },
+        ichAllCatch: 0,
+        desc: 'Light bamboo finesse on a bright calm day.'
       },
       {
         id: 'timber_open',
         name: 'TIMBER BASS OPEN',
         organizer: "BASSMASTERS '98",
-        rodId: 2,
+        rodId: 1,
         hookId: 1,
-        lineId: 2,
+        lineId: 1,
         baits: [1, 2],
         timeH: 6.5,
         weatherId: 'OVERCAST',
         pool: ['bass', 'pickerel', 'trout', 'walleye', 'gar', 'goldbass'],
         tourneySec: 240,
-        ttSec: 105,
-        tourneyTargets: [700, 1300, 2000],
-        ttTargets: [550, 1050, 1650],
-        payouts: { NONE: [80, 0], BRONZE: [260, 0], SILVER: [460, 1], GOLD: [720, 2] },
+        ttSec: 70,
+        tourneyTargets: [650, 1200, 1850],
+        ttTargets: [700, 1400, 2250],
+        payouts: { NONE: 20, BRONZE: 65, SILVER: 120, GOLD: 190 },
+        ichAllCatch: 0,
         desc: 'Cloudy dawn bite — topwater poppers & diving cranks.'
       },
       {
         id: 'swamp_classic',
         name: 'SWAMP & ROCKS CLASSIC',
         organizer: 'BAYOU HEAVY TACKLE',
-        rodId: 3,
+        rodId: 2,
         hookId: 1,
-        lineId: 3,
+        lineId: 2,
         baits: [0, 3],
         timeH: 18.5,
         weatherId: 'RAIN',
         pool: ['carp', 'catfish', 'striper', 'walleye', 'ghostkoi', 'trout'],
         tourneySec: 270,
-        ttSec: 115,
-        tourneyTargets: [1200, 2200, 3400],
-        ttTargets: [900, 1700, 2600],
-        payouts: { NONE: [100, 0], BRONZE: [360, 1], SILVER: [650, 1], GOLD: [1050, 3] },
-        desc: 'Heavy dusk rain — soak big bottom feeders & stripers.'
+        ttSec: 75,
+        tourneyTargets: [850, 1550, 2350],
+        ttTargets: [1000, 1950, 3100],
+        payouts: { NONE: 30, BRONZE: 95, SILVER: 175, GOLD: 275 },
+        ichAllCatch: 0,
+        desc: 'Graphite tackle in dusk rain — big feeders & stripers.'
       },
       {
         id: 'abyss_invitational',
         name: 'ABYSSAL TITANS INVITATIONAL',
         organizer: 'DEEP LAKE SYNDICATE',
-        rodId: 5,
+        rodId: 4,
         hookId: 2,
         lineId: 4,
         baits: [3, 0],
@@ -68,14 +71,16 @@
         weatherId: 'RAIN',
         pool: ['sturgeon', 'oldmoss', 'catfish', 'striper', 'ghostkoi', 'carp'],
         tourneySec: 270,
-        ttSec: 120,
-        tourneyTargets: [1800, 3200, 4800],
-        ttTargets: [1400, 2500, 3800],
-        payouts: { NONE: [140, 0], BRONZE: [520, 1], SILVER: [920, 2], GOLD: [1500, 4] },
-        desc: 'Legend Rod & L hook — hunt Sturgeon, Koi & Old Moss!'
+        ttSec: 80,
+        tourneyTargets: [1300, 2300, 3500],
+        ttTargets: [1500, 2900, 4500],
+        payouts: { NONE: 40, BRONZE: 130, SILVER: 240, GOLD: 380 },
+        ichAllCatch: 1,
+        desc: 'Carbon Surf & L hook — catch ALL 4 targets for +1 ICH!'
       }
     ];
 
+    const TT_COMBO_WINDOW = 24;
     let campaignSnapshot = null;
     let activeModeSelect = 'TOURNEY';
     let lastEventTickSec = -1;
@@ -161,12 +166,14 @@
       const hud = document.getElementById('event-hud');
       if (!hud) return;
       if (game.mode === 'FREE' || !game.eventState) {
-        hud.classList.remove('active');
+        hud.classList.remove('active', 'tt-mode');
         return;
       }
       const ev = game.eventState;
+      const isTT = game.mode === 'TIME_ATTACK';
       hud.classList.add('active');
-      document.getElementById('ev-hud-mode').textContent = game.mode === 'TIME_ATTACK' ? 'TIME ATTACK' : 'TOURNAMENT';
+      hud.classList.toggle('tt-mode', isTT);
+      document.getElementById('ev-hud-mode').textContent = isTT ? 'COMBO RUSH TT' : 'TOURNAMENT';
       document.getElementById('ev-hud-name').textContent = ev.setup.name;
 
       const tEl = document.getElementById('ev-hud-timer');
@@ -174,13 +181,26 @@
       tEl.classList.toggle('urgent', ev.overtime || ev.timeLeft <= 15);
 
       const medal = getEventMedal(ev.score, ev.targets);
-      const nextTarget = medal === 'NONE' ? ev.targets[0] : (medal === 'BRONZE' ? ev.targets[1] : (medal === 'SILVER' ? ev.targets[2] : ev.targets[2]));
+      const nextTarget = medal === 'NONE' ? ev.targets[0] : (medal === 'BRONZE' ? ev.targets[1] : ev.targets[2]);
       const nextLbl = medal === 'NONE' ? 'BRZ' : (medal === 'BRONZE' ? 'SLV' : 'GLD');
       document.getElementById('ev-hud-score').textContent = `${ev.score} PTS (${nextLbl} ${nextTarget})`;
 
+      const subEl = document.getElementById('ev-hud-sub');
+      const comboWrap = document.getElementById('ev-hud-combo-wrap');
+      const comboFill = document.getElementById('ev-hud-combo-fill');
+      if (isTT) {
+        if (subEl) subEl.textContent = `COMBO x${ev.combo.toFixed(1)}`;
+        if (comboWrap) comboWrap.style.display = 'block';
+        if (comboFill) comboFill.style.width = `${Math.max(0, Math.min(100, (ev.comboTimer / TT_COMBO_WINDOW) * 100))}%`;
+      } else {
+        const lwCount = Object.keys(ev.speciesBest || {}).length;
+        if (subEl) subEl.textContent = `LIVEWELL: ${lwCount} SPECIES (BEST/SP)`;
+        if (comboWrap) comboWrap.style.display = 'none';
+      }
+
       const prizeEl = document.getElementById('ev-hud-prize');
-      prizeEl.textContent = `${ev.prizeCaught ? '✓ ' : '★ '}PRIZE: ${getSpeciesNameShort(ev.prizeId)}`;
-      prizeEl.classList.toggle('caught', ev.prizeCaught);
+      prizeEl.textContent = `${ev.prizeCaught && !isTT ? '✓ ' : '★ '}PRIZE: ${getSpeciesNameShort(ev.prizeId)}${isTT ? ' (+24s)' : ''}`;
+      prizeEl.classList.toggle('caught', ev.prizeCaught && !isTT);
 
       const bonusWrap = document.getElementById('ev-hud-bonuses');
       bonusWrap.innerHTML = ev.bonusIds.map((id) => {
@@ -220,7 +240,11 @@
         prizeCaught: false,
         bonusCaught: {},
         sweepAwarded: false,
+        allTargetsCaught: false,
         prizeCount: 0,
+        speciesBest: {},
+        combo: 1.0,
+        comboTimer: 0,
         score: 0,
         catches: 0,
         biggestKg: 0,
@@ -254,7 +278,7 @@
       updateEventHUD();
       AudioEngine.eventStart();
       showCallout(
-        mode === 'TIME_ATTACK' ? 'TIME ATTACK!' : 'TOURNAMENT!',
+        mode === 'TIME_ATTACK' ? 'COMBO RUSH TT!' : 'LIVEWELL TOURNEY!',
         `${setup.name} — PRIZE: ${getSpeciesNameShort(prizeId)}`,
         1900
       );
@@ -262,8 +286,12 @@
 
     function updateEventTimer(dt) {
       if (game.mode === 'FREE' || !game.eventState || game.eventSummaryOpen) return;
-      if (game.phase === 'CATCH' || game.titleOpen || game.modeSelectOpen || game.boardOpen) return;
+      if (game.phase === 'CATCH' || game.titleOpen || game.modeSelectOpen || game.boardOpen || game.trophyOpen) return;
       const ev = game.eventState;
+      if (game.mode === 'TIME_ATTACK' && ev.comboTimer > 0) {
+        ev.comboTimer = Math.max(0, ev.comboTimer - dt);
+        if (ev.comboTimer <= 0) ev.combo = 1.0;
+      }
       if (ev.overtime) {
         updateEventHUD();
         return;
@@ -286,58 +314,112 @@
       }
     }
 
+    function rollNextTtPrize(setup, currentPrizeId, bonusIds) {
+      const options = setup.pool.filter((id) => id !== currentPrizeId && !bonusIds.includes(id));
+      const fallback = setup.pool.filter((id) => id !== currentPrizeId);
+      const src = options.length > 0 ? options : fallback;
+      return src[Math.floor(Math.random() * src.length)] || currentPrizeId;
+    }
+
     function handleEventCatch(sp, weightKg, lengthCm, isMonster, isAncient) {
       const ev = game.eventState;
       if (!ev) return;
 
+      const isTT = game.mode === 'TIME_ATTACK';
       const basePts = Math.max(60, Math.round(110 + Math.pow(Math.max(0.1, weightKg), 0.72) * 85));
       const tierMult = isAncient ? 2.5 : (isMonster ? 1.5 : 1.0);
-      let pts = Math.round(basePts * tierMult);
+      const isPrize = sp.id === ev.prizeId;
+      const isBonus = ev.bonusIds.includes(sp.id);
+      let fishPts = Math.round(basePts * tierMult);
+      let deltaPts = 0;
       let timeBonus = 0;
       const notes = [];
 
-      if (sp.id === ev.prizeId) {
-        pts = Math.round(pts * 2.5) + 250;
-        ev.prizeCaught = true;
-        ev.prizeCount += 1;
-        timeBonus += 32;
-        notes.push('★ PRIZE FISH!');
-      } else if (ev.bonusIds.includes(sp.id)) {
-        const firstBonus = !ev.bonusCaught[sp.id];
-        ev.bonusCaught[sp.id] = true;
-        pts = Math.round(pts * 1.5) + (firstBonus ? 120 : 60);
-        timeBonus += firstBonus ? 20 : 12;
-        notes.push(firstBonus ? 'BONUS FISH!' : 'BONUS REPEAT');
-        if (!ev.sweepAwarded && ev.bonusIds.every((id) => ev.bonusCaught[id])) {
-          ev.sweepAwarded = true;
-          pts += 400;
-          timeBonus += 20;
-          notes.push('BONUS SWEEP +400!');
+      if (isTT) {
+        // High-speed arcade combo rush: every catch scores, multiplied by combo + rolling Prize Fish!
+        ev.combo = ev.catches === 0 ? 1.0 : Math.min(2.5, Math.round((ev.combo + 0.25) * 100) / 100);
+        ev.comboTimer = TT_COMBO_WINDOW;
+        if (isPrize) {
+          fishPts = Math.round(fishPts * 2.2) + 200;
+          ev.prizeCaught = true;
+          ev.prizeCount += 1;
+          timeBonus += 24;
+          const nextPrize = rollNextTtPrize(ev.setup, ev.prizeId, ev.bonusIds);
+          ev.prizeId = nextPrize;
+          notes.push(`★ PRIZE! NEXT: ${getSpeciesNameShort(nextPrize)}`);
+        } else if (isBonus) {
+          const firstBonus = !ev.bonusCaught[sp.id];
+          ev.bonusCaught[sp.id] = true;
+          fishPts = Math.round(fishPts * 1.45) + (firstBonus ? 100 : 40);
+          timeBonus += firstBonus ? 14 : 8;
+          notes.push(firstBonus ? 'BONUS FISH!' : 'BONUS REPEAT');
+          if (!ev.sweepAwarded && ev.bonusIds.every((id) => ev.bonusCaught[id])) {
+            ev.sweepAwarded = true;
+            fishPts += 300;
+            timeBonus += 14;
+            notes.push('BONUS SWEEP +300!');
+          }
+        } else {
+          timeBonus += Math.min(16, Math.max(8, Math.round(8 + weightKg * 0.35)));
+        }
+        deltaPts = Math.round(fishPts * ev.combo);
+        ev.score += deltaPts;
+        if (ev.combo > 1.0) notes.push(`COMBO x${ev.combo.toFixed(1)}!`);
+        if (!ev.overtime) {
+          ev.timeLeft += timeBonus;
+          AudioEngine.bonusTime();
+          notes.push(`+${timeBonus}s`);
+        } else if (isAncient) {
+          AudioEngine.abyssalFanfare();
+        } else {
+          AudioEngine.catchFanfare();
         }
       } else {
-        timeBonus += Math.min(24, Math.max(10, Math.round(10 + weightKg * 0.45)));
+        // Tournament livewell: best score per species, re-catching adds ONLY the positive difference!
+        if (isPrize) {
+          fishPts = Math.round(fishPts * 2.5) + 250;
+          ev.prizeCaught = true;
+          ev.prizeCount += 1;
+          notes.push('★ PRIZE FISH!');
+        } else if (isBonus) {
+          const firstBonus = !ev.bonusCaught[sp.id];
+          ev.bonusCaught[sp.id] = true;
+          fishPts = Math.round(fishPts * 1.5) + 120;
+          notes.push(firstBonus ? 'BONUS FISH!' : 'BONUS FISH');
+        }
+
+        const prevBest = ev.speciesBest[sp.id] ? ev.speciesBest[sp.id].score : 0;
+        if (fishPts > prevBest) {
+          deltaPts = fishPts - prevBest;
+          ev.speciesBest[sp.id] = { score: fishPts, weightKg };
+          ev.score += deltaPts;
+          if (prevBest > 0) notes.push(`UPGRADED PB! +${deltaPts} (BEST ${fishPts})`);
+        } else {
+          deltaPts = 0;
+          notes.push(`NO UPGRADE (BEST ${prevBest} PTS)`);
+        }
+
+        if (!ev.sweepAwarded && ev.bonusIds.every((id) => ev.bonusCaught[id])) {
+          ev.sweepAwarded = true;
+          ev.score += 300;
+          deltaPts += 300;
+          notes.push('BONUS SWEEP +300!');
+        }
+
+        if (isAncient) AudioEngine.abyssalFanfare();
+        else AudioEngine.catchFanfare();
       }
 
-      ev.score += pts;
+      ev.allTargetsCaught = ev.prizeCaught && ev.bonusIds.every((id) => ev.bonusCaught[id]);
       ev.catches += 1;
       if (weightKg > ev.biggestKg) ev.biggestKg = weightKg;
-
-      if (game.mode === 'TIME_ATTACK' && !ev.overtime) {
-        ev.timeLeft += timeBonus;
-        AudioEngine.bonusTime();
-        notes.push(`+${timeBonus}s`);
-      } else if (isAncient) {
-        AudioEngine.abyssalFanfare();
-      } else {
-        AudioEngine.catchFanfare();
-      }
 
       updateEventHUD();
 
       const elBanner = document.querySelector('#catch-card .catch-banner');
       const elSpecies = document.getElementById('catch-species');
       const elNote = document.getElementById('catch-bonus-note');
-      elBanner.textContent = isAncient ? 'Abyssal Monster!!' : (sp.id === ev.prizeId ? 'PRIZE FISH!!' : (ev.bonusIds.includes(sp.id) ? 'BONUS FISH!!' : 'EVENT CATCH!'));
+      elBanner.textContent = isAncient ? 'Abyssal Monster!!' : (isPrize ? 'PRIZE FISH!!' : (isBonus ? 'BONUS FISH!!' : (deltaPts === 0 ? 'SMALLER CATCH' : 'EVENT CATCH!')));
       elSpecies.textContent = (isAncient ? 'Abyssal ' : isMonster ? 'MONSTER ' : '') + sp.name;
       elBanner.classList.toggle('abyssal-gothic', isAncient);
       elSpecies.classList.toggle('abyssal-gothic', isAncient);
@@ -347,13 +429,13 @@
       document.getElementById('catch-length').textContent = `${lengthCm.toFixed(1)} cm`;
       document.getElementById('catch-zone').textContent = game.currentZone;
       document.getElementById('catch-tackle').textContent = `${getActiveBaitLabel(getCurrentBait()).split(' ')[0]} / ${getCurrentHook().code}`;
-      document.getElementById('catch-streak').textContent = `${ev.catches} CAUGHT`;
-      document.getElementById('catch-points').textContent = `+${pts} PTS`;
+      document.getElementById('catch-streak').textContent = isTT ? `x${ev.combo.toFixed(1)} COMBO` : `${Object.keys(ev.speciesBest).length} IN WELL`;
+      document.getElementById('catch-points').textContent = `+${deltaPts} PTS`;
       if (elNote) {
         if (notes.length > 0) {
           elNote.textContent = notes.join(' • ');
           elNote.style.display = 'block';
-          elNote.className = 'catch-bonus-note' + (sp.id === ev.prizeId || isAncient ? ' ich' : '');
+          elNote.className = 'catch-bonus-note' + (isPrize || isAncient ? ' ich' : '');
         } else {
           elNote.style.display = 'none';
         }
@@ -367,9 +449,11 @@
       if (mode === 'FREE' || !ev) return;
 
       const medal = getEventMedal(ev.score, ev.targets);
-      const payoutPair = (abandoned && ev.catches === 0) ? [0, 0] : (ev.setup.payouts[medal] || [0, 0]);
-      const cashGain = payoutPair[0];
-      const ichGain = payoutPair[1];
+      const noPayout = abandoned && medal === 'NONE';
+      const cashGain = noPayout ? 0 : (ev.setup.payouts[medal] || 0);
+      const allCaught = Boolean(ev.allTargetsCaught || (ev.prizeCaught && ev.bonusIds.every((id) => ev.bonusCaught[id])));
+      // Strict Ichtyum rule: NEVER on beginner tourneys; ONLY on harsh endgame setup when ALL 4 targets are caught!
+      const ichGain = (!noPayout && allCaught && (ev.setup.ichAllCatch || 0) > 0) ? ev.setup.ichAllCatch : 0;
 
       // Restore player's untouched Free Fish campaign state
       restoreCampaignSnapshot();
@@ -486,12 +570,14 @@
 
         const card = document.createElement('div');
         card.className = 'rod-card' + (medal === 'GOLD' ? ' equipped' : '');
+        const ichNote = s.ichAllCatch > 0 ? ` &bull; <span style="color:#d98aff;">+${s.ichAllCatch} ICH (ALL 4)</span>` : '';
         card.innerHTML = `
           <div>
             <div class="rod-info-name">${s.name} ${medal !== 'NONE' ? `<span class="medal-pill medal-${medal.toLowerCase()}">${medal}</span>` : ''}</div>
             <div class="rod-info-stats">${s.organizer} &bull; ${formatEventClock(sec)} &bull; ${s.weatherId}</div>
             <div class="rod-info-stats" style="color:#63f5ff;">GEAR: ${rodName} &bull; ${hkName} HOOK &bull; ${lnName} &bull; ${baitNames}</div>
             <div class="rod-info-stats" style="color:#ffe059;">BRZ ${targets[0]} / SLV ${targets[1]} / GLD ${targets[2]} &bull; BEST: ${best}</div>
+            <div class="rod-info-stats" style="color:#5eff82;">PAY: $${s.payouts.BRONZE} / $${s.payouts.SILVER} / $${s.payouts.GOLD}${ichNote}</div>
           </div>
           <button class="rod-buy-btn" data-start-setup="${s.id}">PLAY</button>
         `;

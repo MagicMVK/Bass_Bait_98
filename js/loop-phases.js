@@ -30,7 +30,8 @@
 
           const bait = getCurrentBait();
           const isFav = bait.favZones.includes(game.currentZone);
-          game.biteTimer = isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0);
+          const ttBiteMult = game.mode === 'TIME_ATTACK' ? 0.62 : 1.0;
+          game.biteTimer = (isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0)) * ttBiteMult;
 
           game.splashPulse = 1.0;
           game.lureFlash = 0.35;

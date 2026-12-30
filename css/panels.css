@@ -124,16 +124,17 @@
       z-index: 35;
       width: min(460px, 92vw);
       max-height: 92vh;
-      overflow: auto;
+      overflow: hidden;
       background: rgba(12, 20, 48, 0.97);
       border: 3px solid #ffe059;
       box-shadow: 8px 8px 0 #000;
       padding: 16px;
       display: none;
+      flex-direction: column;
     }
 
     .shop-modal.show {
-      display: block;
+      display: flex;
     }
 
     .shop-header {
@@ -143,6 +144,7 @@
       margin-bottom: 10px;
       border-bottom: 2px solid #5982d9;
       padding-bottom: 8px;
+      flex: 0 0 auto;
     }
 
     .shop-title {
@@ -172,6 +174,10 @@
       flex-direction: column;
       gap: 7px;
       margin-bottom: 12px;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding-right: 4px;
+      min-height: 0;
     }
 
     .rod-card {
@@ -238,6 +244,7 @@
       font-size: 10px;
       padding: 9px;
       cursor: pointer;
+      flex: 0 0 auto;
     }
 
     /* Fish Encyclopedia Modal */
@@ -249,16 +256,17 @@
       z-index: 36;
       width: min(560px, 94vw);
       max-height: 90vh;
-      overflow: auto;
+      overflow: hidden;
       background: rgba(12, 20, 48, 0.97);
       border: 3px solid #ffe059;
       box-shadow: 8px 8px 0 #000;
       padding: 14px;
       display: none;
+      flex-direction: column;
     }
 
     .encyc-modal.show {
-      display: block;
+      display: flex;
     }
 
     .encyc-progress {
@@ -280,6 +288,10 @@
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      min-height: 0;
+      padding-right: 4px;
     }
 
     .encyc-card {
@@ -932,4 +944,279 @@
       }
     }
 
+    /* =========================================================================
+       v4.2: TIME ATTACK COMBO HUD, 3D VIEW BUTTON & TROPHY ROOM OVERLAY
+       ========================================================================= */
+    .encyc-3d-btn {
+      margin-top: auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      padding: 5px 6px;
+      background: linear-gradient(180deg, #1b6b8c 0%, #10395c 100%);
+      border: 1.5px solid #63f5ff;
+      color: #e6fbff;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+    }
 
+    .encyc-3d-btn:hover {
+      background: linear-gradient(180deg, #2789b0 0%, #16507d 100%);
+    }
+
+    .encyc-3d-btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    .event-hud.tt-mode {
+      border-color: #63f5ff;
+      box-shadow: 0 0 12px rgba(99, 245, 255, 0.35), 4px 4px 0 #000;
+    }
+
+    .ev-hud-sub {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      color: #b7d2ff;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    .event-hud.tt-mode .ev-hud-sub {
+      color: #63f5ff;
+    }
+
+    .ev-hud-combo-track {
+      height: 5px;
+      background: #071324;
+      border: 1px solid #63f5ff;
+      margin: 3px 0 2px 0;
+      overflow: hidden;
+    }
+
+    .ev-hud-combo-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #63f5ff 0%, #ffe059 60%, #ff6b4a 100%);
+      transition: width 0.08s linear;
+    }
+
+    .title-btn-trophy {
+      background: linear-gradient(180deg, #1c858f 0%, #0f4354 100%);
+      border-color: #63f5ff;
+    }
+
+    body.trophy-open .hud-left-col,
+    body.trophy-open .hud-right-col,
+    body.trophy-open .depth-gauge,
+    body.trophy-open .controls-bar,
+    body.trophy-open .hint-strip,
+    body.trophy-open .event-hud,
+    body.trophy-open .meter-dock,
+    body.trophy-open .interest-dock,
+    body.trophy-open .center-callout,
+    body.trophy-open .fight-move-badge,
+    body.trophy-open .rod-dir-prompt {
+      display: none !important;
+    }
+
+    .trophy-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .trophy-overlay.show {
+      display: flex;
+    }
+
+    .trophy-top {
+      align-self: center;
+      width: min(560px, 95vw);
+      background: rgba(10, 18, 42, 0.94);
+      border: 2.5px solid #63f5ff;
+      box-shadow: 5px 5px 0 #000;
+      padding: 8px 12px;
+      pointer-events: auto;
+    }
+
+    .trophy-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .trophy-kicker {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #63f5ff;
+      letter-spacing: 0.8px;
+    }
+
+    .trophy-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .trophy-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      padding: 2px 5px;
+      border: 1px solid #000;
+    }
+
+    .trophy-badge.rare { background: #9f2bd4; color: #fff; }
+    .trophy-badge.mon { background: #d9461c; color: #ffe059; }
+    .trophy-badge.wr { background: #ffe059; color: #161000; }
+    .trophy-badge.abyssal {
+      background: linear-gradient(180deg, #b830ff 0%, #4d0d80 100%);
+      border-color: #ffe84d;
+      font-size: 11px;
+      padding: 1px 6px;
+    }
+
+    .trophy-name {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(12px, 2.8vw, 17px);
+      color: #ffe84d;
+      text-shadow: 2px 2px 0 #000;
+      margin: 4px 0 4px 0;
+      line-height: 1.2;
+    }
+
+    .trophy-name.abyssal-gothic {
+      font-size: clamp(22px, 5vw, 32px);
+    }
+
+    .trophy-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: 15px;
+      color: #dce8ff;
+      line-height: 1.05;
+    }
+
+    .trophy-stats b {
+      color: #5eff82;
+      font-weight: normal;
+    }
+
+    .trophy-hint {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      color: #8eb4e8;
+      margin-top: 5px;
+      letter-spacing: 0.3px;
+    }
+
+    .trophy-bottom {
+      align-self: center;
+      width: min(640px, 96vw);
+      background: rgba(10, 18, 42, 0.9);
+      border: 2.5px solid #ffe059;
+      box-shadow: 5px 5px 0 #000;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .trophy-pills {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .trophy-pill {
+      flex: 0 0 auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6.5px;
+      padding: 5px 7px;
+      background: #14224a;
+      border: 1.5px solid #3f62ad;
+      color: #8fa6d4;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .trophy-pill.caught {
+      color: #e6f2ff;
+      border-color: #5eff82;
+      background: #153c42;
+    }
+
+    .trophy-pill.active {
+      background: #ffe059;
+      border-color: #fff;
+      color: #120c00;
+    }
+
+    .trophy-ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .trophy-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, #3c6fe0 0%, #1d3c8c 100%);
+      border: 2px solid #fff;
+      color: #fff;
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+
+    .trophy-btn-sm {
+      padding: 8px 11px;
+      font-size: 9px;
+    }
+
+    .trophy-btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    .trophy-close-btn {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 7px;
+      margin-top: 0;
+    }
+
+    @media (max-width: 640px) {
+      .trophy-top {
+        padding: 6px 8px;
+      }
+      .trophy-stats {
+        font-size: 13.5px;
+        gap: 2px 8px;
+      }
+      .trophy-bottom {
+        padding: 6px;
+        gap: 5px;
+      }
+      .trophy-ctrl-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .trophy-btn,
+      .trophy-close-btn {
+        padding: 7px 6px;
+        font-size: 6.5px;
+        text-align: center;
+      }
+    }

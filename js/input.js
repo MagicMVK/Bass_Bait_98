@@ -4,7 +4,7 @@
     const keys = { left: false, right: false };
 
     function isAnyOverlayOpen() {
-      return Boolean(game.shopOpen || game.encycOpen || game.boardOpen || game.titleOpen || game.modeSelectOpen || game.eventSummaryOpen);
+      return Boolean(game.shopOpen || game.encycOpen || game.boardOpen || game.titleOpen || game.modeSelectOpen || game.trophyOpen || game.eventSummaryOpen);
     }
 
     function handleContinueCatch() {
@@ -155,6 +155,7 @@
         return;
       }
       if (e.code === 'Escape') {
+        if (game.trophyOpen && typeof closeTrophyRoom === 'function') { closeTrophyRoom(); return; }
         if (game.shopOpen) { toggleShop(false); return; }
         if (game.encycOpen) { toggleEncyclopedia(false); return; }
         if (game.boardOpen && typeof toggleChallengeBoard === 'function') { toggleChallengeBoard(false); return; }
@@ -316,6 +317,25 @@
         toggleChallengeBoard(true);
       });
     }
+    const elBtnTitleTrophy = document.getElementById('btn-title-trophy');
+    if (elBtnTitleTrophy) {
+      elBtnTitleTrophy.addEventListener('click', () => {
+        AudioEngine.unlock();
+        if (typeof openTrophyRoom === 'function') openTrophyRoom();
+      });
+    }
+    const elBtnTrophyClose = document.getElementById('btn-trophy-close');
+    if (elBtnTrophyClose) elBtnTrophyClose.addEventListener('click', () => closeTrophyRoom());
+    const elBtnTrophyPrev = document.getElementById('btn-trophy-prev');
+    if (elBtnTrophyPrev) elBtnTrophyPrev.addEventListener('click', () => stepTrophySpecies(-1));
+    const elBtnTrophyNext = document.getElementById('btn-trophy-next');
+    if (elBtnTrophyNext) elBtnTrophyNext.addEventListener('click', () => stepTrophySpecies(1));
+    const elBtnTrophySpin = document.getElementById('btn-trophy-spin');
+    if (elBtnTrophySpin) elBtnTrophySpin.addEventListener('click', () => toggleTrophySpin());
+    const elBtnTrophyZoomIn = document.getElementById('btn-trophy-zoom-in');
+    if (elBtnTrophyZoomIn) elBtnTrophyZoomIn.addEventListener('click', () => adjustTrophyZoom(-0.5));
+    const elBtnTrophyZoomOut = document.getElementById('btn-trophy-zoom-out');
+    if (elBtnTrophyZoomOut) elBtnTrophyZoomOut.addEventListener('click', () => adjustTrophyZoom(0.5));
     const elBtnCloseModes = document.getElementById('btn-close-modes');
     if (elBtnCloseModes) {
       elBtnCloseModes.addEventListener('click', () => {
