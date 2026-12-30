@@ -58,12 +58,18 @@
     function bailOut() {
       if (!['CASTING', 'WAITING', 'BITE', 'FIGHT'].includes(game.phase)) return;
       game.isHoldingAction = false;
-      if (game.mode === 'FREE') {
-        game.streak = 0;
-        saveGame();
+      const inFightOrBite = (game.phase === 'FIGHT' || game.phase === 'BITE');
+      if (inFightOrBite) {
+        if (game.mode === 'FREE') {
+          game.streak = 0;
+          saveGame();
+        }
+        AudioEngine.snap();
+        showCallout('BAILED OUT', 'LINE REELED IN', 900);
+      } else {
+        AudioEngine.reelClick();
+        showCallout('LINE REELED IN', 'READY TO SWITCH TACKLE OR RECAST', 950);
       }
-      AudioEngine.snap();
-      showCallout('BAILED OUT', 'LINE REELED IN', 900);
       resetToAim();
     }
 

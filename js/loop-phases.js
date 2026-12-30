@@ -31,7 +31,9 @@
           const bait = getCurrentBait();
           const isFav = bait.favZones.includes(game.currentZone);
           const ttBiteMult = game.mode === 'TIME_ATTACK' ? 0.62 : 1.0;
-          game.biteTimer = (isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0)) * ttBiteMult;
+          const splashDepth = Math.abs(getLakebedY(game.lurePos.x, game.lurePos.z));
+          const jigSinkGrace = (bait.id === 3 && splashDepth > 3.5) ? 1.0 : 0.0;
+          game.biteTimer = ((isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0)) + jigSinkGrace) * ttBiteMult;
 
           game.splashPulse = 1.0;
           game.lureFlash = 0.35;
@@ -155,8 +157,31 @@
         rodPivot.rotation.x = -0.25 + Math.sin(t * 14) * 0.04;
         game.biteWindow -= dt;
         if (game.biteWindow <= 0) {
-          showCallout('GOT AWAY!', 'TOO SLOW ON THE HOOKSET!', 1500);
-          resetToAim();
+          let spName = 'FISH';
+          if (game.hooker) {
+            const f = game.hooker;
+            const dx = f.mesh.position.x - game.lurePos.x;
+            const dz = f.mesh.position.z - game.lurePos.z;
+            const d = Math.hypot(dx, dz);
+            const fx = d > 0.001 ? dx / d : 1;
+            const fz = d > 0.001 ? dz / d : 0;
+            f.spookTimer = 10.0;
+            f.spookMeter = 0;
+            f.curious = false;
+            f.fleeX = fx;
+            f.fleeZ = fz;
+            spName = SPECIES_TABLE[f.speciesIdx].name;
+            game.hooker = null;
+          }
+          game.phase = 'WAITING';
+          game.fishInterest = 0;
+          game.biteTimer = 1.6;
+          game.splashPulse = 0.65;
+          elInterestDock.classList.remove('active');
+          elHudState.textContent = 'LURING';
+          elBtnAction.textContent = 'HOLD: REEL';
+          updateSpeedButtonUI();
+          showCallout('SWAM AWAY!', `${spName} LEFT THE BAIT ALONE`, 1350);
         }
       } else if (game.phase === 'FIGHT') {
         updateFight(dt, t);
