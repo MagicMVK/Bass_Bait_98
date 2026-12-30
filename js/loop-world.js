@@ -233,7 +233,7 @@
         anglerGroup.rotation.y = -game.aimAngle;
 
         const rod = getCurrentRod();
-        const rawPreviewDist = (game.phase === 'CHARGING' ? (10.5 + game.castPower * 21.5) : 16.0) * rod.castMult;
+        const rawPreviewDist = getCastDistance(rod, game.phase === 'CHARGING' ? game.castPower : 0.35);
         const previewDist = clampCastDistance(game.aimAngle, rawPreviewDist);
         const rx = Math.sin(game.aimAngle) * previewDist;
         const rz = -Math.cos(game.aimAngle) * previewDist;

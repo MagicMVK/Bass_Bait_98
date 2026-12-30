@@ -262,6 +262,11 @@
       text-shadow: 0 0 6px #9e2eff;
     }
 
+    .bait-tag.tier3 {
+      color: #ffe059;
+      text-shadow: 0 0 8px rgba(255, 210, 50, 0.85), 0 0 12px rgba(158, 46, 255, 0.6);
+    }
+
     /* Fish Interest Meter Dock (Shows during WAITING when a fish approaches) */
     .interest-dock {
       position: fixed;

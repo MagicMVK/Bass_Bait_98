@@ -2,9 +2,9 @@
       if (typeof updateEventTimer === 'function') updateEventTimer(dt);
       // 3. Gameplay Phase State Machine
       if (game.phase === 'CHARGING') {
-        game.castPower += game.powerDir * 1.45 * dt;
+        game.castPower += game.powerDir * 1.25 * dt;
         if (game.castPower >= 1.0) { game.castPower = 1.0; game.powerDir = -1; }
-        if (game.castPower <= 0.10) { game.castPower = 0.10; game.powerDir = 1; }
+        if (game.castPower <= 0.0) { game.castPower = 0.0; game.powerDir = 1; }
         const pct = Math.round(game.castPower * 100);
         elMeterFill.style.width = `${pct}%`;
         elMeterPct.textContent = `${pct}%`;
@@ -66,7 +66,7 @@
           game.stillTime = 0;
           game.postFlashPause = 0;
           const dist = Math.hypot(game.lurePos.x, game.lurePos.z);
-          if (dist > 3.0) {
+          if (dist > 2.6) {
             const pullSpeed = bait.id === 2 ? spd.crankPull : spd.pull;
             game.lurePos.x -= (game.lurePos.x / dist) * pullSpeed * dt;
             game.lurePos.z -= (game.lurePos.z / dist) * pullSpeed * dt;

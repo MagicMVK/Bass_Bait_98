@@ -23,6 +23,8 @@
       { id: 5, name: 'ABYSS WIRE 0.75mm',  short: '0.75mm', maxKg: 160.0, mm: 0.75, spoolM: 220, stockM: 0,   price: 720, avoidBelowKg: 25.0, desc: 'Max 160kg | 220m | Heavy cable — giants only' }
     ];
 
+    const SMALL_FRYER_COST = 50;
+
     const GEAR = [
       { name: 'FISH FINDER',  price: 320,  owned: false, desc: 'Marks rare fish spots on the water' },
       { name: 'LUCKY CHARM',  price: 750,  owned: false, desc: '+25% prize money on every catch' },
@@ -38,28 +40,32 @@
     const BAIT_TYPES = [
       {
         id: 0, freeName: 'BREAD BALL', premName: 'NIGHTCRAWLERS', packPrice: 45, packQty: 10, stock: 3,
-        tier: 0, upgradeCost: 5, tier2Name: 'ROYAL BLOODWORMS', tier2Price: 120, tier2Qty: 8,
+        tier: 0, upgradeCost: 5, tier2Name: 'BLOODWORMS', tier2Price: 120, tier2Qty: 8,
+        tier3Cost: 15, tier3Name: 'ABYSSAL WORMS', tier3Price: 320, tier3Qty: 6,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'OLD BRIDGE'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.0,
         rhythmHint: 'SOAK STILL OR [W] LIGHT TAP'
       },
       {
         id: 1, freeName: 'CORK PLUG', premName: 'PRO POPPER', packPrice: 75, packQty: 6, stock: 2,
-        tier: 0, upgradeCost: 5, tier2Name: 'APEX POPPER', tier2Price: 165, tier2Qty: 6,
+        tier: 0, upgradeCost: 5, tier2Name: 'SILVER POPPER', tier2Price: 165, tier2Qty: 6,
+        tier3Cost: 15, tier3Name: 'GOLD POPPER', tier3Price: 440, tier3Qty: 5,
         favZones: ['LILY SHALLOWS', 'STUMP SWAMP', 'SUNKEN TIMBER'],
         targetDepth: 0.02, sinkRate: 0, riseRate: 2.5,
         rhythmHint: '[W] POP + PAUSE ON SURFACE'
       },
       {
         id: 2, freeName: 'TIN SPOON', premName: 'DIVE CRANK', packPrice: 110, packQty: 6, stock: 0,
-        tier: 0, upgradeCost: 5, tier2Name: 'APEX CRANK', tier2Price: 220, tier2Qty: 6,
+        tier: 0, upgradeCost: 5, tier2Name: 'SILVER CRANK', tier2Price: 220, tier2Qty: 6,
+        tier3Cost: 15, tier3Name: 'GOLD CRANK', tier3Price: 580, tier3Qty: 5,
         favZones: ['SUNKEN TIMBER', 'DEEP ROCKS', 'OLD BRIDGE'],
         targetDepth: -2.4, sinkRate: 0, riseRate: 0.7,
         rhythmHint: 'HOLD REEL TO DIVE / [W] JERK'
       },
       {
-        id: 3, freeName: 'RUSTY JIG', premName: 'TROPHY JIG', packPrice: 160, packQty: 6, stock: 0,
-        tier: 0, upgradeCost: 5, tier2Name: 'ABYSSAL JIG', tier2Price: 300, tier2Qty: 6,
+        id: 3, freeName: 'RUSTY JIG', premName: 'PRO JIG', packPrice: 160, packQty: 6, stock: 0,
+        tier: 0, upgradeCost: 5, tier2Name: 'TROPHY JIG', tier2Price: 300, tier2Qty: 6,
+        tier3Cost: 15, tier3Name: 'ABYSSAL JIG', tier3Price: 780, tier3Qty: 5,
         favZones: ['DEEP ROCKS', 'THE ABYSS', 'OLD BRIDGE'],
         targetDepth: -11.5, sinkRate: 2.1, riseRate: 0,
         rhythmHint: 'LET SINK, [W] HOP OR SOAK'
