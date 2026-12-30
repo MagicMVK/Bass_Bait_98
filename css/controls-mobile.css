@@ -394,6 +394,14 @@
       .hint-strip {
         display: none;
       }
+      .fight-move-badge {
+        top: 40%;
+        z-index: 26;
+      }
+      .rod-dir-prompt {
+        top: 45%;
+        z-index: 26;
+      }
       .arcade-btn {
         padding: 11px 8px;
       }
@@ -460,7 +468,40 @@
       }
       .meter-dock {
         bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-        padding: 5px 10px;
+        width: min(360px, 74vw);
+        padding: 4px 9px;
+      }
+      .meter-track {
+        height: 14px;
+      }
+      .stamina-row {
+        margin-top: 3px;
+        font-size: 13px;
+      }
+      .fish-dist-bar {
+        margin-top: 3px;
+        font-size: 13px;
+      }
+      .interest-dock {
+        top: auto;
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        width: min(310px, 68vw);
+        padding: 4px 8px;
+      }
+      .fight-move-badge {
+        top: 6px;
+        z-index: 26;
+        font-size: 8px;
+        padding: 3px 9px;
+      }
+      .rod-dir-prompt {
+        top: 32px;
+        z-index: 26;
+        font-size: 9px;
+        padding: 4px 10px;
+      }
+      .center-callout {
+        top: 18%;
       }
       .arcade-btn {
         padding: 9px 10px;
@@ -468,4 +509,49 @@
       .hint-strip {
         display: none;
       }
+    }
+
+    /* =========================================================================
+       v4.7: FIGHT HUD JUICE STATES
+       ========================================================================= */
+    @keyframes tensionCriticalPulse {
+      from {
+        border-color: #ff473d;
+        box-shadow: 0 0 8px rgba(255, 59, 48, 0.45), 4px 4px 0 #000;
+      }
+      to {
+        border-color: #ffe84d;
+        box-shadow: 0 0 18px rgba(255, 59, 48, 0.92), 4px 4px 0 #000;
+      }
+    }
+
+    @keyframes centeredArcadePulse {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.05); }
+    }
+
+    .meter-dock.tension-critical {
+      animation: tensionCriticalPulse 0.22s infinite alternate;
+    }
+
+    .fight-move-badge.move-danger {
+      color: #fff5f5;
+      background: rgba(168, 22, 18, 0.95);
+      border-color: #ff695e;
+      box-shadow: 0 0 12px rgba(255, 59, 48, 0.65), 3px 3px 0 #000;
+      animation: centeredArcadePulse 0.24s infinite alternate;
+    }
+
+    .fight-move-badge.move-action {
+      color: #1c1200;
+      background: rgba(255, 212, 59, 0.95);
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 224, 89, 0.55), 3px 3px 0 #000;
+    }
+
+    .fight-move-badge.move-safe {
+      color: #e6fff0;
+      background: rgba(20, 108, 66, 0.93);
+      border-color: #5eff82;
+      box-shadow: 0 0 8px rgba(94, 255, 130, 0.4), 3px 3px 0 #000;
     }

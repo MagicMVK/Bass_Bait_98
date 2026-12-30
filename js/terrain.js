@@ -59,8 +59,46 @@
       return Math.max(-22.0, Math.min(4.2, y));
     }
 
+    function getDraftBedY(areaId, x, z) {
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      const maxD = def ? def.maxDepth : 18.0;
+      const maxR = def ? (def.maxCastR || 84) : 84;
+      const shore = 2.1 + Math.max(0, Math.abs(x) - 3.4) * 0.74;
+      if (z > shore) return Math.min(3.8, -1.3 + (z - shore) * 0.42);
+      const distOut = Math.max(0, -z);
+      const frac = Math.min(1, distOut / Math.max(20, maxR - 8));
+      let y = -1.7 - frac * (maxD * 0.80);
+      if (areaId === 'misty_bayou') {
+        const shelf = Math.max(0, Math.min(1, (-x - 3) / 15));
+        y += shelf * 1.4 + Math.sin(x * 0.18) * Math.cos(z * 0.18) * 0.55;
+      } else if (areaId === 'dead_sea') {
+        const ridge = Math.sin(x * 0.22 + z * 0.14) * 1.2;
+        y += ridge;
+      } else if (areaId === 'brine_pool') {
+        const bowl = Math.max(0, 1 - Math.hypot(x, z + 38) / 36);
+        y -= bowl * (maxD * 0.28);
+      } else if (areaId === 'monolith_basin') {
+        const step = Math.floor(frac * 4) * (maxD * 0.08);
+        y -= step * 0.6;
+      } else if (areaId === 'deepsea_trench') {
+        const canyon = Math.max(0, 1 - Math.abs(x) / 28);
+        y -= canyon * frac * (maxD * 0.32);
+      }
+      y += Math.sin(x * 0.13) * Math.cos(z * 0.12) * 0.55;
+      const radial = Math.hypot(x, z + 12);
+      if (radial > maxR + 2) y += (radial - (maxR + 2)) * 0.48;
+      if (radial <= maxR + 2) y = Math.min(y, -1.5);
+      return Math.max(-maxD, Math.min(4.0, y));
+    }
+
+    function getAreaBedY(areaId, x, z) {
+      if (areaId === 'home_lake') return getHomeLakebedY(x, z);
+      if (areaId === 'frost_fjord') return getFjordBedY(x, z);
+      return getDraftBedY(areaId, x, z);
+    }
+
     function getLakebedY(x, z) {
-      return activeAreaId === 'frost_fjord' ? getFjordBedY(x, z) : getHomeLakebedY(x, z);
+      return getAreaBedY(activeAreaId, x, z);
     }
 
     // Pier & boat collision avoidance so neither fish nor lure clips through scenery
@@ -89,11 +127,11 @@
 
     function rebuildLakebedGeometry(areaId = activeAreaId) {
       const isFjord = areaId === 'frost_fjord';
-      const yFn = isFjord ? getFjordBedY : getHomeLakebedY;
+      const maxD = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId].maxDepth : 12.5;
       for (let i = 0; i < bedPos.count; i++) {
         const bx = bedPos.getX(i);
         const bz = bedPos.getZ(i);
-        const by = yFn(bx, bz);
+        const by = getAreaBedY(areaId, bx, bz);
         bedPos.setY(i, by);
 
         if (isFjord) {
@@ -102,6 +140,26 @@
           else if (by > -4.5) cTmp.setHex(0x4b6275);
           else if (by > -11.0) cTmp.setHex(0x283a4d);
           else cTmp.setHex(0x111d2b);
+        } else if (areaId === 'misty_bayou') {
+          if (by > 0.2) cTmp.setHex(0x3a5429);
+          else if (by > -3.5) cTmp.setHex(0x615938);
+          else cTmp.setHex(0x2d331d);
+        } else if (areaId === 'dead_sea') {
+          if (by > 0.2) cTmp.setHex(0xf0e4c8);
+          else if (by > -6.0) cTmp.setHex(0xb8e6e0);
+          else cTmp.setHex(0x4a8f96);
+        } else if (areaId === 'brine_pool') {
+          if (by > 0.2) cTmp.setHex(0x4f386e);
+          else if (by > -maxD * 0.45) cTmp.setHex(0x3d6e8f);
+          else cTmp.setHex(0x2a144a);
+        } else if (areaId === 'monolith_basin') {
+          if (by > 0.2) cTmp.setHex(0x3b3e52);
+          else if (by > -maxD * 0.5) cTmp.setHex(0x25283d);
+          else cTmp.setHex(0x111221);
+        } else if (areaId === 'deepsea_trench') {
+          if (by > 0.2) cTmp.setHex(0x262933);
+          else if (by > -maxD * 0.45) cTmp.setHex(0x141d30);
+          else cTmp.setHex(0x090b17);
         } else {
           if (by > 0.15) cTmp.setHex(0x4b7d3c);
           else if (by > -2.5) cTmp.setHex(0xc4a872);
@@ -115,7 +173,7 @@
       bedPos.needsUpdate = true;
       bedGeo.attributes.color.needsUpdate = true;
       bedGeo.computeVertexNormals();
-      lakeBed.material.map = isFjord ? fjordBedTex : bedTex;
+      lakeBed.material.map = (isFjord || (AREA_DEFS[areaId] && AREA_DEFS[areaId].tier >= 5)) ? fjordBedTex : bedTex;
       lakeBed.material.needsUpdate = true;
     }
     rebuildLakebedGeometry('home_lake');
@@ -126,9 +184,19 @@
     const fjordWorldGroup = new THREE.Group();
     fjordWorldGroup.visible = false;
     scene.add(fjordWorldGroup);
-
-    // Camera-to-bait/fish occlusion registry (excludes terrain, water, sky, ridges, fish & angler)
+    const areaWorldGroups = { home_lake: homeWorldGroup, frost_fjord: fjordWorldGroup };
     const areaOccluders = { home_lake: [], frost_fjord: [], shared: [] };
+    if (typeof AREA_ORDER !== 'undefined') {
+      AREA_ORDER.forEach((id) => {
+        if (!areaWorldGroups[id]) {
+          const wg = new THREE.Group();
+          wg.visible = false;
+          scene.add(wg);
+          areaWorldGroups[id] = wg;
+        }
+        if (!areaOccluders[id]) areaOccluders[id] = [];
+      });
+    }
     function registerOccluder(obj, bucket = 'shared') {
       const list = areaOccluders[bucket] || areaOccluders.shared;
       obj.traverse((child) => {
@@ -352,4 +420,206 @@
       fjordWorldGroup.add(col);
       registerOccluder(col, 'frost_fjord');
     });
+
+    // --- Return-Later High-Tier Landmarks (Home Lake Sunken Rift & Fjord Frozen Monolith Fissure) ---
+    const riftPulseProps = [];
+    const draftAnimProps = [];
+    (function buildReturnLandmarks() {
+      // Home Lake: The Sunken Rift (-16, bedY, -64) hints at Zone 5-6 return-later secrets
+      const riftX = -16, riftZ = -64, riftBed = getHomeLakebedY(riftX, riftZ);
+      const riftGroup = new THREE.Group();
+      riftGroup.position.set(riftX, riftBed, riftZ);
+      const riftRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 4.6, 10),
+        new THREE.MeshBasicMaterial({ color: 0xb642ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      riftRing.rotation.x = -Math.PI / 2;
+      riftRing.position.y = 0.25;
+      const riftCore = new THREE.Mesh(
+        new THREE.CircleGeometry(3.1, 10),
+        new THREE.MeshBasicMaterial({ color: 0x0c041a, side: THREE.DoubleSide })
+      );
+      riftCore.rotation.x = -Math.PI / 2;
+      riftCore.position.y = 0.18;
+      const riftShard = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.5, 0),
+        new THREE.MeshBasicMaterial({ color: 0x3df5ff, wireframe: false, transparent: true, opacity: 0.85 })
+      );
+      riftShard.position.set(0, 3.6, 0);
+      const riftSurfaceBeacon = new THREE.Mesh(
+        new THREE.RingGeometry(2.6, 3.4, 8),
+        new THREE.MeshBasicMaterial({ color: 0xd98aff, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+      );
+      riftSurfaceBeacon.rotation.x = -Math.PI / 2;
+      riftSurfaceBeacon.position.y = -riftBed + 0.12;
+      riftGroup.add(riftCore, riftRing, riftShard, riftSurfaceBeacon);
+      homeWorldGroup.add(riftGroup);
+      riftPulseProps.push({ mesh: riftShard, baseY: 3.6, ring: riftRing, beacon: riftSurfaceBeacon, phase: 0.0, area: 'home_lake' });
+
+      // Home Lake: Sunken Relic Altar (24, bedY, -56)
+      const altX = 24, altZ = -56, altBed = getHomeLakebedY(altX, altZ);
+      const altMat = new THREE.MeshLambertMaterial({ color: 0x26293d, flatShading: true });
+      const altar = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 3.2, 6), altMat);
+      altar.position.set(altX, altBed + 1.4, altZ);
+      const altCap = new THREE.Mesh(
+        new THREE.TetrahedronGeometry(1.2, 0),
+        new THREE.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.85 })
+      );
+      altCap.position.set(altX, altBed + 4.0, altZ);
+      homeWorldGroup.add(altar, altCap);
+      registerOccluder(altar, 'home_lake');
+      riftPulseProps.push({ mesh: altCap, baseY: altBed + 4.0, ring: null, beacon: null, phase: 1.8, area: 'home_lake' });
+
+      // Frost Fjord: Frozen Monolith Fissure (18, bedY, -66) hints at Zone 7 return-later secrets
+      const fisX = 18, fisZ = -66, fisBed = getFjordBedY(fisX, fisZ);
+      const fisGroup = new THREE.Group();
+      fisGroup.position.set(fisX, fisBed, fisZ);
+      const fisRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.0, 5.8, 12),
+        new THREE.MeshBasicMaterial({ color: 0xff42b8, transparent: true, opacity: 0.68, side: THREE.DoubleSide })
+      );
+      fisRing.rotation.x = -Math.PI / 2;
+      fisRing.position.y = 0.3;
+      const fisSpireL = new THREE.Mesh(new THREE.ConeGeometry(1.8, 9.5, 4), new THREE.MeshLambertMaterial({ color: 0x1a2845, flatShading: true }));
+      fisSpireL.position.set(-4.5, 4.4, 0);
+      fisSpireL.rotation.z = -0.18;
+      const fisSpireR = new THREE.Mesh(new THREE.ConeGeometry(1.8, 9.5, 4), new THREE.MeshLambertMaterial({ color: 0x1a2845, flatShading: true }));
+      fisSpireR.position.set(4.5, 4.4, 0);
+      fisSpireR.rotation.z = 0.18;
+      const fisCrystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(2.0, 0),
+        new THREE.MeshBasicMaterial({ color: 0x63f5ff, transparent: true, opacity: 0.85 })
+      );
+      fisCrystal.position.set(0, 5.2, 0);
+      const fisSurface = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 4.1, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff5a36, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      fisSurface.rotation.x = -Math.PI / 2;
+      fisSurface.position.y = -fisBed + 0.14;
+      fisGroup.add(fisRing, fisSpireL, fisSpireR, fisCrystal, fisSurface);
+      fjordWorldGroup.add(fisGroup);
+      registerOccluder(fisSpireL, 'frost_fjord');
+      registerOccluder(fisSpireR, 'frost_fjord');
+      riftPulseProps.push({ mesh: fisCrystal, baseY: 5.2, ring: fisRing, beacon: fisSurface, phase: 3.1, area: 'frost_fjord' });
+    })();
+
+    // --- Simple Geometric Draft Template Worlds (Zones 3..7, zero external textures) ---
+    function buildDraftAreaScenery(areaId) {
+      const grp = areaWorldGroups[areaId];
+      if (!grp) return;
+      const flat = (hex, extra = {}) => new THREE.MeshLambertMaterial({ color: hex, flatShading: true, ...extra });
+      const basic = (hex, extra = {}) => new THREE.MeshBasicMaterial({ color: hex, ...extra });
+
+      if (areaId === 'misty_bayou') {
+        const cypressMat = flat(0x284a22);
+        const trunkMat = flat(0x4a3826);
+        const lilyMat = basic(0x528f3d, { side: THREE.DoubleSide });
+        for (let i = 0; i < 20; i++) {
+          const ang = -1.6 + (i / 19) * 3.2;
+          const dist = 16 + (i % 4) * 14;
+          const x = Math.sin(ang) * dist, z = -Math.cos(ang) * dist;
+          const by = getDraftBedY(areaId, x, z);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.35, 7.5 + (i % 3) * 2, 5), trunkMat);
+          trunk.position.set(x, Math.max(by + 3.0, 2.2), z);
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.2, 5), cypressMat);
+          crown.position.set(x, trunk.position.y + 5.2, z);
+          grp.add(trunk, crown);
+          registerOccluder(trunk, areaId);
+        }
+        for (let i = 0; i < 18; i++) {
+          const lx = -34 + (i % 6) * 13 + Math.sin(i * 2.1) * 3;
+          const lz = -10 - Math.floor(i / 6) * 14;
+          const pad = new THREE.Mesh(new THREE.CircleGeometry(1.6 + (i % 3) * 0.4, 3), lilyMat);
+          pad.rotation.x = -Math.PI / 2;
+          pad.rotation.z = i * 0.8;
+          pad.position.set(lx, 0.06, lz);
+          grp.add(pad);
+        }
+      } else if (areaId === 'dead_sea') {
+        const saltMat = flat(0xedf7f5, { emissive: 0x3b666b, emissiveIntensity: 0.16 });
+        const mesaMat = flat(0xc9a36f);
+        for (let i = 0; i < 18; i++) {
+          const ang = -1.55 + (i / 17) * 3.1;
+          const dist = 14 + (i % 4) * 15;
+          const x = Math.sin(ang) * dist, z = -Math.cos(ang) * dist;
+          const h = 4 + (i % 4) * 2.8;
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.8, h, 6), saltMat);
+          pillar.position.set(x, h * 0.25 - 0.8, z);
+          grp.add(pillar);
+          registerOccluder(pillar, areaId);
+        }
+        [[-52, -46], [50, -52], [0, -78]].forEach(([mx, mz]) => {
+          const mesa = new THREE.Mesh(new THREE.CylinderGeometry(9, 14, 16, 6), mesaMat);
+          mesa.position.set(mx, 4.5, mz);
+          grp.add(mesa);
+        });
+      } else if (areaId === 'brine_pool') {
+        const spireMat = flat(0x3a1c63);
+        const haloMat = basic(0xd98aff, { transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+        const crysMat = basic(0x63f5ff, { transparent: true, opacity: 0.82 });
+        [10, 20, 30].forEach((r, idx) => {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 1.4, 20), haloMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(0, -1.8 - idx * 2.2, -36);
+          grp.add(ring);
+        });
+        for (let i = 0; i < 14; i++) {
+          const ang = -1.5 + (i / 13) * 3.0;
+          const dist = 16 + (i % 3) * 16;
+          const x = Math.sin(ang) * dist, z = -Math.cos(ang) * dist;
+          const h = 5 + (i % 3) * 4;
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2, h, 4), spireMat);
+          spire.position.set(x, h * 0.28 - 1.4, z);
+          grp.add(spire);
+          registerOccluder(spire, areaId);
+          const crys = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), crysMat);
+          crys.position.set(x, 2.2 + (i % 3) * 1.4, z);
+          grp.add(crys);
+          draftAnimProps.push({ mesh: crys, baseY: crys.position.y, phase: i * 0.9, area: areaId, amp: 0.65, spin: 0.7 });
+        }
+      } else if (areaId === 'monolith_basin') {
+        const obsMat = flat(0x161826);
+        const goldMat = basic(0xffd24c);
+        for (let i = 0; i < 12; i++) {
+          const ang = -1.5 + (i / 11) * 3.0;
+          const dist = 20 + (i % 3) * 18;
+          const x = Math.sin(ang) * dist, z = -Math.cos(ang) * dist;
+          const h = 9 + (i % 3) * 6;
+          const block = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 2.4), obsMat);
+          block.position.set(x, h * 0.35 - 1.2, z);
+          block.rotation.y = ang;
+          const band = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.45, 2.7), goldMat);
+          band.position.set(x, block.position.y + 1.8, z);
+          band.rotation.y = ang;
+          grp.add(block, band);
+          registerOccluder(block, areaId);
+        }
+        const portal = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.65, 5, 8), goldMat);
+        portal.position.set(0, 7.5, -58);
+        grp.add(portal);
+        draftAnimProps.push({ mesh: portal, baseY: 7.5, phase: 0.5, area: areaId, amp: 0.85, spin: 0.25 });
+      } else if (areaId === 'deepsea_trench') {
+        const wallMat = flat(0x121524);
+        const ventMat = flat(0x2e2321);
+        const glowMat = basic(0xff5a26, { transparent: true, opacity: 0.82 });
+        const bioMat = basic(0x3df5ff, { transparent: true, opacity: 0.78 });
+        for (let i = 0; i < 14; i++) {
+          const ang = -1.55 + (i / 13) * 3.1;
+          const dist = 18 + (i % 3) * 17;
+          const x = Math.sin(ang) * dist, z = -Math.cos(ang) * dist;
+          const h = 6 + (i % 4) * 3.5;
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, h, 5), i % 2 === 0 ? ventMat : wallMat);
+          cone.position.set(x, h * 0.22 - 2.0, z);
+          grp.add(cone);
+          registerOccluder(cone, areaId);
+          const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), i % 2 === 0 ? glowMat : bioMat);
+          orb.position.set(x, cone.position.y + h * 0.55, z);
+          grp.add(orb);
+          draftAnimProps.push({ mesh: orb, baseY: orb.position.y, phase: i * 1.1, area: areaId, amp: 0.45, spin: 1.0 });
+        }
+      }
+    }
+    ['misty_bayou', 'dead_sea', 'brine_pool', 'monolith_basin', 'deepsea_trench'].forEach(buildDraftAreaScenery);
+
 

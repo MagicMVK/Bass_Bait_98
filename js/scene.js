@@ -160,10 +160,71 @@
         [[3, 6], [11, 10], [19, 5], [27, 11], [7, 28], [15, 32], [23, 27], [29, 20]].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 1, 1));
       })
     };
+    const DRAFT_SKY_PALETTES = {
+      misty_bayou: {
+        DAWN: ['#1e2b1d', '#49633c', '#98a66c', '#d7e0a8'],
+        DAY: ['#2e523a', '#5f8a63', '#a5c49b', '#d9ebcd'],
+        DUSK: ['#182418', '#3c4f31', '#857d4a', '#c9b375'],
+        NIGHT: ['#060d08', '#102116', '#1e3826', '#2c4d35']
+      },
+      dead_sea: {
+        DAWN: ['#4a3552', '#a86b7a', '#ebaa84', '#fff0c4'],
+        DAY: ['#2d7599', '#6ab8d6', '#b8e8f0', '#f7f4e4'],
+        DUSK: ['#3a2540', '#8f4f5c', '#e08d58', '#f5d493'],
+        NIGHT: ['#0b1224', '#182b47', '#2b4a66', '#456b7d']
+      },
+      brine_pool: {
+        DAWN: ['#1a0b33', '#491d73', '#8c3eb8', '#52f0ff'],
+        DAY: ['#1c0f40', '#482685', '#7e48b8', '#78f0ff'],
+        DUSK: ['#140829', '#3b145c', '#7a2fa3', '#46e0e8'],
+        NIGHT: ['#080314', '#170a33', '#2e1659', '#2b6e85']
+      },
+      monolith_basin: {
+        DAWN: ['#121426', '#2b2f57', '#665b78', '#d9b566'],
+        DAY: ['#1c2142', '#3a4270', '#6d7399', '#c9be9e'],
+        DUSK: ['#0d0e1c', '#252445', '#52445c', '#ba9044'],
+        NIGHT: ['#05060d', '#0f1124', '#1f2242', '#473c29']
+      },
+      deepsea_trench: {
+        DAWN: ['#040712', '#0b1530', '#182b4f', '#3d2424'],
+        DAY: ['#060d1f', '#102247', '#1e3c6b', '#2b4f78'],
+        DUSK: ['#03060f', '#091229', '#19223d', '#4a2018'],
+        NIGHT: ['#020308', '#050a18', '#0d1833', '#29110d']
+      }
+    };
+    const draftSkyTexCache = {};
+    function makeDraftSkyTextures(areaId) {
+      if (draftSkyTexCache[areaId]) return draftSkyTexCache[areaId];
+      const pal = DRAFT_SKY_PALETTES[areaId] || DRAFT_SKY_PALETTES.misty_bayou;
+      const set = {};
+      Object.keys(pal).forEach((period) => {
+        const stops = pal[period];
+        set[period] = makePixelTexture(16, 64, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0.0, stops[0]);
+          g.addColorStop(0.42, stops[1]);
+          g.addColorStop(0.76, stops[2]);
+          g.addColorStop(1.0, stops[3]);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          if (period === 'NIGHT' || areaId === 'brine_pool' || areaId === 'deepsea_trench') {
+            ctx.fillStyle = areaId === 'monolith_basin' ? '#ffe08a' : (areaId === 'deepsea_trench' ? '#ff8b66' : '#c8f8ff');
+            [[2, 8], [10, 12], [6, 22], [13, 25], [3, 30], [9, 34]].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 1, 1));
+          }
+        });
+      });
+      draftSkyTexCache[areaId] = set;
+      return set;
+    }
     function getAreaSkyTexture(period) {
-      return activeAreaId === 'frost_fjord'
-        ? (FJORD_SKY_TEXTURES[period] || FJORD_SKY_TEXTURES.DUSK)
-        : (ENV_SKY_TEXTURES[period] || ENV_SKY_TEXTURES.DUSK);
+      if (activeAreaId === 'frost_fjord') {
+        return FJORD_SKY_TEXTURES[period] || FJORD_SKY_TEXTURES.DUSK;
+      }
+      if (DRAFT_SKY_PALETTES[activeAreaId]) {
+        const set = makeDraftSkyTextures(activeAreaId);
+        return set[period] || set.DUSK;
+      }
+      return ENV_SKY_TEXTURES[period] || ENV_SKY_TEXTURES.DUSK;
     }
     const skyTex = ENV_SKY_TEXTURES.DUSK;
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, color: 0xffffff, side: THREE.BackSide, fog: false });

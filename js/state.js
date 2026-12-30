@@ -86,9 +86,9 @@
           baitTiers: [0, 0, 0, 0],
           baitStock: [3, 2, 0, 0],
           selectedBait: 0,
-          hooksOwned: [true, false, false, false],
+          hooksOwned: [true, false, false, false, false],
           equippedHook: 0,
-          lineStock: [100, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          lineStock: [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
           equippedLine: 0,
           specialBaitStock: 0,
           specialBaitEquipped: false,
@@ -103,9 +103,9 @@
           baitTiers: [0, 0, 0, 0],
           baitStock: [0, 0, 0, 0],
           selectedBait: 0,
-          hooksOwned: [true, false, false, false],
+          hooksOwned: [true, false, false, false, false],
           equippedHook: 0,
-          lineStock: [100, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          lineStock: [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
           equippedLine: 0,
           specialBaitStock: 0,
           specialBaitEquipped: false,
@@ -117,6 +117,9 @@
           trophyBox: false
         }
       },
+      feedingBoil: { active: false, x: 0, z: -18, radius: 4.5, timer: 0, cooldown: 12, areaId: 'home_lake' },
+      castInBoil: false,
+      dragScreechCd: 0,
       specialBaitStock: 0,
       specialBaitEquipped: false,
       castUsedSpecialBait: false,
@@ -141,6 +144,7 @@
         topwaterCatches: 0,
         nightCatches: 0,
         rainStormCatches: 0,
+        boilCatches: 0,
         bountyFlags: {},
         tourneysPlayed: 0,
         tourneysGold: {},
@@ -228,7 +232,7 @@
         baitTiers: [0, 0, 0, 0],
         baitStock: isHome ? [3, 2, 0, 0] : [0, 0, 0, 0],
         selectedBait: 0,
-        hooksOwned: [true, false, false, false],
+        hooksOwned: HOOK_TYPES.map((_, i) => i === 0),
         equippedHook: 0,
         lineStock: LINE_TYPES.map((_, i) => (i === 0 ? 100 : 0)),
         equippedLine: 0,
@@ -326,19 +330,44 @@
       area.specialBaitStock = Math.max(0, Math.floor(game.specialBaitStock || 0));
       area.specialBaitEquipped = Boolean(game.specialBaitEquipped && area.specialBaitStock > 0);
     }
+    function getDivingSuitLevel() {
+      if (typeof GEAR !== 'undefined' && Array.isArray(GEAR)) {
+        if (GEAR[4] && GEAR[4].owned) return 2;
+        if (GEAR[3] && GEAR[3].owned) return 1;
+      }
+      return 0;
+    }
     function isHookAvailableInArea(hk, areaId = activeAreaId) {
       if (!hk) return false;
-      if (hk.fjordOnly && areaId !== 'frost_fjord') return false;
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      const tier = def ? (def.tier || 1) : 1;
+      const suit = getDivingSuitLevel();
+      if (hk.id <= 2) return true;
+      if (hk.id === 3) return tier >= 2 || suit >= 1;
+      if (hk.id === 4) return tier >= 5 || suit >= 1;
       return true;
     }
     function isLineAvailableInArea(ln, areaId = activeAreaId) {
       if (!ln) return false;
-      if (ln.fjordOnly && areaId !== 'frost_fjord') return false;
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      const tier = def ? (def.tier || 1) : 1;
+      const suit = getDivingSuitLevel();
+      if (ln.id <= 5) return true;
+      if (ln.id === 6) return areaId === 'frost_fjord';
+      if (ln.id >= 7 && ln.id <= 9) return tier >= 2 || suit >= 1;
+      if (ln.id === 10) return tier >= 5 || suit >= 1;
+      if (ln.id === 11) return tier >= 7 || suit >= 2;
       return true;
     }
     function getHookPrice(hk, areaId = activeAreaId) {
       if (!hk) return 0;
-      return (areaId === 'frost_fjord' && hk.fjordPrice !== undefined) ? hk.fjordPrice : (hk.price || 0);
+      if (areaId === 'home_lake') return hk.price || 0;
+      if (areaId === 'frost_fjord') return hk.fjordPrice !== undefined ? hk.fjordPrice : (hk.price || 0);
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      const pm = def ? (def.priceMult || 1.6) : 1.6;
+      if (hk.id === 0) return 0;
+      if (hk.id <= 3) return Math.round(((hk.fjordPrice !== undefined ? hk.fjordPrice : hk.price) || 0) * (pm / 1.6) / 10) * 10;
+      return Math.round((hk.price || 0) * Math.max(1, pm / 5.5) / 100) * 100;
     }
     function getHookDisplayName(hk, areaId = activeAreaId) {
       if (!hk) return '';
@@ -346,7 +375,12 @@
     }
     function getLinePrice(ln, areaId = activeAreaId) {
       if (!ln) return 0;
-      return (areaId === 'frost_fjord' && ln.fjordPrice !== undefined) ? ln.fjordPrice : (ln.price || 0);
+      if (areaId === 'home_lake') return ln.price || 0;
+      if (areaId === 'frost_fjord') return ln.fjordPrice !== undefined ? ln.fjordPrice : (ln.price || 0);
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      const pm = def ? (def.priceMult || 1.6) : 1.6;
+      if (ln.id <= 5) return Math.round((ln.price || 0) * Math.max(1, pm * 0.65) / 5) * 5;
+      return ln.price || 0;
     }
     function syncAreaStateToRuntime(areaId = activeAreaId) {
       const id = areaId || game.currentArea || 'home_lake';
@@ -376,7 +410,7 @@
       }
       const btIdx = area.selectedBait;
       game.selectedBait = (btIdx >= 0 && btIdx < BAIT_TYPES.length) ? btIdx : 0;
-      game.specialBaitStock = id === 'frost_fjord' ? Math.max(0, Math.floor(area.specialBaitStock || 0)) : Math.max(0, Math.floor(area.specialBaitStock || 0));
+      game.specialBaitStock = Math.max(0, Math.floor(area.specialBaitStock || 0));
       game.specialBaitEquipped = Boolean(id === 'frost_fjord' && area.specialBaitEquipped && game.specialBaitStock > 0);
     }
     function syncAreaBaitTiersToRuntime() {
@@ -388,15 +422,73 @@
     function hasSmallFryer() {
       return hasAreaUpgrade('smallFryer');
     }
-    function getHomeLakeSpeciesCount() {
+    function getAreaCoreSpecies(areaId = activeAreaId) {
+      return SPECIES_TABLE.filter((s) => s.area === areaId && !s.secretReturn);
+    }
+    function getAreaSecretSpecies(areaId = activeAreaId) {
+      return SPECIES_TABLE.filter((s) => s.area === areaId && s.secretReturn);
+    }
+    function getAreaCoreCaughtCount(areaId = activeAreaId) {
       const log = game.fishLog || {};
-      return SPECIES_TABLE.filter((s) => s.area === 'home_lake' && log[s.id]).length;
+      return SPECIES_TABLE.filter((s) => s.area === areaId && !s.secretReturn && log[s.id]).length;
+    }
+    function getHomeLakeSpeciesCount() {
+      return getAreaCoreCaughtCount('home_lake');
+    }
+    function getAreaUnlockStatus(areaId) {
+      if (areaId === 'home_lake') return { unlocked: true, reason: '', cur: getHomeLakeSpeciesCount(), req: 0, needSuit: 0 };
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      if (!def) return { unlocked: false, reason: 'UNKNOWN AREA', cur: 0, req: 0, needSuit: 0 };
+      const log = game.fishLog || {};
+      const needSuit = def.reqSuitLevel || 0;
+      const suitLv = getDivingSuitLevel();
+      const suitMet = suitLv >= needSuit;
+      const prevArea = def.unlockPrevArea;
+      const req = def.unlockPrevCoreReq || 0;
+      const cur = prevArea ? getAreaCoreCaughtCount(prevArea) : 0;
+      const prevMet = !prevArea || cur >= req;
+      const hasLegacyOrCatch = Boolean((game.unlocks && game.unlocks[areaId]) || SPECIES_TABLE.some((s) => s.area === areaId && log[s.id]));
+      const unlocked = (prevMet && suitMet) || (hasLegacyOrCatch && suitMet);
+      if (unlocked) return { unlocked: true, reason: '', cur, req, needSuit };
+      const parts = [];
+      if (!suitMet) {
+        parts.push(needSuit >= 2 ? 'HADAL EXOSUIT MK.II' : 'PRESSURE SUIT MK.I');
+      }
+      if (!prevMet) {
+        const pDef = AREA_DEFS[prevArea];
+        const pName = pDef ? pDef.name.replace(' [DRAFT]', '') : prevArea.toUpperCase();
+        parts.push(`${cur}/${req} ${pName}`);
+      }
+      return { unlocked: false, reason: `NEED: ${parts.join(' + ')}`, cur, req, needSuit };
+    }
+    function isAreaUnlocked(areaId) {
+      return getAreaUnlockStatus(areaId).unlocked;
     }
     function isFjordUnlocked() {
-      if (game.unlocks && game.unlocks.frost_fjord) return true;
-      if (getHomeLakeSpeciesCount() >= 15) return true;
+      return isAreaUnlocked('frost_fjord');
+    }
+    function getSpeciesMastery(sp, rec = null) {
+      if (!sp) return { tier: 0, stars: '', label: 'UNCAUGHT', cashBonus: 0, color: '#6b7e99' };
+      const entry = rec !== null ? rec : ((game.fishLog && game.fishLog[sp.id]) || null);
+      if (!entry || !entry.count) return { tier: 0, stars: '', label: 'UNCAUGHT', cashBonus: 0, color: '#6b7e99' };
+      if ((entry.ancientCount || 0) > 0 || (entry.count >= 25 && (entry.monsterCount || 0) >= 2)) {
+        return { tier: 4, stars: '★★★★', label: 'ABYSSAL', cashBonus: 0.25, color: '#d98aff' };
+      }
+      if (entry.count >= 12 || (entry.monsterCount || 0) >= 1 || entry.bestWeight >= sp.wrKg) {
+        return { tier: 3, stars: '★★★', label: 'GOLD', cashBonus: 0.15, color: '#ffe059' };
+      }
+      if (entry.count >= 5 || entry.bestWeight >= sp.avgKg * 1.35) {
+        return { tier: 2, stars: '★★', label: 'SILVER', cashBonus: 0.10, color: '#c4e4ff' };
+      }
+      return { tier: 1, stars: '★', label: 'BRONZE', cashBonus: 0.05, color: '#e69f66' };
+    }
+    function getMasteredSpeciesCount(minTier = 2) {
       const log = game.fishLog || {};
-      return SPECIES_TABLE.some((s) => s.area === 'frost_fjord' && log[s.id]);
+      let cnt = 0;
+      SPECIES_TABLE.forEach((sp) => {
+        if (log[sp.id] && getSpeciesMastery(sp, log[sp.id]).tier >= minTier) cnt += 1;
+      });
+      return cnt;
     }
     function getCastDistance(rod, power) {
       const minCast = 3.8;
@@ -411,6 +503,10 @@
     function getBaitTierName(bait, tierIdx = 0, areaId = activeAreaId) {
       if (!bait) return '';
       const clamped = Math.max(0, Math.min(3, Math.floor(Number(tierIdx) || 0)));
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      if (def && Array.isArray(def.baitNames) && Array.isArray(def.baitNames[bait.id]) && def.baitNames[bait.id][clamped]) {
+        return def.baitNames[bait.id][clamped];
+      }
       if (areaId === 'frost_fjord' && Array.isArray(bait.fjordNames) && bait.fjordNames[clamped]) {
         return bait.fjordNames[clamped];
       }
@@ -430,7 +526,12 @@
       if (areaId === 'frost_fjord' && Array.isArray(bait.fjordPrices) && bait.fjordPrices[idx] !== undefined) {
         return bait.fjordPrices[idx];
       }
-      return t >= 2 ? bait.tier3Price : (t === 1 ? bait.tier2Price : bait.packPrice);
+      const base = t >= 2 ? bait.tier3Price : (t === 1 ? bait.tier2Price : bait.packPrice);
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
+      if (def && areaId !== 'home_lake' && def.priceMult) {
+        return Math.round((base * def.priceMult) / 5) * 5;
+      }
+      return base;
     }
     function getBaitPackQty(bait) {
       const t = (bait && bait.tier) || 0;
@@ -520,27 +621,37 @@
       }
     }
     function updateAreaUI() {
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[activeAreaId]) ? AREA_DEFS[activeAreaId] : AREA_DEFS.home_lake;
+      const isHome = activeAreaId === 'home_lake';
       const isFjord = activeAreaId === 'frost_fjord';
       const unlocked = isFjordUnlocked();
       const titleEl = document.querySelector('.game-title');
-      if (titleEl) titleEl.textContent = isFjord ? "FROST FJORD '98" : "BASS BAIT '98";
+      if (titleEl) {
+        const cleanName = def ? def.name.replace(' [DRAFT]', '') : 'BASS BAIT';
+        titleEl.textContent = isHome ? "BASS BAIT '98" : `${cleanName} '98`;
+      }
+      const shortLbl = def ? def.short : (isFjord ? 'FJORD' : 'LAKE');
       const travelBtn = document.getElementById('btn-travel');
-      if (travelBtn) travelBtn.textContent = isFjord ? 'MAP: FJORD [V]' : 'MAP: LAKE [V]';
+      if (travelBtn) travelBtn.textContent = `MAP: ${shortLbl} [V]`;
       const closeShopBtn = document.getElementById('btn-close-shop');
-      if (closeShopBtn) closeShopBtn.textContent = isFjord ? 'BACK TO FJORD [S / ESC]' : 'BACK TO LAKE [S / ESC]';
+      if (closeShopBtn) closeShopBtn.textContent = `BACK TO ${shortLbl} [S / ESC]`;
       const closeLogBtn = document.getElementById('btn-close-log');
-      if (closeLogBtn) closeLogBtn.textContent = isFjord ? 'BACK TO FJORD [E / ESC]' : 'BACK TO LAKE [E / ESC]';
+      if (closeLogBtn) closeLogBtn.textContent = `BACK TO ${shortLbl} [E / ESC]`;
       const areaLakeBtn = document.getElementById('btn-area-lake');
       const areaFjordBtn = document.getElementById('btn-area-fjord');
       if (areaLakeBtn && areaFjordBtn) {
-        const log = game.fishLog || {};
-        const lakeCnt = SPECIES_TABLE.filter((s) => s.area === 'home_lake' && log[s.id]).length;
-        const fjordCnt = SPECIES_TABLE.filter((s) => s.area === 'frost_fjord' && log[s.id]).length;
+        const lakeCnt = getAreaCoreCaughtCount('home_lake');
+        const fjordCnt = getAreaCoreCaughtCount('frost_fjord');
         areaLakeBtn.textContent = `HOME LAKE (${lakeCnt}/15)`;
         areaFjordBtn.textContent = unlocked ? `FROST FJORD (${fjordCnt}/15)` : `LOCKED: FJORD (${lakeCnt}/15)`;
-        areaLakeBtn.classList.toggle('active', !isFjord);
+        areaLakeBtn.classList.toggle('active', isHome);
         areaFjordBtn.classList.toggle('active', isFjord && unlocked);
         areaFjordBtn.classList.toggle('locked', !unlocked);
+      }
+      const titleZonesBtn = document.getElementById('btn-title-travel');
+      if (titleZonesBtn && typeof AREA_ORDER !== 'undefined') {
+        const uCnt = AREA_ORDER.filter((id) => isAreaUnlocked(id)).length;
+        titleZonesBtn.textContent = `WORLD MAP (${uCnt}/${AREA_ORDER.length})`;
       }
       updateSpecialBaitUI();
     }
@@ -700,7 +811,8 @@
     }
 
     function clampCastDistance(angle, dist) {
-      const maxR = activeAreaId === 'frost_fjord' ? 84 : 80;
+      const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[activeAreaId]) ? AREA_DEFS[activeAreaId] : null;
+      const maxR = (def && def.maxCastR) ? def.maxCastR : (activeAreaId === 'frost_fjord' ? 84 : 80);
       while (dist > 3.5) {
         const tx = Math.sin(angle) * dist;
         const tz = -Math.cos(angle) * dist;

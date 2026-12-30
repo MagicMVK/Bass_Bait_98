@@ -35,6 +35,15 @@
           const jigSinkGrace = (bait.id === 3 && splashDepth > 10.0) ? 1.5 : ((bait.id === 3 && splashDepth > 3.5) ? 1.0 : 0.0);
           game.biteTimer = ((isFav ? (1.5 + Math.random() * 1.6) : (2.4 + Math.random() * 2.0)) + jigSinkGrace) * ttBiteMult;
 
+          const boilHit = Boolean(game.feedingBoil && game.feedingBoil.active && game.feedingBoil.areaId === activeAreaId &&
+            Math.hypot(game.lurePos.x - game.feedingBoil.x, game.lurePos.z - game.feedingBoil.z) <= game.feedingBoil.radius + 1.5);
+          game.castInBoil = boilHit;
+          if (boilHit) {
+            game.biteTimer *= 0.45;
+            if (typeof AudioEngine.boilHit === 'function') AudioEngine.boilHit();
+            spawnSplashBurst(game.lurePos, 14);
+          }
+
           game.splashPulse = 1.0;
           game.lureFlash = 0.35;
           game.lureNoise = 0.8;
@@ -49,7 +58,11 @@
           elHudState.textContent = 'LURING';
           elBtnAction.textContent = 'HOLD: REEL';
           updateSpeedButtonUI();
-          showCallout('SPLASH!', `${game.currentZone} — ${bait.rhythmHint}`, 1450);
+          showCallout(
+            boilHit ? 'FEEDING BOIL HIT!!' : 'SPLASH!',
+            boilHit ? 'CURIOSITY SURGE + TROPHY BONUS!' : `${game.currentZone} — ${bait.rhythmHint}`,
+            boilHit ? 1650 : 1450
+          );
         }
       } else if (game.phase === 'WAITING') {
         rodPivot.rotation.x += (0 - rodPivot.rotation.x) * 0.12;
@@ -101,7 +114,8 @@
         } else {
           game.stillTime += dt;
           if (bait.id === 3) {
-            const sinkMult = activeAreaId === 'frost_fjord' ? 1.65 : 1.0;
+            const maxD = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[activeAreaId]) ? AREA_DEFS[activeAreaId].maxDepth : 12.5;
+            const sinkMult = Math.min(4.5, Math.max(1.0, maxD / 12.5));
             game.lurePos.y = Math.max(floorLimit, game.lurePos.y - bait.sinkRate * sinkMult * dt);
           } else if (bait.id === 2) {
             game.lurePos.y = Math.min(0.03, game.lurePos.y + bait.riseRate * dt);
