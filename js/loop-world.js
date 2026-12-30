@@ -16,26 +16,177 @@
     );
     scene.add(silt);
 
+    const ENV_PALETTES = {
+      DAWN:  { sFog: 0xd9a18e, uFog: 0x1d6a7c, hemiSky: 0xffe4c4, hemiGnd: 0x3b6375, hemiI: 1.05, sunCol: 0xffd199, sunI: 1.15, sunPos: [-24, 15, -18], lanternI: 0.75, cloudCol: 0xffd2b8, cloudOp: 0.72, rayOp: 0.085 },
+      DAY:   { sFog: 0x99cce6, uFog: 0x1a788c, hemiSky: 0xe8f6ff, hemiGnd: 0x457882, hemiI: 1.28, sunCol: 0xfff8dc, sunI: 1.45, sunPos: [8, 32, -16],   lanternI: 0.15, cloudCol: 0xffffff, cloudOp: 0.80, rayOp: 0.105 },
+      DUSK:  { sFog: 0xc98a6b, uFog: 0x165e73, hemiSky: 0xffdfb0, hemiGnd: 0x3b6375, hemiI: 1.08, sunCol: 0xffcf87, sunI: 1.25, sunPos: [-14, 24, -22], lanternI: 1.20, cloudCol: 0xffc794, cloudOp: 0.72, rayOp: 0.075 },
+      NIGHT: { sFog: 0x182542, uFog: 0x0c2c3d, hemiSky: 0x627ab0, hemiGnd: 0x182c3a, hemiI: 0.58, sunCol: 0x9ebcff, sunI: 0.55, sunPos: [18, 26, -20],  lanternI: 2.35, cloudCol: 0x3e4d6b, cloudOp: 0.48, rayOp: 0.032 }
+    };
+    const envSFogTmp = new THREE.Color();
+    const envUFogTmp = new THREE.Color();
+    const envHemiSkyTmp = new THREE.Color();
+    const envHemiGndTmp = new THREE.Color();
+    const envSunColTmp = new THREE.Color();
+    const envCloudColTmp = new THREE.Color();
+    const envSkyTintTmp = new THREE.Color();
+    const envSunPosTmp = new THREE.Vector3();
+    let lastAppliedPeriod = 'DUSK';
+    let lastClockBucket = -1;
+    let rainRippleTimer = 0;
+
+    function applyEnvironment(dt, instant = false) {
+      const period = getCurrentTimePeriod();
+      const weather = getCurrentWeather();
+      const pal = ENV_PALETTES[period] || ENV_PALETTES.DUSK;
+      if (period !== lastAppliedPeriod && ENV_SKY_TEXTURES[period]) {
+        skyMat.map = ENV_SKY_TEXTURES[period];
+        skyMat.needsUpdate = true;
+        lastAppliedPeriod = period;
+      }
+
+      const k = instant ? 1 : Math.min(1, 2.2 * dt);
+      let fogDim = 1.0;
+      let sunMult = 1.0;
+      let hemiMult = 1.0;
+      let skyTint = 0xffffff;
+      let lanternBoost = 1.0;
+      let cloudOp = pal.cloudOp;
+      let rayOp = pal.rayOp;
+      if (weather.id === 'OVERCAST') {
+        fogDim = 0.80; sunMult = 0.55; hemiMult = 0.88; skyTint = 0xaab4c2; cloudOp = 0.90; rayOp *= 0.65;
+      } else if (weather.id === 'RAIN') {
+        fogDim = 0.62; sunMult = 0.35; hemiMult = 0.72; skyTint = 0x7b8ea3; lanternBoost = 1.45; cloudOp = 0.92; rayOp *= 0.38;
+      } else if (weather.id === 'STORM') {
+        fogDim = 0.42; sunMult = 0.22; hemiMult = 0.54; skyTint = 0x4b586b; lanternBoost = 2.05; cloudOp = 0.95; rayOp *= 0.22;
+      }
+
+      if (weather.id === 'STORM' && !instant) {
+        game.lightningTimer -= dt;
+        if (game.lightningTimer <= 0) {
+          game.lightningFlash = 1.0;
+          game.lightningTimer = 10 + Math.random() * 10;
+          AudioEngine.thunder();
+        }
+      }
+      if (game.lightningFlash > 0) {
+        game.lightningFlash = Math.max(0, game.lightningFlash - dt * 5.2);
+      }
+      const flash = game.lightningFlash > 0 ? Math.pow(game.lightningFlash, 1.4) : 0;
+
+      envSFogTmp.setHex(pal.sFog).multiplyScalar(fogDim);
+      envUFogTmp.setHex(pal.uFog).multiplyScalar(Math.max(0.55, fogDim + 0.15));
+      envHemiSkyTmp.setHex(pal.hemiSky).multiplyScalar(hemiMult);
+      envHemiGndTmp.setHex(pal.hemiGnd).multiplyScalar(hemiMult);
+      envSunColTmp.setHex(pal.sunCol);
+      envCloudColTmp.setHex(pal.cloudCol).multiplyScalar(Math.max(0.45, fogDim));
+      envSkyTintTmp.setHex(skyTint);
+      if (flash > 0) {
+        envSFogTmp.lerp(new THREE.Color(0xdde8ff), flash * 0.65);
+        envSkyTintTmp.lerp(new THREE.Color(0xffffff), flash);
+      }
+      envSunPosTmp.set(pal.sunPos[0], pal.sunPos[1], pal.sunPos[2]);
+
+      surfaceFogColor.lerp(envSFogTmp, k);
+      underwaterFogColor.lerp(envUFogTmp, k);
+      hemiLight.color.lerp(envHemiSkyTmp, k);
+      hemiLight.groundColor.lerp(envHemiGndTmp, k);
+      hemiLight.intensity += (pal.hemiI * hemiMult + flash * 1.9 - hemiLight.intensity) * k;
+      sunLight.color.lerp(envSunColTmp, k);
+      sunLight.intensity += (pal.sunI * sunMult + flash * 1.4 - sunLight.intensity) * k;
+      sunLight.position.lerp(envSunPosTmp, k);
+      lanternLight.intensity += (pal.lanternI * lanternBoost - lanternLight.intensity) * k;
+      cloudMat.color.lerp(envCloudColTmp, k);
+      cloudMat.opacity += (cloudOp - cloudMat.opacity) * k;
+      skyMat.color.lerp(envSkyTintTmp, instant ? 1 : Math.min(1, 3.0 * dt));
+      if (typeof rayMat !== 'undefined') rayMat.opacity += (rayOp - rayMat.opacity) * k;
+    }
+
+    function applyEnvironmentImmediate() {
+      applyEnvironment(0.016, true);
+    }
+
     function updateWorld(dt, t) {
-      // 1. Animate Shimmering Lake Waves & Bobbing Bass Boat
+      // 0. Organic Time-of-Day & Weather Progression
+      if (!game.shopOpen && !game.encycOpen) {
+        game.timeOfDayHours = (((game.timeOfDayHours + dt / 45) % 24) + 24) % 24;
+        const bucket = Math.floor(game.timeOfDayHours * 12);
+        if (bucket !== lastClockBucket) {
+          lastClockBucket = bucket;
+          updateEnvUI();
+        }
+        game.weatherTimer -= dt;
+        if (game.weatherTimer <= 0) {
+          const prevW = game.weatherId;
+          game.weatherId = rollNextWeather(prevW);
+          game.weatherTimer = 140 + Math.random() * 100;
+          updateEnvUI();
+          if (game.weatherId !== prevW) {
+            showCallout(`WEATHER: ${getCurrentWeather().label}`, `${getCurrentTimePeriod()} ${formatGameClock(game.timeOfDayHours)}`, 1400);
+          }
+        }
+      }
+      applyEnvironment(dt, false);
+
+      // 1. Animate Shimmering Lake Waves (scaled by weather) & Bobbing Bass Boat
+      const weather = getCurrentWeather();
+      const wMult = weather.waveMult || 1.0;
       const wPos = waterGeo.attributes.position;
       for (let i = 0; i < wPos.count; i++) {
         const vx = wPos.getX(i);
         const vz = wPos.getZ(i);
-        const wave = Math.sin(vx * 0.35 + t * 1.9) * 0.08 + Math.cos(vz * 0.4 + t * 1.6) * 0.08;
+        const wave = (Math.sin(vx * 0.35 + t * 1.9 * Math.min(1.4, wMult)) * 0.08 + Math.cos(vz * 0.4 + t * 1.6 * Math.min(1.4, wMult)) * 0.08) * wMult;
         wPos.setY(i, waterBaseY[i] + wave);
       }
       wPos.needsUpdate = true;
-      lakeWaterTex.offset.x = (t * 0.025) % 1;
-      lakeWaterTex.offset.y = (t * 0.015) % 1;
+      lakeWaterTex.offset.x = (t * 0.025 * wMult) % 1;
+      lakeWaterTex.offset.y = (t * 0.015 * wMult) % 1;
 
-      boatGroup.position.y = 0.14 + Math.sin(t * 1.8) * 0.06;
-      boatGroup.rotation.z = Math.sin(t * 1.4) * 0.04;
-      boatGroup.rotation.x = Math.cos(t * 1.2) * 0.025;
+      boatGroup.position.y = 0.14 + Math.sin(t * 1.8) * 0.06 * wMult;
+      boatGroup.rotation.z = Math.sin(t * 1.4) * 0.04 * wMult;
+      boatGroup.rotation.x = Math.cos(t * 1.2) * 0.025 * wMult;
 
       for (let i = 0; i < swayingGrasses.length; i++) {
         const sg = swayingGrasses[i];
-        sg.group.rotation.z = Math.sin(t * 1.6 + sg.phase) * sg.amp;
+        sg.group.rotation.z = Math.sin(t * 1.6 * Math.min(1.5, wMult) + sg.phase) * sg.amp * Math.min(1.7, wMult);
+      }
+
+      // Animate 3D PS1 Rain Streaks (in-place buffer update)
+      if (weather.id === 'RAIN' || weather.id === 'STORM') {
+        const isStorm = weather.id === 'STORM';
+        const rAttr = rainGeo.attributes.position;
+        const arr = rAttr.array;
+        const slantX = isStorm ? -0.35 : -0.06;
+        const dropLen = isStorm ? 0.95 : 0.65;
+        const speedMult = isStorm ? 1.35 : 1.0;
+        const cx = camera.position.x, cz = camera.position.z;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          const d = rainData[i];
+          d.y -= d.spd * speedMult * dt;
+          if (d.y < -0.5) {
+            d.y = 14 + Math.random() * 2;
+            d.x = (Math.random() - 0.5) * 22;
+            d.z = (Math.random() - 0.5) * 22;
+          }
+          const idx = i * 6;
+          const rx = cx + d.x, rz = cz + d.z;
+          arr[idx] = rx;
+          arr[idx + 1] = d.y + dropLen;
+          arr[idx + 2] = rz;
+          arr[idx + 3] = rx + slantX;
+          arr[idx + 4] = d.y;
+          arr[idx + 5] = rz;
+        }
+        rAttr.needsUpdate = true;
+        rainRippleTimer -= dt;
+        if (rainRippleTimer <= 0 && camera.position.y > 0) {
+          rainRippleTimer = isStorm ? 0.08 : 0.16;
+          spawnParticle(
+            new THREE.Vector3(cx + (Math.random() - 0.5) * 14, 0.04, cz - 4 + (Math.random() - 0.5) * 14),
+            new THREE.Vector3(0, 0.8 + Math.random() * 0.4, 0),
+            0.22,
+            true
+          );
+        }
       }
 
       // Update PS1 Bubbles & Splash Particles

@@ -73,6 +73,8 @@
       game.fishRunDir = 0;
       game.rodLean = 0;
       game.liftPull = 0;
+      game.liftCd = 0;
+      game.liftFatigue = 0;
       game.lureFlash = 0;
       game.lureNoise = 0;
       game.lureDartOffset = 0;
@@ -330,7 +332,7 @@
       const sp = game.activeSpecies = SPECIES_TABLE[hooked.speciesIdx];
       const hk = getCurrentHook();
       const ln = getCurrentLine();
-      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln);
+      const roll = rollSpeciesWeight(sp, hk.id, game.castUsedPremium, game.ancientSetupChance || 0, ln, game.weatherId === 'STORM');
       game.weight = roll.weightKg;
       game.lengthCm = roll.lengthCm;
       game.monster = roll.isMonster;
@@ -368,6 +370,8 @@
       game.nextMove = null;
       game.liftT = -1;
       game.liftPull = 0;
+      game.liftCd = 0;
+      game.liftFatigue = 0;
       game.strain = game.slack = game.jumpStrain = 0;
       game.fishRunDir = Math.random() < 0.5 ? -1 : 1;
       game.runDirTimer = 2.0;

@@ -42,6 +42,11 @@
         const caught = Boolean(rec);
         const texSrc = (typeof FISH_TEX_DATA !== 'undefined' && FISH_TEX_DATA[sp.id]) ? FISH_TEX_DATA[sp.id].src : '';
         const beh = getSpeciesBehavior(sp);
+        const envInfo = (typeof SPECIES_ENV !== 'undefined' && SPECIES_ENV[sp.id]) ? SPECIES_ENV[sp.id] : null;
+        const envNow = (typeof getSpeciesEnvFactor === 'function' && typeof getCurrentTimePeriod === 'function')
+          ? getSpeciesEnvFactor(sp, getCurrentTimePeriod(), game.weatherId)
+          : { status: 'NORMAL' };
+        const statusTxt = envNow.status === 'IMPOSSIBLE' ? ' • INACTIVE NOW' : (envNow.status === 'BOOSTED' ? ' • ACTIVE!' : (envNow.status === 'ULTRA_RARE' ? ' • RARE NOW' : ''));
         const hookLbl = getRecommendedHookLabel(sp);
         const favNames = sp.favBaits.map((bid) => {
           const b = BAIT_TYPES[bid];
@@ -71,6 +76,7 @@
               <span>CNT: <b>${rec.count}</b></span>
             </div>
             <div class="encyc-clue">FAV: ${favNames.join(' / ')} &bull; HOOK: ${hookLbl} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
+            ${envInfo ? `<div class="encyc-clue">PEAK: ${envInfo.peakTip}${statusTxt}</div>` : ''}
             <div class="encyc-tech">TECH: ${beh.techTip}</div>
           `;
         } else {
@@ -84,6 +90,7 @@
             <div class="encyc-name">${sp.rare ? '&#9733; ???' : '???'}</div>
             <div class="encyc-meta">${sp.zone} &bull; ${sp.habit}</div>
             <div class="encyc-clue">${baitClue} &bull; ${hookClue} &bull; WR: ${formatWeightKg(sp.wrKg)}</div>
+            ${envInfo ? `<div class="encyc-clue">CONDITIONS: ${envInfo.peakTip}${statusTxt}</div>` : ''}
             <div class="encyc-tech">${beh.uncaughtClue}</div>
           `;
         }

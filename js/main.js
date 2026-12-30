@@ -14,6 +14,8 @@
 
     window.onload = () => {
       loadGame();
+      updateEnvUI();
+      applyEnvironmentImmediate();
       applyRodVisuals();
       resetToAim();
       animate();

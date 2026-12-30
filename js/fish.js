@@ -16,7 +16,7 @@
       { id: 'sturgeon', name: 'LAKE STURGEON',   zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 0.85, jumpChance: 0.12, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: false, minHook: 2, hooks: [2],    staminaScale: 2.05, minKg: 5.00,  avgKg: 22.00, wrKg: 76.20,  avgCm: 148, power: 1.38, scale: 1.60, priceMult: 1.2 },
       { id: 'goldbass', name: 'GOLDEN BASS',     zone: 'LILY SHALLOWS', prefDepth: -1.6,     bottomOffset: 0.70, jumpChance: 0.32, habit: 'JUMPER',   favBaits: [1],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.30, minKg: 5.90,  avgKg: 8.90,  wrKg: 13.15,  avgCm: 64,  power: 1.58, scale: 1.30, priceMult: 3.2 },
       { id: 'ghostkoi', name: 'GHOST KOI',       zone: 'OLD BRIDGE',    prefDepth: -1.5,     bottomOffset: 0.75, jumpChance: 0.18, habit: 'SCHOOLER', favBaits: [0],    sizeClass: 2, picky: true,  rare: true,  minHook: 1, hooks: [1, 2], staminaScale: 2.60, minKg: 4.50,  avgKg: 11.50, wrKg: 20.41,  avgCm: 82,  power: 1.68, scale: 1.40, priceMult: 3.4 },
-      { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 2.45, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
+      { id: 'oldmoss',  name: 'OLD MOSS',        zone: 'THE ABYSS',     prefDepth: 'BOTTOM', bottomOffset: 1.00, jumpChance: 0.08, habit: 'BOTTOM',   favBaits: [3],    sizeClass: 2, picky: true,  rare: true,  minHook: 2, hooks: [2],    staminaScale: 1.70, minKg: 55.00, avgKg: 82.00, wrKg: 113.40, avgCm: 195, power: 2.20, scale: 2.30, priceMult: 1.5 }
     ];
 
     const MONSTER_WR_RATIO = 0.90;        // >= 90% of WR up to WR is a Monster
@@ -56,13 +56,13 @@
       return { minAllowed, maxAllowed };
     }
 
-    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null) {
+    function rollSpeciesWeight(sp, hookId = 0, usedPremium = false, ancientSetupChance = 0, lineObj = null, stormBoost = false) {
       const lnMin = Math.log(sp.minKg);
       const lnAvg = Math.log(sp.avgKg);
       const lnWr = Math.log(sp.wrKg);
       const sigmaL = Math.max(0.05, (lnAvg - lnMin) / 2.40);
       const sigmaR = Math.max(0.05, (lnWr - lnAvg) / 2.85);
-      const zShift = (hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0);
+      const zShift = (hookId === 2 ? 0.28 : hookId === 1 ? 0.12 : 0) + (usedPremium ? 0.16 : 0) + (stormBoost ? 0.10 : 0);
       const { minAllowed, maxAllowed } = getSpeciesHookBounds(sp, hookId, lineObj);
 
       let w = null;
@@ -136,6 +136,66 @@
 
     function getSpeciesBehavior(sp) {
       return (sp && SPECIES_BEHAVIOR[sp.id]) || SPECIES_BEHAVIOR.bass;
+    }
+
+    const TIME_PERIODS = [
+      { id: 'DAWN',  label: 'DAWN',  startH: 5,  endH: 9 },
+      { id: 'DAY',   label: 'DAY',   startH: 9,  endH: 17 },
+      { id: 'DUSK',  label: 'DUSK',  startH: 17, endH: 21 },
+      { id: 'NIGHT', label: 'NIGHT', startH: 21, endH: 5 }
+    ];
+
+    const WEATHER_TYPES = [
+      { id: 'CLEAR',    label: 'CLEAR',  waveMult: 1.00, weight: 38 },
+      { id: 'OVERCAST', label: 'CLOUDY', waveMult: 1.15, weight: 28 },
+      { id: 'RAIN',     label: 'RAIN',   waveMult: 1.45, weight: 22 },
+      { id: 'STORM',    label: 'STORM',  waveMult: 1.85, weight: 12 }
+    ];
+
+    function getTimePeriodId(hours) {
+      const h = ((Number(hours) || 0) % 24 + 24) % 24;
+      if (h >= 5 && h < 9) return 'DAWN';
+      if (h >= 9 && h < 17) return 'DAY';
+      if (h >= 17 && h < 21) return 'DUSK';
+      return 'NIGHT';
+    }
+
+    const SPECIES_ENV = {
+      bluegill: { time: { DAWN: 1.15, DAY: 1.35, DUSK: 1.10, NIGHT: 0.35 }, weather: { CLEAR: 1.20, OVERCAST: 1.00, RAIN: 0.65, STORM: 0    }, impossible: [[null, 'STORM', 'BLUEGILL SHELTER IN STORMS']], peakTip: 'DAY / CLEAR (NO STORMS)' },
+      crappie:  { time: { DAWN: 1.40, DAY: 0.85, DUSK: 1.40, NIGHT: 1.20 }, weather: { CLEAR: 0.95, OVERCAST: 1.25, RAIN: 0.90, STORM: 0    }, impossible: [[null, 'STORM', 'CRAPPIE HIDE IN STORMS']], peakTip: 'DAWN / DUSK / CLOUDY (NO STORMS)' },
+      perch:    { time: { DAWN: 1.30, DAY: 1.25, DUSK: 1.10, NIGHT: 0.40 }, weather: { CLEAR: 1.10, OVERCAST: 1.20, RAIN: 0.95, STORM: 0.45 }, impossible: [], peakTip: 'DAWN / DAY / CLOUDY' },
+      bass:     { time: { DAWN: 1.40, DAY: 0.90, DUSK: 1.40, NIGHT: 0.65 }, weather: { CLEAR: 0.95, OVERCAST: 1.30, RAIN: 1.25, STORM: 0.55 }, impossible: [], peakTip: 'DAWN / DUSK • CLOUDY / RAIN' },
+      pickerel: { time: { DAWN: 1.35, DAY: 1.20, DUSK: 1.15, NIGHT: 0.25 }, weather: { CLEAR: 1.10, OVERCAST: 1.25, RAIN: 0.90, STORM: 0.45 }, impossible: [], peakTip: 'DAWN / DAY • CLOUDY' },
+      trout:    { time: { DAWN: 1.45, DAY: 0.95, DUSK: 1.20, NIGHT: 0.50 }, weather: { CLEAR: 0.90, OVERCAST: 1.25, RAIN: 1.45, STORM: 0.90 }, impossible: [], peakTip: 'DAWN / RAIN / CLOUDY' },
+      walleye:  { time: { DAWN: 1.40, DAY: 0.45, DUSK: 1.50, NIGHT: 1.65 }, weather: { CLEAR: 0.45, OVERCAST: 1.25, RAIN: 1.35, STORM: 1.40 }, impossible: [], peakTip: 'NIGHT / DUSK • CLOUDY / RAIN' },
+      carp:     { time: { DAWN: 1.25, DAY: 1.20, DUSK: 1.10, NIGHT: 0.55 }, weather: { CLEAR: 1.20, OVERCAST: 1.00, RAIN: 0.45, STORM: 0.15 }, impossible: [], peakTip: 'DAWN / DAY • CLEAR (SHY IN STORMS)' },
+      gar:      { time: { DAWN: 1.00, DAY: 1.45, DUSK: 0.95, NIGHT: 0    }, weather: { CLEAR: 1.35, OVERCAST: 1.00, RAIN: 0.40, STORM: 0    }, impossible: [['NIGHT', null, 'GAR ONLY FEED IN DAYLIGHT'], [null, 'STORM', 'GAR VANISH IN STORMS']], peakTip: 'DAY / CLEAR (NO NIGHT/STORMS)' },
+      catfish:  { time: { DAWN: 1.20, DAY: 0.55, DUSK: 1.35, NIGHT: 1.75 }, weather: { CLEAR: 0.80, OVERCAST: 1.10, RAIN: 1.50, STORM: 1.70 }, impossible: [], peakTip: 'NIGHT / RAIN / STORM' },
+      striper:  { time: { DAWN: 1.35, DAY: 0.90, DUSK: 1.40, NIGHT: 1.10 }, weather: { CLEAR: 0.90, OVERCAST: 1.15, RAIN: 1.45, STORM: 1.55 }, impossible: [], peakTip: 'DAWN / DUSK • RAIN / STORM' },
+      sturgeon: { time: { DAWN: 1.15, DAY: 0.65, DUSK: 1.20, NIGHT: 1.55 }, weather: { CLEAR: 0.75, OVERCAST: 1.05, RAIN: 1.45, STORM: 1.75 }, impossible: [], peakTip: 'NIGHT / RAIN / STORM' },
+      goldbass: { time: { DAWN: 1.55, DAY: 1.10, DUSK: 1.55, NIGHT: 0    }, weather: { CLEAR: 1.45, OVERCAST: 1.00, RAIN: 0.25, STORM: 0    }, impossible: [['NIGHT', null, 'GOLDEN BASS SLEEPS AT NIGHT'], [null, 'STORM', 'GOLDEN BASS HIDES IN STORMS']], peakTip: 'DAWN / DUSK • CLEAR (NO NIGHT/STORM)' },
+      ghostkoi: { time: { DAWN: 1.20, DAY: 0.50, DUSK: 1.50, NIGHT: 1.70 }, weather: { CLEAR: 0.65, OVERCAST: 1.20, RAIN: 1.50, STORM: 0.25 }, impossible: [['DAY', 'CLEAR', 'GHOST KOI SHUNS BRIGHT CLEAR DAY']], peakTip: 'NIGHT / DUSK • RAIN / CLOUDY' },
+      oldmoss:  { time: { DAWN: 1.10, DAY: 0.45, DUSK: 1.20, NIGHT: 1.50 }, weather: { CLEAR: 0.35, OVERCAST: 1.00, RAIN: 1.50, STORM: 2.20 }, impossible: [], peakTip: 'STORM / NIGHT / RAIN (RARE IN CLEAR DAY)' }
+    };
+
+    function getSpeciesEnvFactor(sp, timePeriod, weatherId) {
+      const env = (sp && SPECIES_ENV[sp.id]) || null;
+      if (!env) return { mult: 1.0, status: 'NORMAL', reason: '' };
+      if (Array.isArray(env.impossible)) {
+        for (const [tRule, wRule, reason] of env.impossible) {
+          if ((tRule === null || tRule === timePeriod) && (wRule === null || wRule === weatherId)) {
+            return { mult: 0, status: 'IMPOSSIBLE', reason };
+          }
+        }
+      }
+      const tMult = env.time[timePeriod] !== undefined ? env.time[timePeriod] : 1.0;
+      const wMult = env.weather[weatherId] !== undefined ? env.weather[weatherId] : 1.0;
+      const mult = tMult * wMult;
+      if (mult <= 0) {
+        return { mult: 0, status: 'IMPOSSIBLE', reason: `${sp.name} INACTIVE IN ${timePeriod} / ${weatherId}` };
+      }
+      const status = mult <= 0.30 ? 'ULTRA_RARE' : (mult < 0.80 ? 'LOW' : (mult >= 1.25 ? 'BOOSTED' : 'NORMAL'));
+      return { mult, status, reason: '' };
     }
 
     // [back, side, belly, finCol, L, H, W, mark]
@@ -1126,11 +1186,12 @@
 
     const spot = (deg, d) => ({ x: Math.sin(deg * Math.PI / 180) * d, z: -Math.cos(deg * Math.PI / 180) * d });
     const AREAS = [
-      [-112, -72, 10, 40, ['carp', 'gar', 'catfish', 'bluegill']],
-      [-68, -28,  11, 34, ['bluegill', 'crappie', 'perch', 'bass', 'carp']],
-      [-22, 22,   12, 29, ['bass', 'pickerel', 'perch', 'crappie']],
-      [28, 68,    14, 42, ['walleye', 'trout', 'striper', 'catfish']],
-      [74, 112,   11, 40, ['trout', 'perch', 'walleye', 'pickerel']],
+      [-112, -72, 10, 40, ['carp', 'gar', 'catfish', 'bluegill', 'carp']],
+      [-68, -28,  10, 34, ['bluegill', 'crappie', 'perch', 'bass', 'pickerel', 'bluegill']],
+      [-22, 22,   11, 30, ['bass', 'pickerel', 'perch', 'crappie', 'bass']],
+      [-22, 22,   30, 43, ['walleye', 'striper', 'catfish', 'trout']],
+      [28, 68,    12, 42, ['walleye', 'trout', 'striper', 'catfish', 'perch']],
+      [74, 112,   10, 40, ['trout', 'perch', 'walleye', 'pickerel', 'crappie']],
       [-25, 25,   44, 60, ['sturgeon', 'striper', 'catfish', 'gar']]
     ];
     const HABITAT_FISH_SPAWNS = [];
@@ -1167,6 +1228,7 @@
         heading: i * 1.1,
         rareBait: cfg.rareBait,
         interest: 0,
+        curious: false,
         spookMeter: 0,
         spookTimer: 0,
         fleeX: 0,
