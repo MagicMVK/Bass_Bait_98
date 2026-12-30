@@ -187,9 +187,10 @@
     }
 
     .shop-grid .rod-buy-btn {
-      min-width: 78px;
+      min-width: 90px;
       padding: 6px 6px;
       font-size: 7px;
+      line-height: 1.35;
     }
 
     @media (max-width: 599px) {
@@ -294,7 +295,8 @@
     }
 
     .rod-buy-btn:disabled {
-      opacity: 0.45;
+      opacity: 0.62;
+      filter: saturate(0.5);
       cursor: not-allowed;
     }
 
@@ -1587,4 +1589,26 @@
         padding: 6px 4px;
         font-size: 6px;
       }
+    }
+
+    /* =========================================================================
+       v4.9: RETURN-READY BADGES & ZONE RELIC PILLS
+       ========================================================================= */
+    .return-ready-tag {
+      display: inline-block;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 5.5px;
+      padding: 2px 5px;
+      background: linear-gradient(180deg, #ffdf4d 0%, #c98608 100%);
+      color: #160c00;
+      border: 1px solid #fff;
+      vertical-align: middle;
+      letter-spacing: 0.2px;
+      animation: arcadePulse 0.45s infinite alternate;
+    }
+
+    .relic-pill {
+      margin-top: 2px;
+      font-size: 13px;
+      letter-spacing: 0.2px;
     }

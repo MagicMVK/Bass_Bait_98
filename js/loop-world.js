@@ -311,7 +311,8 @@
             boil.timer -= dt;
             if (boil.timer <= 0) {
               boil.active = false;
-              boil.cooldown = 22 + Math.random() * 14;
+              const boilCdMult = typeof getRelicBonus === 'function' ? getRelicBonus('boilCdMult') : 1.0;
+              boil.cooldown = (22 + Math.random() * 14) * boilCdMult;
             }
           } else {
             boil.cooldown -= dt;

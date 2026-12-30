@@ -337,14 +337,106 @@
       }
       return 0;
     }
+    function hasExplorationTool(toolTag) {
+      if (!toolTag || typeof GEAR === 'undefined' || !Array.isArray(GEAR)) return false;
+      return GEAR.some((g) => g && g.toolTag === toolTag && g.owned);
+    }
+    function getSpeciesRequirementStatus(sp) {
+      const empty = { met: true, missingLabels: [], shortTags: [], calloutMain: '', calloutSub: '' };
+      if (!sp) return empty;
+      const missingLabels = [];
+      const shortTags = [];
+      let calloutMain = '';
+      if (sp.reqSuitLevel && getDivingSuitLevel() < sp.reqSuitLevel) {
+        if (sp.reqSuitLevel >= 2) {
+          missingLabels.push('HADAL EXOSUIT MK.II (ZONE 7)');
+          shortTags.push('SUIT MK.II');
+        } else {
+          missingLabels.push('PRESSURE SUIT MK.I (ZONE 5+)');
+          shortTags.push('SUIT MK.I');
+        }
+        if (!calloutMain) calloutMain = 'PRESSURE TOO HIGH!';
+      }
+      const reqTools = Array.isArray(sp.reqTool) ? sp.reqTool : (sp.reqTool ? [sp.reqTool] : []);
+      reqTools.forEach((tk) => {
+        if (hasExplorationTool(tk)) return;
+        if (tk === 'dredge') {
+          missingLabels.push('DREDGE ANCHOR (ZONE 3 BAYOU)');
+          shortTags.push('DREDGE');
+          if (!calloutMain) calloutMain = 'SEALED BY SILT!';
+        } else if (tk === 'beacon') {
+          missingLabels.push('HALITE SONAR BEACON (ZONE 4 DEAD SEA)');
+          shortTags.push('BEACON');
+          if (!calloutMain) calloutMain = 'HALITE SEALED!';
+        } else if (tk === 'resonator') {
+          missingLabels.push('RUNE RESONATOR (ZONE 6 MONOLITH)');
+          shortTags.push('RESONATOR');
+          if (!calloutMain) calloutMain = 'RUNE SEALED!';
+        } else {
+          missingLabels.push(String(tk).toUpperCase());
+          shortTags.push(String(tk).toUpperCase());
+          if (!calloutMain) calloutMain = 'SEALED!';
+        }
+      });
+      if (missingLabels.length === 0) return empty;
+      return {
+        met: false,
+        missingLabels,
+        shortTags,
+        calloutMain: calloutMain || 'SEALED!',
+        calloutSub: `RETURN WITH ${missingLabels.join(' + ')}`
+      };
+    }
+    function getZoneRelicStatus(areaId) {
+      const relic = (typeof ZONE_RELICS !== 'undefined' && ZONE_RELICS[areaId]) ? ZONE_RELICS[areaId] : null;
+      if (!relic) return { relic: null, caught: 0, total: 0, level: 0, activeBonusText: '' };
+      const log = game.fishLog || {};
+      const secrets = SPECIES_TABLE.filter((s) => s.area === areaId && s.secretReturn);
+      const total = secrets.length;
+      const caught = secrets.filter((s) => log[s.id]).length;
+      const level = (total > 0 && caught >= total) ? 2 : (caught >= 1 ? 1 : 0);
+      const activeBonusText = level >= 2 ? relic.bonusII : (level === 1 ? relic.bonusI : `Unlock: ${relic.bonusI}`);
+      return { relic, caught, total, level, activeBonusText };
+    }
+    function getForgedRelicsCount() {
+      if (typeof ZONE_RELICS === 'undefined') return 0;
+      return Object.keys(ZONE_RELICS).filter((aid) => getZoneRelicStatus(aid).level >= 1).length;
+    }
+    function getMasteredRelicsCount() {
+      if (typeof ZONE_RELICS === 'undefined') return 0;
+      return Object.keys(ZONE_RELICS).filter((aid) => getZoneRelicStatus(aid).level >= 2).length;
+    }
+    function getRelicBonus(statKey) {
+      const isMult = statKey.endsWith('Mult');
+      let val = isMult ? 1.0 : 0;
+      if (typeof ZONE_RELICS === 'undefined') return val;
+      Object.keys(ZONE_RELICS).forEach((aid) => {
+        const st = getZoneRelicStatus(aid);
+        if (st.level <= 0 || !st.relic) return;
+        const stats = st.level >= 2 ? st.relic.statsII : st.relic.statsI;
+        if (!stats || stats[statKey] === undefined) return;
+        if (isMult) val *= stats[statKey];
+        else val += stats[statKey];
+      });
+      return val;
+    }
+    function getReadyReturnSecretsCount(areaId = null) {
+      const log = game.fishLog || {};
+      return SPECIES_TABLE.filter((sp) => {
+        if (!sp.secretReturn || log[sp.id]) return false;
+        if (areaId && sp.area !== areaId) return false;
+        if (!areaId && typeof isAreaUnlocked === 'function' && !isAreaUnlocked(sp.area)) return false;
+        return getSpeciesRequirementStatus(sp).met;
+      }).length;
+    }
     function isHookAvailableInArea(hk, areaId = activeAreaId) {
       if (!hk) return false;
       const def = (typeof AREA_DEFS !== 'undefined' && AREA_DEFS[areaId]) ? AREA_DEFS[areaId] : null;
       const tier = def ? (def.tier || 1) : 1;
       const suit = getDivingSuitLevel();
       if (hk.id <= 2) return true;
-      if (hk.id === 3) return tier >= 2 || suit >= 1;
-      if (hk.id === 4) return tier >= 5 || suit >= 1;
+      if (hk.id === 3) return tier >= 2 || suit >= 1 || hasExplorationTool('dredge') || hasExplorationTool('beacon');
+      if (hk.id === 4) return tier >= 5 || suit >= 1 || hasExplorationTool('resonator');
       return true;
     }
     function isLineAvailableInArea(ln, areaId = activeAreaId) {
@@ -354,9 +446,10 @@
       const suit = getDivingSuitLevel();
       if (ln.id <= 5) return true;
       if (ln.id === 6) return areaId === 'frost_fjord';
-      if (ln.id >= 7 && ln.id <= 9) return tier >= 2 || suit >= 1;
-      if (ln.id === 10) return tier >= 5 || suit >= 1;
-      if (ln.id === 11) return tier >= 7 || suit >= 2;
+      if (ln.id >= 7 && ln.id <= 9) return tier >= 2 || suit >= 1 || hasExplorationTool('dredge') || hasExplorationTool('beacon');
+      if (ln.id === 10) return tier >= 5 || suit >= 1 || hasExplorationTool('resonator');
+      if (ln.id === 11) return tier >= 7 || suit >= 2 || hasExplorationTool('resonator');
+      if (ln.id === 12) return getForgedRelicsCount() >= 2 || (tier >= 7 && suit >= 2);
       return true;
     }
     function getHookPrice(hk, areaId = activeAreaId) {
@@ -492,7 +585,8 @@
     }
     function getCastDistance(rod, power) {
       const minCast = 3.8;
-      const maxCast = 32.0 * ((rod && rod.castMult) || 1);
+      const relicCast = (typeof getRelicBonus === 'function') ? getRelicBonus('castMult') : 1.0;
+      const maxCast = 32.0 * ((rod && rod.castMult) || 1) * relicCast;
       const clampedP = Math.max(0, Math.min(1, Number(power) || 0));
       return minCast + Math.pow(clampedP, 1.15) * (maxCast - minCast);
     }
@@ -631,8 +725,9 @@
         titleEl.textContent = isHome ? "BASS BAIT '98" : `${cleanName} '98`;
       }
       const shortLbl = def ? def.short : (isFjord ? 'FJORD' : 'LAKE');
+      const readySecrets = (typeof getReadyReturnSecretsCount === 'function') ? getReadyReturnSecretsCount() : 0;
       const travelBtn = document.getElementById('btn-travel');
-      if (travelBtn) travelBtn.textContent = `MAP: ${shortLbl} [V]`;
+      if (travelBtn) travelBtn.textContent = readySecrets > 0 ? `MAP: ${shortLbl} [V] *${readySecrets}` : `MAP: ${shortLbl} [V]`;
       const closeShopBtn = document.getElementById('btn-close-shop');
       if (closeShopBtn) closeShopBtn.textContent = `BACK TO ${shortLbl} [S / ESC]`;
       const closeLogBtn = document.getElementById('btn-close-log');

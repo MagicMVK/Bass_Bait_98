@@ -37,8 +37,9 @@
 
       function ensureSuits() {
         if (typeof GEAR !== 'undefined' && Array.isArray(GEAR)) {
-          if (GEAR[3]) GEAR[3].owned = true;
-          if (GEAR[4]) GEAR[4].owned = true;
+          for (let i = 3; i < GEAR.length; i++) {
+            if (GEAR[i] && (GEAR[i].suitLevel || GEAR[i].toolTag)) GEAR[i].owned = true;
+          }
         }
       }
 
@@ -82,10 +83,10 @@
 
             <div class="dbg-sec-title">UNLOCKS &amp; GEAR</div>
             <div class="dbg-grid">
-              <button type="button" class="dbg-btn" id="dbg-suits">SUITS MK.I + II</button>
+              <button type="button" class="dbg-btn" id="dbg-suits">SUITS + TOOLS</button>
               <button type="button" class="dbg-btn" id="dbg-max-gear">MAX AREA GEAR</button>
               <button type="button" class="dbg-btn" id="dbg-unlock-zones">UNLOCK 7 ZONES</button>
-              <button type="button" class="dbg-btn" id="dbg-max-dex">MAX ALL 69 DEX</button>
+              <button type="button" class="dbg-btn" id="dbg-max-dex">MAX ALL ${typeof SPECIES_TABLE !== 'undefined' ? SPECIES_TABLE.length : 104} DEX</button>
             </div>
 
             <div class="dbg-sec-title">TELEPORT (ALL 7 AREAS)</div>
@@ -177,7 +178,7 @@
         document.getElementById('dbg-suits').addEventListener('click', () => {
           ensureSuits();
           refreshDebugUI(true);
-          toast('DBG: SUITS UNLOCKED', 'PRESSURE MK.I + HADAL MK.II');
+          toast('DBG: SUITS + TOOLS', 'MK.I/II + DREDGE/BEACON/RESONATOR');
         });
 
         document.getElementById('dbg-max-gear').addEventListener('click', () => {
@@ -251,7 +252,7 @@
             };
           });
           refreshDebugUI(true);
-          toast('DBG: MAX ALL 69 DEX', 'ALL SPECIES ★★★★ MASTERED');
+          toast(`DBG: MAX ALL ${typeof SPECIES_TABLE !== 'undefined' ? SPECIES_TABLE.length : 104} DEX`, 'ALL SPECIES ★★★★ MASTERED');
         });
 
         // 3. TELEPORT
